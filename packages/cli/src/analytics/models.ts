@@ -1,370 +1,67 @@
-/**
- * Stats model and related types for Terminal Wrapped analytics
- * This interface is shared with the web frontend
- */
-
-export interface StatsMeta {
-  /** ISO timestamp when stats were generated */
-  generatedAt: string;
-  /** CLI version */
-  version: string;
-  /** Total number of commands processed */
-  totalCommands: number;
-  /** Number of distinct base commands */
-  distinctCommands: number;
-  /** Date range of the analyzed commands */
-  dateRange: {
-    start?: string;
-    end?: string;
-  };
-  /** Filters that were applied */
-  filters: {
-    year?: number;
-    since?: string;
-    until?: string;
-  };
-  /** Which data sources produced data in this run */
-  sources: StatsSources;
-  /** false under --no-quotes (Receipt.quote omitted everywhere). Undefined = true. */
-  quotesIncluded?: boolean;
-}
-
-export interface TopCommand {
-  /** Base command name, e.g. "git" */
-  name: string;
-  /** Number of times this command was used */
-  count: number;
-  /** Sample full commands for display */
-  fullExamples: string[];
-  /** Percentile rank (0-1) relative to top command */
-  percentile: number;
-}
-
-export interface TopFullCommand {
-  /** Full command string, e.g. "git status" */
-  command: string;
-  /** Number of times this exact command was used */
-  count: number;
-}
-
-export interface Category {
-  /** Display name, e.g. "Version Control" */
-  name: string;
-  /** Slug for styling/icons, e.g. "git" */
-  slug: string;
-  /** Total commands in this category */
-  count: number;
-  /** Example commands from this category */
-  exampleCommands: string[];
-}
-
-export interface DayActivity {
-  /** Date in YYYY-MM-DD format */
-  date: string;
-  /** Number of commands on this day */
-  count: number;
-}
-
-export interface HourActivity {
-  /** Hour of day (0-23) */
-  hour: number;
-  /** Number of commands during this hour */
-  count: number;
-}
-
-export interface TopDirectory {
-  /** Directory path */
-  path: string;
-  /** Number of commands run in this directory */
-  count: number;
-}
-
-export interface ParameterStats {
-  /** Most used flags across all commands */
-  topFlags: {
-    flag: string;
-    count: number;
-    commands: string[];
-  }[];
-  /** Popular flag combinations per command */
-  commandFlagCombos: {
-    command: string;
-    flags: string[];
-    count: number;
-  }[];
-}
-
-export interface SecretMatch {
-  /** Type of secret detected */
-  type: string;
-  /** Redacted version of the command */
-  redactedCommand: string;
-  /** Original command (for reference, be careful with display) */
-  originalCommand: string;
-}
-
-export interface SecretsStats {
-  /** Individual secret matches found */
-  potentialSecrets: SecretMatch[];
-  /** Total secrets found */
-  totalSecretsFound: number;
-  /** Count by secret type */
-  secretTypes: { type: string; count: number }[];
-}
-
-export interface QuirkyStats {
-  /** Number of commands starting with sudo */
-  sudoCount: number;
-  /** Very short commands that might be aliases */
-  aliasLikeCount: number;
-  /** Dangerous commands (rm -rf, etc.) */
-  destructiveCount: number;
-}
-
-export interface Highlight {
-  /** Unique identifier for this highlight */
-  id: string;
-  /** Display title */
-  title: string;
-  /** Descriptive text */
-  description: string;
-  /** Optional icon key for the UI */
-  iconKey?: string;
-  /** Source that produced this highlight (set in mergeSourceStats) */
-  source?: SourceId;
-}
+/** GitHub Wrapped output model. packages/web/src/api/types.ts is a byte-identical copy. */
 
 export interface Stats {
   meta: StatsMeta;
-  topCommands: TopCommand[];
-  topFullCommands: TopFullCommand[];
-  categories: Category[];
-  activityByDay: DayActivity[];
-  activityByHour: HourActivity[];
-  topDirectories: TopDirectory[];
-  parameters: ParameterStats;
-  secrets: SecretsStats;
-  quirky: QuirkyStats;
-  highlights: Highlight[];
-  /** Claude Code transcript stats (absent when the source is disabled/unavailable) */
-  claude?: ClaudeStats;
-  /** GitHub stats via gh (absent when the source is disabled/unavailable) */
+  /** absent when GitHub is disabled or unavailable */
   github?: GitHubStats;
-  /** Cross-source hall of shame (absent when no source produced shame items) */
-  shame?: CombinedShame;
+  /** absent with fewer than 3 sightings, --no-claude, or --gh-user naming someone else */
+  testimony?: Testimony;
 }
 
-// ---------------------------------------------------------------------------
-// Multi-source (shell / Claude Code / GitHub) shared types
-// See docs/plans/shared-contract.md
-// ---------------------------------------------------------------------------
-
-export type SourceId = 'shell' | 'claude' | 'github';
-
-export interface StatsSources {
-  shell: boolean;
-  claude: boolean;
-  github: boolean;
+export interface StatsMeta {
+  generatedAt: string;
+  version: string;
+  /** which sources contributed to this run */
+  sources: { shell: boolean; claude: boolean; github: boolean };
+  /** false under --no-quotes: no Receipt.quote and no Sighting.quote anywhere */
+  quotesIncluded: boolean;
 }
 
-/** A piece of evidence backing an embarrassing stat. Rendered as text only. */
-export interface Receipt {
-  source: SourceId;
-  /** gh: "octo/api#412" | "octo/api@a1b2c3d"; claude: project basename; shell: "shell history" */
+/** exact = covers the whole period; sample = derived from a subset that was read */
+export type Basis = 'exact' | 'sample';
+
+export interface Period {
+  /** "2026" | "2025–26" | "Mar–May 2026" */
   label: string;
-  /** PR/issue title or commit subject (sanitized) */
+  kind: 'year' | 'rolling' | 'custom';
+  /** local YYYY-MM-DD, inclusive */
+  from: string;
+  to: string;
+  /** calendar days from..to, inclusive */
+  days: number;
+  /** the requested range was over a year and was cut to its last 365 days */
+  clamped: boolean;
+}
+
+/** Evidence. Rendered as text only. */
+export interface Receipt {
+  source: 'github' | 'shell';
+  /** "acme/api#412" | "acme/api@a1b2c3d" | "shell history" */
+  label: string;
   title?: string;
-  /** Sanitized quote, <=140 chars, profanity-masked. Absent when --no-quotes. */
+  /** sanitized, <= 140 chars; absent under --no-quotes */
   quote?: string;
-  /** e.g. "1,240 lines in 47s", "x4 in 6 min", "2 words -> 48,210 tokens" */
   metric?: string;
-  /** ISO timestamp */
   at?: string;
-  /** gh only; dropped for private repos under --gh-redact-private */
   url?: string;
+  /** set when the repo is private or its visibility is unknown */
+  private?: true;
 }
 
-/** One embarrassing finding, UI-ready. */
-export interface ShameItem {
-  /** GitHubShameId | ClaudeShameId */
-  id: string;
-  source: SourceId;
-  /** "Rubber Stamp Award" */
-  title: string;
-  /** Headline, e.g. "37 meltdowns" */
-  stat: string;
-  /** Roast copy. Plain text; may contain **bold** markers only. */
-  summary: string;
-  count: number;
-  severity: 1 | 2 | 3;
-  metric?: { label: string; value: number; unit?: string };
-  /** <= 5, worst first */
-  receipts: Receipt[];
+export interface DayCount { date: string; count: number }
+
+export interface Coverage {
+  read: number;
+  /** null = GitHub did not report a reliable total */
+  total: number | null;
+  /** months with at least one page read / months in the period */
+  monthsRead: number;
+  monthsTotal: number;
+  /** true only when read >= total and no window failed */
+  complete: boolean;
 }
 
-export interface WrongTally {
-  total: number;
-  github: number;
-  claude: number;
-  breakdown: { label: string; count: number }[];
-}
-
-export interface CombinedShame {
-  /** 0..100 over all items from all sources */
-  score: number;
-  /** "Squeaky Clean" | "Mildly Chaotic" | "Menace" | "Legendary Disaster" */
-  scoreLabel: string;
-  /** All sources, sorted severity desc, then count desc */
-  items: ShameItem[];
-  wrongTally: WrongTally;
-}
-
-// ----------------------------- Claude Code ---------------------------------
-
-export type ClaudeShameId =
-  | 'temper' | 'selfCorrections' | 'groveling' | 'interruptions' | 'rejections'
-  | 'typos' | 'abandonedProjects' | 'politeness' | 'rageRetries' | 'lateNight'
-  | 'vague' | 'yesMan' | 'contextBankruptcy';
-
-export interface ClaudeProject {
-  name: string;
-  sessions: number;
-  prompts: number;
-  tokens: number;
-  /** YYYY-MM-DD */
-  firstActive: string;
-  /** YYYY-MM-DD */
-  lastActive: string;
-}
-
-export interface ClaudeEmbarrassing {
-  temper: {
-    heatedPrompts: number;
-    profanity: number;
-    capsLockPrompts: number;
-    /** censored, e.g. "f**k" */
-    topSwears: { word: string; count: number }[];
-    worstDay: { date: string; count: number } | null;
-    angriest: Receipt | null;
-    receipts: Receipt[];
-  };
-  selfCorrections: { count: number; youWereRight: number; receipts: Receipt[] };
-  groveling: { absolutelyRight: number; apologies: number; goodCatch: number; receipts: Receipt[] };
-  interruptions: {
-    count: number;
-    sessionsAffected: number;
-    maxInSession: { count: number; where: string; at: string } | null;
-    rageQuits: number;
-    receipts: Receipt[];
-  };
-  rejections: {
-    count: number;
-    byTool: { name: string; count: number }[];
-    topRejectedCommands: { name: string; count: number }[];
-    receipts: Receipt[];
-  };
-  typos: {
-    total: number;
-    unique: number;
-    per1kWords: number;
-    top: { typo: string; correction: string; count: number }[];
-    doubledWords: number;
-    worstPrompt: Receipt | null;
-  };
-  abandonedProjects: {
-    thresholdDays: number;
-    referenceDate: string;
-    projects: { name: string; lastActive: string; daysSince: number; sessions: number; prompts: number }[];
-    oneNightStands: number;
-  };
-  politeness: {
-    please: number;
-    thanks: number;
-    sorryToClaude: number;
-    politePrompts: number;
-    rate: number;
-    verdict: string;
-  };
-  rageRetries: { count: number; longestStreak: number; stillBroken: number; receipts: Receipt[] };
-  lateNight: { prompts: number; sessions: number; latest: Receipt | null };
-  vague: { count: number; top: { text: string; count: number }[]; laziest: Receipt | null };
-  yesMan: { count: number; top: { text: string; count: number }[] };
-  contextBankruptcy: { compactions: number; clears: number };
-}
-
-export interface ClaudeStats {
-  meta: {
-    filesScanned: number;
-    sessions: number;
-    malformedLines: number;
-    dateRange: { start?: string; end?: string };
-    quotesIncluded: boolean;
-    /** top 3 Claude Code versions seen */
-    versions: string[];
-  };
-  totals: {
-    sessions: number;
-    prompts: number;
-    words: number;
-    projects: number;
-    activeDays: number;
-    /** sum of session activeMinutes / 60, 1 dp */
-    activeHours: number;
-    toolCalls: number;
-    subagentRuns: number;
-    assistantMessages: number;
-  };
-  tokens: {
-    input: number;
-    output: number;
-    cacheCreation: number;
-    cacheRead: number;
-    total: number;
-    /** total / 780_000, 1 dp */
-    warAndPeace: number;
-    reportedCostUsd?: number;
-  };
-  models: { id: string; name: string; messages: number; outputTokens: number; share: number }[];
-  /** top 10; mcp__srv__tool -> "srv:tool" */
-  topTools: { name: string; count: number }[];
-  /** Bash tool base commands, top 10 */
-  claudeTopShellCommands: { name: string; count: number }[];
-  /** top 8 by prompts */
-  topProjects: ClaudeProject[];
-  /** prompts per local day */
-  activityByDay: DayActivity[];
-  /** 24 entries, local hour */
-  activityByHour: HourActivity[];
-  busiestDay: { date: string; prompts: number } | null;
-  peakHour: number | null;
-  longestSession: {
-    project: string;
-    start: string;
-    activeMinutes: number;
-    wallMinutes: number;
-    prompts: number;
-    toolCalls: number;
-  } | null;
-  /** sessions with a prompt 00:00-04:59 */
-  lateNightSessions: number;
-  prompts: {
-    avgChars: number;
-    medianChars: number;
-    avgWords: number;
-    longestChars: number;
-    shortest: { text: string; count: number }[];
-    mostRepeated: { text: string; count: number } | null;
-    slashCommands: { name: string; count: number }[];
-    imagesPasted: number;
-    bashModeCommands: number;
-    wallsOfText: number;
-  };
-  embarrassing: ClaudeEmbarrassing;
-  shame: { items: ShameItem[]; score: number; scoreLabel: string };
-  highlights: Highlight[];
-}
-
-// ------------------------------- GitHub ------------------------------------
+// ---------------------------------------------------------------- charges
 
 export type GitHubShameId =
   | 'rubber-stamp' | 'lgtm-huge' | 'approved-then-reverted' | 'bot-babysitter' | 'ignored-reviews'
@@ -375,30 +72,116 @@ export type GitHubShameId =
   | 'rejected-issues' | 'ghosted-issues'
   | 'admin-merges' | 'terminal-approvals' | 'ci-babysitter';
 
-export interface GhShellSignals {
-  ghCommands: number;
-  /** "gh pr create", "gh pr checkout" ... top 8 */
-  topSubcommands: { cmd: string; count: number }[];
-  terminalApprovals: number;
-  terminalLgtmApprovals: number;
-  adminMerges: number;
-  ciWatching: number;
-  authLogins: number;
-  reposCreated: number;
-  forcePushes: number;
-  amends: number;
-  /** from git commit -m "..." (max 500), redacted */
-  commitMessages: { message: string; at?: string }[];
+/** rank 1-3 = count, 4-9 = charge, 10+ = misdemeanor */
+export type ChargeTier = 'count' | 'charge' | 'misdemeanor';
+
+export interface ShameItem {
+  id: GitHubShameId;
+  /** static per id (cowboy-merge has two variants) */
+  title: string;
+  /** numbers and fixed words only; safe to share */
+  stat: string;
+  /** page copy; **bold** allowed; may name repos; NEVER used for sharing */
+  summary: string;
+  /** static share copy; no interpolation */
+  shareLine: string;
+  count: number;
+  severity: 1 | 2 | 3;
+  metric?: { label: string; value: number; unit?: string };
+  /** <= 5, worst first */
+  receipts: Receipt[];
+  basis: Basis;
+  /** coverage or provenance note, required when basis is 'sample' */
+  footnote?: string;
+  /** severity * log2(1+count) * weight, 1 dp */
+  contribution: number;
+  /** 1-based, by contribution */
+  rank: number;
+  tier: ChargeTier;
 }
+
+export type PersonaId =
+  | 'outlaw' | 'undertaker' | 'rubber-stamp' | 'ghost' | 'arsonist' | 'retraction'
+  | 'robot-manager' | 'commit-poet' | 'vampire' | 'clean';
+
+export interface Persona {
+  id: PersonaId;
+  name: string;
+  line: string;
+  sentence: string;
+  /** name of the runner-up, for "with a side of ..." */
+  sideOf?: string;
+}
+
+export interface ShameReport {
+  score: number;
+  scoreLabel: string;
+  /** sorted by rank */
+  items: ShameItem[];
+  persona: Persona;
+  /** 0-3 lines recalling jokes the page already made */
+  callbacks: string[];
+  wrongTally: {
+    total: number; reverted: number; selfReverts: number; concessions: number;
+    notPlanned: number; changesRequested: number;
+  };
+}
+
+// ------------------------------------------------------------------ story
+
+export type ActId = 'alibi' | 'flings' | 'bender' | 'paper-trail' | 'bodies' | 'quiet-year';
+export type StoryShape = 'late-surge' | 'early-burnout' | 'spiky' | 'steady' | 'quiet' | 'unknown';
+
+export interface StoryBeat {
+  /** see section 3 */
+  id: string;
+  kind: 'full' | 'teaser';
+  basis: Basis;
+  headline: string;
+  /** **bold** allowed */
+  body?: string;
+  footnote?: string;
+  /** <= 3; never on teasers */
+  receipts: Receipt[];
+  /** calendar days to highlight */
+  mark?: { from: string; to: string };
+  /** teasers link to this charge */
+  chargeId?: GitHubShameId;
+}
+
+export interface StoryAct { id: ActId; title: string; intro: string; beats: StoryBeat[] }
+
+export interface StoryMonth {
+  /** "Mar 2026" */
+  label: string;
+  from: string;
+  to: string;
+  /** false when the period covers only part of this calendar month */
+  full: boolean;
+  contributions: number;
+  prsOpened: number | null;
+  prsMerged: number | null;
+  /** most-committed visible repo; aliased under --gh-redact-private */
+  topRepo?: string;
+}
+
+export interface GitHubStory {
+  shape: StoryShape;
+  opening: { headline: string; body: string; basis: Basis };
+  months: StoryMonth[];
+  /** only acts with at least one beat */
+  acts: StoryAct[];
+  closing: string;
+}
+
+// ----------------------------------------------------------------- github
 
 export interface GitHubStats {
   meta: {
     login: string;
-    name?: string;
-    avatarUrl?: string;
-    accountCreatedAt?: string;
-    range: { from: string; to: string };
-    rangeClamped: boolean;
+    /** false under --gh-user naming someone else */
+    isViewer: boolean;
+    period: Period;
     timezone: string;
     source: 'graphql' | 'rest' | 'fixtures';
     apiCalls: number;
@@ -408,80 +191,48 @@ export interface GitHubStats {
     skipped: string[];
     warnings: string[];
     redactedPrivate: boolean;
-    sampled: { authoredPrs: number; reviewedPrs: number; commits: number; comments: number };
+    coverage: { prs: Coverage; commits: Coverage; reviews: Coverage; comments: Coverage };
   };
+  /** exact for the period, or null when unknown */
   totals: {
-    contributions: number;
-    commits: number;
-    prsOpened: number;
-    prsMerged: number;
-    prsClosedUnmerged: number;
-    prsOpenNow: number;
-    reviewsGiven: number;
-    approvals: number;
-    changesRequestedGiven: number;
-    issuesOpened: number;
-    comments: number;
-    reposContributedTo: number;
-    reposOwned: number;
-    reposCreated: number;
-    restrictedContributions: number;
-    linesAdded: number;
-    linesDeleted: number;
+    contributions: number | null;
+    commits: number | null;
+    prsOpened: number | null;
+    prsMerged: number | null;
+    prsClosedUnmerged: number | null;
+    reviewsGiven: number | null;
+    issuesOpened: number | null;
+    restrictedContributions: number | null;
   };
-  activity: {
-    byDay: DayActivity[];
-    byHour: HourActivity[];
-    /** 0=Sun */
-    byWeekday: { weekday: number; count: number }[];
-    longestStreak: { days: number; start?: string; end?: string };
-    currentStreak: number;
-    busiestDay: { date: string; count: number } | null;
-    /** 0..1 */
-    weekendShare: number;
-  };
-  /** <= 10 */
-  topRepos: { name: string; url?: string; isPrivate: boolean; language?: string; commits: number; prs: number; reviews: number }[];
-  /** <= 8, share sums to 1 */
-  languages: { name: string; color?: string; share: number }[];
-  prs: {
-    medianHoursToMerge: number | null;
-    avgHoursToMerge: number | null;
-    fastestMerge: Receipt | null;
-    slowestMerge: Receipt | null;
-    biggest: Receipt | null;
-    avgLinesChanged: number | null;
-    mergeRate: number | null;
-  };
-  reviews: {
-    medianResponseHours: number | null;
-    topAuthorsYouReviewed: { login: string; count: number }[];
-    topReviewersOfYou: { login: string; count: number }[];
-  };
-  commits: {
-    analyzed: number;
-    total: number;
-    aiCoauthored: number;
-    aiCoauthors: { name: string; count: number }[];
-    avgSubjectLength: number;
-    shortest: Receipt | null;
-    longest: Receipt | null;
-    topWords: { word: string; count: number }[];
-  };
-  shame: {
-    /** sorted by severity desc, then count desc */
-    items: ShameItem[];
-    score: number;
-    scoreLabel: string;
-    wrongTally: {
-      total: number;
-      reverted: number;
-      selfReverts: number;
-      concessions: number;
-      notPlanned: number;
-      changesRequested: number;
-    };
-  };
-  shell: GhShellSignals | null;
-  highlights: Highlight[];
+  /** every day of the period, or [] when GitHub gave no calendar (REST mode) */
+  calendar: DayCount[];
+  story: GitHubStory;
+  shame: ShameReport;
+}
+
+// -------------------------------------------------------------- testimony
+
+export type SightingType =
+  | 'territorial-display' | 'trained-human' | 'minimum-viable-management' | 'restraining-order'
+  | 'passive-aggression' | 'separation-call' | 'full-surrender' | 'first-contact' | 'grunt'
+  | 'rare-admission';
+
+export interface Sighting {
+  /** unique within a run, so also the React key */
+  type: SightingType;
+  title: string;
+  /** the whole prompt, profanity masked; absent under --no-quotes */
+  quote?: string;
+  /** the witness's remark */
+  caption: string;
+  /** "61 tool calls" | "x6 in one session" */
+  metric?: string;
+  at: string;
+}
+
+export interface Testimony {
+  /** the window transcripts actually cover; ISO */
+  observed: { from: string; to: string };
+  /** 3-5, best first */
+  sightings: Sighting[];
 }

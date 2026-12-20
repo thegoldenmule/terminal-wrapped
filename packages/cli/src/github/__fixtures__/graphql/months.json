@@ -1,0 +1,378 @@
+[
+  {
+    "from": "2025-12-21",
+    "to": "2025-12-31",
+    "commits": 19,
+    "restricted": 2,
+    "opened": 0,
+    "merged": 0,
+    "topRepos": [
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 11
+      },
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 5
+      }
+    ],
+    "words": {
+      "claude": 12,
+      "copilot": 0,
+      "fix": 3,
+      "revert": 0,
+      "wip": 1
+    }
+  },
+  {
+    "from": "2026-01-01",
+    "to": "2026-01-31",
+    "commits": 69,
+    "restricted": 6,
+    "opened": 1,
+    "merged": 0,
+    "topRepos": [
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 41
+      },
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 17
+      },
+      {
+        "name": "octocat/secret-sauce",
+        "isPrivate": true,
+        "commits": 7
+      }
+    ],
+    "words": {
+      "claude": 43,
+      "copilot": 1,
+      "fix": 10,
+      "revert": 1,
+      "wip": 3
+    }
+  },
+  {
+    "from": "2026-02-01",
+    "to": "2026-02-28",
+    "commits": 27,
+    "restricted": 3,
+    "opened": 0,
+    "merged": 0,
+    "topRepos": [
+      {
+        "name": "octocat/secret-sauce",
+        "isPrivate": true,
+        "commits": 16
+      },
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 7
+      }
+    ],
+    "words": {
+      "claude": 17,
+      "copilot": 0,
+      "fix": 4,
+      "revert": 0,
+      "wip": 1
+    }
+  },
+  {
+    "from": "2026-03-01",
+    "to": "2026-03-31",
+    "commits": 86,
+    "restricted": 10,
+    "opened": 1,
+    "merged": 1,
+    "topRepos": [
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 52
+      },
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 22
+      },
+      {
+        "name": "acme/web",
+        "isPrivate": false,
+        "commits": 9
+      }
+    ],
+    "words": {
+      "claude": 53,
+      "copilot": 1,
+      "fix": 12,
+      "revert": 1,
+      "wip": 3
+    }
+  },
+  {
+    "from": "2026-04-01",
+    "to": "2026-04-30",
+    "commits": 103,
+    "restricted": 14,
+    "opened": 2,
+    "merged": 1,
+    "topRepos": [
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 62
+      },
+      {
+        "name": "acme/web",
+        "isPrivate": false,
+        "commits": 26
+      }
+    ],
+    "words": {
+      "claude": 64,
+      "copilot": 1,
+      "fix": 15,
+      "revert": 1,
+      "wip": 4
+    }
+  },
+  {
+    "from": "2026-05-01",
+    "to": "2026-05-31",
+    "commits": 83,
+    "restricted": 8,
+    "opened": 1,
+    "merged": 0,
+    "topRepos": [
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 50
+      },
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 21
+      }
+    ],
+    "words": {
+      "claude": 52,
+      "copilot": 1,
+      "fix": 12,
+      "revert": 1,
+      "wip": 3
+    }
+  },
+  {
+    "from": "2026-06-01",
+    "to": "2026-06-30",
+    "commits": 65,
+    "restricted": 7,
+    "opened": 2,
+    "merged": 2,
+    "topRepos": [
+      {
+        "name": "acme/web",
+        "isPrivate": false,
+        "commits": 39
+      },
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 16
+      },
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 7
+      }
+    ],
+    "words": {
+      "claude": 40,
+      "copilot": 1,
+      "fix": 9,
+      "revert": 0,
+      "wip": 3
+    }
+  },
+  {
+    "from": "2026-07-01",
+    "to": "2026-07-31",
+    "commits": 9,
+    "restricted": 1,
+    "opened": 1,
+    "merged": 1,
+    "topRepos": [
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 9
+      }
+    ],
+    "words": {
+      "claude": 6,
+      "copilot": 0,
+      "fix": 1,
+      "revert": 0,
+      "wip": 0
+    }
+  },
+  {
+    "from": "2026-08-01",
+    "to": "2026-08-31",
+    "commits": 82,
+    "restricted": 9,
+    "opened": 3,
+    "merged": 2,
+    "topRepos": [
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 49
+      },
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 21
+      }
+    ],
+    "words": {
+      "claude": 51,
+      "copilot": 1,
+      "fix": 12,
+      "revert": 1,
+      "wip": 3
+    }
+  },
+  {
+    "from": "2026-09-01",
+    "to": "2026-09-30",
+    "commits": 156,
+    "restricted": 16,
+    "opened": 1,
+    "merged": 1,
+    "topRepos": [
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 94
+      },
+      {
+        "name": "acme/web",
+        "isPrivate": false,
+        "commits": 39
+      },
+      {
+        "name": "octocat/secret-sauce",
+        "isPrivate": true,
+        "commits": 16
+      }
+    ],
+    "words": {
+      "claude": 97,
+      "copilot": 2,
+      "fix": 23,
+      "revert": 1,
+      "wip": 6
+    }
+  },
+  {
+    "from": "2026-10-01",
+    "to": "2026-10-31",
+    "commits": 142,
+    "restricted": 17,
+    "opened": 3,
+    "merged": 2,
+    "topRepos": [
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 85
+      },
+      {
+        "name": "acme/web",
+        "isPrivate": false,
+        "commits": 36
+      },
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 14
+      }
+    ],
+    "words": {
+      "claude": 88,
+      "copilot": 2,
+      "fix": 20,
+      "revert": 1,
+      "wip": 6
+    }
+  },
+  {
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "commits": 117,
+    "restricted": 12,
+    "opened": 4,
+    "merged": 5,
+    "topRepos": [
+      {
+        "name": "acme/web",
+        "isPrivate": false,
+        "commits": 70
+      },
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 29
+      }
+    ],
+    "words": {
+      "claude": 73,
+      "copilot": 1,
+      "fix": 17,
+      "revert": 1,
+      "wip": 5
+    }
+  },
+  {
+    "from": "2026-12-01",
+    "to": "2026-12-20",
+    "commits": 70,
+    "restricted": 7,
+    "opened": 2,
+    "merged": 2,
+    "topRepos": [
+      {
+        "name": "octocat/tool",
+        "isPrivate": false,
+        "commits": 42
+      },
+      {
+        "name": "acme/api",
+        "isPrivate": false,
+        "commits": 18
+      },
+      {
+        "name": "octocat/secret-sauce",
+        "isPrivate": true,
+        "commits": 7
+      }
+    ],
+    "words": {
+      "claude": 44,
+      "copilot": 1,
+      "fix": 10,
+      "revert": 1,
+      "wip": 3
+    }
+  }
+]

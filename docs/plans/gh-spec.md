@@ -1,3 +1,5 @@
+> Superseded by roast-contract.md.
+
 # Terminal Wrapped: GitHub (`gh`) source, implementation spec
 
 ## 0. What I checked (and sandbox caveats)

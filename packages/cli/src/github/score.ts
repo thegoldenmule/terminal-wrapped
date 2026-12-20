@@ -1,32 +1,47 @@
-/** Embarrassment score (shared formula in analytics/shameScore) + the "times you were wrong" tally. */
-import type { GitHubStats, ShameItem } from '../analytics/models';
-import { computeShameScore, shameLabel, sortShame } from '../analytics/shameScore';
-import { changeRequestRounds } from './detectors/prs';
-import type { DetectorContext, GitHubDataset } from './types';
+/** Assembles the ShameReport: ranking, score, persona and the "times you were wrong" tally. */
+import type { GitHubShameId, ShameReport } from '../analytics/models';
+import { buildPersona } from '../analytics/persona';
+import { computeShameScore, rankShame, shameLabel } from '../analytics/shameScore';
+import { changeRequestRounds, countSelfReverts } from './detectors/prs';
+import type { DetectorContext, GitHubDataset, ShameDraft } from './types';
 
-/** Weights come from analytics/shameScore DEFAULT_SHAME_WEIGHTS (shared across sources). */
-export function scoreGitHub(items: ShameItem[], ds: GitHubDataset, ctx: DetectorContext): GitHubStats['shame'] {
-  const count = (id: string) => items.find((i) => i.id === id)?.count ?? 0;
-  let changesRequested = 0;
-  if (ds.authoredPrs) {
+type TallyParts = Omit<ShameReport['wrongTally'], 'total'>;
+const sumTally = (w: TallyParts) => w.reverted + w.selfReverts + w.concessions + w.notPlanned + w.changesRequested;
+const zeroTally = (): ShameReport['wrongTally'] => ({
+  total: 0, reverted: 0, selfReverts: 0, concessions: 0, notPlanned: 0, changesRequested: 0,
+});
+
+/** `callbacks` stays empty: buildGitHubStats fills it once the story exists. */
+export function scoreGitHub(drafts: ShameDraft[], ds: GitHubDataset, ctx: DetectorContext): ShameReport {
+  const count = (id: GitHubShameId) => drafts.find((i) => i.id === id)?.count ?? 0;
+  const safe = (f: () => number) => {
     try {
-      changesRequested = changeRequestRounds(ds, ctx).reduce((s, x) => s + x.rounds, 0);
+      return f();
     } catch {
-      changesRequested = 0;
+      return 0;
     }
-  }
+  };
+  const changesRequested = ds.authoredPrs ? safe(() => changeRequestRounds(ds, ctx).reduce((s, x) => s + x.rounds, 0)) : 0;
+  // Only reverts of your own PRs or commits count as being wrong.
+  const selfReverts = safe(() => countSelfReverts(ds, ctx));
   const wrong = {
     reverted: count('reverted'),
-    selfReverts: count('self-revert'),
+    selfReverts,
     concessions: count('concessions'),
     notPlanned: count('rejected-issues'),
     changesRequested,
   };
+  const items = rankShame(drafts);
   const score = computeShameScore(items);
+  const persona = buildPersona(items, score);
+  // A dismissed case (clean persona) has no tally: "Proven wrong 60 times" under "Suspiciously Clean" contradicts itself.
+  const tally = persona.id === 'clean' ? zeroTally() : { total: sumTally(wrong), ...wrong };
   return {
-    items: sortShame(items),
     score,
     scoreLabel: shameLabel(score),
-    wrongTally: { total: wrong.reverted + wrong.selfReverts + wrong.concessions + wrong.notPlanned + wrong.changesRequested, ...wrong },
+    items,
+    persona,
+    callbacks: [],
+    wrongTally: tally,
   };
 }

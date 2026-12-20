@@ -1,16 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-08T12:00:00.000Z",
+    "generatedAt": "2026-12-20T12:00:00.000Z",
     "version": "0.1.0",
-    "totalCommands": 12847,
-    "distinctCommands": 156,
-    "dateRange": {
-      "start": "2026-01-01",
-      "end": "2026-12-07"
-    },
-    "filters": {
-      "year": 2026
-    },
     "sources": {
       "shell": true,
       "claude": true,
@@ -18,5534 +9,1403 @@
     },
     "quotesIncluded": true
   },
-  "topCommands": [
-    {
-      "name": "git",
-      "count": 3421,
-      "fullExamples": [
-        "git status",
-        "git add .",
-        "git commit -m 'fix'"
-      ],
-      "percentile": 1.0
-    },
-    {
-      "name": "cd",
-      "count": 2156,
-      "fullExamples": [
-        "cd ~/projects",
-        "cd ..",
-        "cd src"
-      ],
-      "percentile": 0.63
-    },
-    {
-      "name": "ls",
-      "count": 1823,
-      "fullExamples": [
-        "ls",
-        "ls -la",
-        "ls -lh"
-      ],
-      "percentile": 0.53
-    },
-    {
-      "name": "npm",
-      "count": 987,
-      "fullExamples": [
-        "npm install",
-        "npm run dev",
-        "npm test"
-      ],
-      "percentile": 0.29
-    },
-    {
-      "name": "code",
-      "count": 756,
-      "fullExamples": [
-        "code .",
-        "code package.json"
-      ],
-      "percentile": 0.22
-    },
-    {
-      "name": "vim",
-      "count": 543,
-      "fullExamples": [
-        "vim README.md",
-        "vim config.ts"
-      ],
-      "percentile": 0.16
-    },
-    {
-      "name": "docker",
-      "count": 421,
-      "fullExamples": [
-        "docker ps",
-        "docker-compose up"
-      ],
-      "percentile": 0.12
-    },
-    {
-      "name": "cat",
-      "count": 389,
-      "fullExamples": [
-        "cat package.json",
-        "cat .env"
-      ],
-      "percentile": 0.11
-    },
-    {
-      "name": "grep",
-      "count": 312,
-      "fullExamples": [
-        "grep -r 'TODO'",
-        "grep error logs"
-      ],
-      "percentile": 0.09
-    },
-    {
-      "name": "ssh",
-      "count": 287,
-      "fullExamples": [
-        "ssh server",
-        "ssh -i key.pem user@host"
-      ],
-      "percentile": 0.08
-    }
-  ],
-  "topFullCommands": [
-    {
-      "command": "git status",
-      "count": 1234
-    },
-    {
-      "command": "ls",
-      "count": 987
-    },
-    {
-      "command": "cd ..",
-      "count": 654
-    },
-    {
-      "command": "git add .",
-      "count": 543
-    },
-    {
-      "command": "npm run dev",
-      "count": 321
-    }
-  ],
-  "categories": [
-    {
-      "name": "Version Control",
-      "slug": "vcs",
-      "count": 3421,
-      "exampleCommands": [
-        "git status",
-        "git commit"
-      ]
-    },
-    {
-      "name": "File Ops",
-      "slug": "files",
-      "count": 2890,
-      "exampleCommands": [
-        "ls",
-        "cd",
-        "cat"
-      ]
-    },
-    {
-      "name": "Package Management",
-      "slug": "pkg",
-      "count": 987,
-      "exampleCommands": [
-        "npm install",
-        "npm run"
-      ]
-    },
-    {
-      "name": "Editors",
-      "slug": "editor",
-      "count": 1299,
-      "exampleCommands": [
-        "code .",
-        "vim"
-      ]
-    },
-    {
-      "name": "DevOps",
-      "slug": "devops",
-      "count": 421,
-      "exampleCommands": [
-        "docker ps",
-        "kubectl get"
-      ]
-    },
-    {
-      "name": "Remote Ops",
-      "slug": "remote",
-      "count": 599,
-      "exampleCommands": [
-        "ssh server",
-        "curl"
-      ]
-    }
-  ],
-  "activityByDay": [
-    {
-      "date": "2026-11-01",
-      "count": 45
-    },
-    {
-      "date": "2026-11-02",
-      "count": 23
-    },
-    {
-      "date": "2026-11-03",
-      "count": 12
-    },
-    {
-      "date": "2026-11-04",
-      "count": 67
-    },
-    {
-      "date": "2026-11-05",
-      "count": 89
-    },
-    {
-      "date": "2026-11-06",
-      "count": 54
-    },
-    {
-      "date": "2026-11-07",
-      "count": 78
-    },
-    {
-      "date": "2026-11-08",
-      "count": 92
-    },
-    {
-      "date": "2026-11-09",
-      "count": 34
-    },
-    {
-      "date": "2026-11-10",
-      "count": 21
-    },
-    {
-      "date": "2026-11-11",
-      "count": 56
-    },
-    {
-      "date": "2026-11-12",
-      "count": 87
-    },
-    {
-      "date": "2026-11-13",
-      "count": 65
-    },
-    {
-      "date": "2026-11-14",
-      "count": 98
-    },
-    {
-      "date": "2026-11-15",
-      "count": 43
-    },
-    {
-      "date": "2026-11-18",
-      "count": 76
-    },
-    {
-      "date": "2026-11-19",
-      "count": 89
-    },
-    {
-      "date": "2026-11-20",
-      "count": 112
-    },
-    {
-      "date": "2026-11-21",
-      "count": 87
-    },
-    {
-      "date": "2026-11-22",
-      "count": 65
-    },
-    {
-      "date": "2026-11-25",
-      "count": 98
-    },
-    {
-      "date": "2026-11-26",
-      "count": 76
-    },
-    {
-      "date": "2026-11-27",
-      "count": 54
-    },
-    {
-      "date": "2026-12-02",
-      "count": 89
-    },
-    {
-      "date": "2026-12-03",
-      "count": 123
-    },
-    {
-      "date": "2026-12-04",
-      "count": 98
-    },
-    {
-      "date": "2026-12-05",
-      "count": 87
-    },
-    {
-      "date": "2026-12-06",
-      "count": 76
-    },
-    {
-      "date": "2026-12-07",
-      "count": 65
-    }
-  ],
-  "activityByHour": [
-    {
-      "hour": 0,
-      "count": 12
-    },
-    {
-      "hour": 1,
-      "count": 5
-    },
-    {
-      "hour": 2,
-      "count": 2
-    },
-    {
-      "hour": 3,
-      "count": 1
-    },
-    {
-      "hour": 4,
-      "count": 0
-    },
-    {
-      "hour": 5,
-      "count": 3
-    },
-    {
-      "hour": 6,
-      "count": 15
-    },
-    {
-      "hour": 7,
-      "count": 45
-    },
-    {
-      "hour": 8,
-      "count": 123
-    },
-    {
-      "hour": 9,
-      "count": 456
-    },
-    {
-      "hour": 10,
-      "count": 678
-    },
-    {
-      "hour": 11,
-      "count": 543
-    },
-    {
-      "hour": 12,
-      "count": 234
-    },
-    {
-      "hour": 13,
-      "count": 345
-    },
-    {
-      "hour": 14,
-      "count": 567
-    },
-    {
-      "hour": 15,
-      "count": 678
-    },
-    {
-      "hour": 16,
-      "count": 543
-    },
-    {
-      "hour": 17,
-      "count": 432
-    },
-    {
-      "hour": 18,
-      "count": 321
-    },
-    {
-      "hour": 19,
-      "count": 234
-    },
-    {
-      "hour": 20,
-      "count": 187
-    },
-    {
-      "hour": 21,
-      "count": 145
-    },
-    {
-      "hour": 22,
-      "count": 98
-    },
-    {
-      "hour": 23,
-      "count": 45
-    }
-  ],
-  "topDirectories": [
-    {
-      "path": "~/projects/myapp",
-      "count": 2345
-    },
-    {
-      "path": "~/projects/api",
-      "count": 1234
-    },
-    {
-      "path": "~",
-      "count": 987
-    }
-  ],
-  "streaks": {
-    "longestStreakDays": 14,
-    "currentStreakDays": 5
-  },
-  "quirky": {
-    "sudoCount": 156,
-    "aliasLikeCount": 234,
-    "destructiveCount": 23
-  },
-  "highlights": [
-    {
-      "id": "top-command",
-      "title": "Your #1 Command",
-      "description": "You ran **git** 3,421 times. That's your terminal's main character.",
-      "iconKey": "star",
-      "source": "shell"
-    },
-    {
-      "id": "git-guru",
-      "title": "Git Guru",
-      "description": "Git is your #1 command with 3,421 uses. Version control champion!",
-      "iconKey": "git-branch",
-      "source": "shell"
-    },
-    {
-      "id": "streak-hero",
-      "title": "Streak Hero",
-      "description": "You had a **14-day** streak of terminal activity. Respect.",
-      "iconKey": "flame",
-      "source": "shell"
-    },
-    {
-      "id": "sudo-wielder",
-      "title": "Sudo Wielder",
-      "description": "You used sudo 156 times. With great power...",
-      "iconKey": "shield",
-      "source": "shell"
-    },
-    {
-      "id": "prolific",
-      "title": "Terminal Power User",
-      "description": "12,847 commands! Your terminal has seen some things.",
-      "iconKey": "zap",
-      "source": "shell"
-    },
-    {
-      "id": "claude-tokens",
-      "title": "Token Furnace",
-      "description": "You burned through **1.47B tokens** with Claude, about **1,887 War and Peaces**.",
-      "iconKey": "robot",
-      "source": "claude"
-    },
-    {
-      "id": "claude-absolutely-right",
-      "title": "Absolutely Right",
-      "description": "Claude told you **\"You're absolutely right\"** 212 times. At least someone thinks so.",
-      "iconKey": "grovel",
-      "source": "claude"
-    },
-    {
-      "id": "claude-temper",
-      "title": "Anger Management Candidate",
-      "description": "**37** meltdowns. Your favorite word: **f**k**.",
-      "iconKey": "rage",
-      "source": "claude"
-    },
-    {
-      "id": "claude-delegation",
-      "title": "Maximum Delegation",
-      "description": "**2 words** → **48,210 tokens**. Maximum delegation.",
-      "iconKey": "prayer",
-      "source": "claude"
-    },
-    {
-      "id": "gh-rubber-stamp",
-      "title": "Rubber Stamp Champion",
-      "description": "You approved **23** PRs faster than humanly readable. Record: **1,240** lines in **47s**. Bold.",
-      "iconKey": "stamp",
-      "source": "github"
-    },
-    {
-      "id": "gh-left-on-read",
-      "title": "Left on Read",
-      "description": "**8** review requests still waiting on you, the oldest for **143 days**.",
-      "iconKey": "inbox",
-      "source": "github"
-    },
-    {
-      "id": "gh-ghost-towns",
-      "title": "Mayor of Ghost Town",
-      "description": "**11** of your repos haven't seen a push in 6+ months.",
-      "iconKey": "ghost",
-      "source": "github"
-    },
-    {
-      "id": "gh-streak",
-      "title": "Contribution Streak",
-      "description": "**23** days in a row of green squares.",
-      "iconKey": "flame",
-      "source": "github"
-    },
-    {
-      "id": "gh-reviewer",
-      "title": "Review Hero",
-      "description": "You reviewed **341** PRs and opened **214**. Team player.",
-      "iconKey": "check-circle",
-      "source": "github"
-    }
-  ],
-  "parameters": {
-    "topFlags": [
-      {
-        "flag": "-m",
-        "count": 1102,
-        "commands": [
-          "git"
-        ]
-      },
-      {
-        "flag": "-la",
-        "count": 812,
-        "commands": [
-          "ls"
-        ]
-      },
-      {
-        "flag": "-rf",
-        "count": 233,
-        "commands": [
-          "rm"
-        ]
-      },
-      {
-        "flag": "--force",
-        "count": 48,
-        "commands": [
-          "git"
-        ]
-      },
-      {
-        "flag": "-it",
-        "count": 41,
-        "commands": [
-          "docker"
-        ]
-      }
-    ],
-    "commandFlagCombos": [
-      {
-        "command": "git commit",
-        "flags": [
-          "-a",
-          "-m"
-        ],
-        "count": 640
-      },
-      {
-        "command": "ls",
-        "flags": [
-          "-l",
-          "-a"
-        ],
-        "count": 812
-      },
-      {
-        "command": "rm",
-        "flags": [
-          "-r",
-          "-f"
-        ],
-        "count": 233
-      },
-      {
-        "command": "docker run",
-        "flags": [
-          "-i",
-          "-t"
-        ],
-        "count": 41
-      }
-    ]
-  },
-  "secrets": {
-    "potentialSecrets": [
-      {
-        "type": "GitHub Token",
-        "redactedCommand": "export GITHUB_TOKEN=ghp_****************",
-        "originalCommand": "export GITHUB_TOKEN=ghp_****************"
-      },
-      {
-        "type": "Database URL",
-        "redactedCommand": "psql postgres://admin:****@localhost:5432/acme",
-        "originalCommand": "psql postgres://admin:****@localhost:5432/acme"
-      }
-    ],
-    "totalSecretsFound": 2,
-    "secretTypes": [
-      {
-        "type": "GitHub Token",
-        "count": 1
-      },
-      {
-        "type": "Database URL",
-        "count": 1
-      }
-    ]
-  },
-  "claude": {
-    "meta": {
-      "filesScanned": 512,
-      "sessions": 412,
-      "malformedLines": 3,
-      "dateRange": {
-        "start": "2026-02-03",
-        "end": "2026-12-07"
-      },
-      "quotesIncluded": true,
-      "versions": [
-        "2.1.4",
-        "2.0.77",
-        "1.0.112"
-      ]
-    },
-    "totals": {
-      "sessions": 412,
-      "prompts": 5238,
-      "words": 148900,
-      "projects": 23,
-      "activeDays": 223,
-      "activeHours": 431.5,
-      "toolCalls": 31877,
-      "subagentRuns": 288,
-      "assistantMessages": 40210
-    },
-    "tokens": {
-      "input": 3120400,
-      "output": 4812300,
-      "cacheCreation": 61203000,
-      "cacheRead": 1402880000,
-      "total": 1472015700,
-      "warAndPeace": 1887.2
-    },
-    "models": [
-      {
-        "id": "claude-opus-4-5-20251101",
-        "name": "Opus 4.5",
-        "messages": 22116,
-        "outputTokens": 2903000,
-        "share": 0.55
-      },
-      {
-        "id": "claude-sonnet-4-5-20250929",
-        "name": "Sonnet 4.5",
-        "messages": 15280,
-        "outputTokens": 1650300,
-        "share": 0.38
-      },
-      {
-        "id": "claude-haiku-4-5-20251001",
-        "name": "Haiku 4.5",
-        "messages": 2814,
-        "outputTokens": 259000,
-        "share": 0.07
-      }
-    ],
-    "topTools": [
-      {
-        "name": "Bash",
-        "count": 9812
-      },
-      {
-        "name": "Read",
-        "count": 7740
-      },
-      {
-        "name": "Edit",
-        "count": 5203
-      },
-      {
-        "name": "Grep",
-        "count": 3021
-      },
-      {
-        "name": "TodoWrite",
-        "count": 1544
-      },
-      {
-        "name": "Glob",
-        "count": 1402
-      },
-      {
-        "name": "Write",
-        "count": 988
-      },
-      {
-        "name": "Task",
-        "count": 288
-      },
-      {
-        "name": "WebFetch",
-        "count": 211
-      },
-      {
-        "name": "github:create_pull_request",
-        "count": 104
-      }
-    ],
-    "claudeTopShellCommands": [
-      {
-        "name": "git",
-        "count": 2410
-      },
-      {
-        "name": "pnpm",
-        "count": 1802
-      },
-      {
-        "name": "ls",
-        "count": 1044
-      },
-      {
-        "name": "cat",
-        "count": 702
-      },
-      {
-        "name": "grep",
-        "count": 655
-      },
-      {
-        "name": "node",
-        "count": 512
-      },
-      {
-        "name": "rm",
-        "count": 388
-      },
-      {
-        "name": "npx",
-        "count": 301
-      },
-      {
-        "name": "curl",
-        "count": 210
-      },
-      {
-        "name": "docker",
-        "count": 160
-      }
-    ],
-    "topProjects": [
-      {
-        "name": "acme-api",
-        "sessions": 141,
-        "prompts": 1980,
-        "tokens": 612000000,
-        "firstActive": "2026-02-03",
-        "lastActive": "2026-12-07"
-      },
-      {
-        "name": "acme-web",
-        "sessions": 98,
-        "prompts": 1204,
-        "tokens": 401000000,
-        "firstActive": "2026-02-11",
-        "lastActive": "2026-12-05"
-      },
-      {
-        "name": "side-project-v2",
-        "sessions": 22,
-        "prompts": 310,
-        "tokens": 88000000,
-        "firstActive": "2026-03-20",
-        "lastActive": "2026-07-17"
-      },
-      {
-        "name": "infra",
-        "sessions": 31,
-        "prompts": 288,
-        "tokens": 71000000,
-        "firstActive": "2026-02-20",
-        "lastActive": "2026-11-30"
-      },
-      {
-        "name": "dotfiles",
-        "sessions": 40,
-        "prompts": 260,
-        "tokens": 30000000,
-        "firstActive": "2026-02-09",
-        "lastActive": "2026-12-01"
-      },
-      {
-        "name": "rust-rewrite",
-        "sessions": 9,
-        "prompts": 140,
-        "tokens": 52000000,
-        "firstActive": "2026-03-01",
-        "lastActive": "2026-04-02"
-      },
-      {
-        "name": "recipe-app",
-        "sessions": 4,
-        "prompts": 61,
-        "tokens": 9000000,
-        "firstActive": "2026-03-08",
-        "lastActive": "2026-03-11"
-      },
-      {
-        "name": "blog-redesign-final-FINAL",
-        "sessions": 3,
-        "prompts": 28,
-        "tokens": 4000000,
-        "firstActive": "2026-08-29",
-        "lastActive": "2026-08-30"
-      }
-    ],
-    "activityByDay": [
-      {
-        "date": "2026-02-03",
-        "count": 38
-      },
-      {
-        "date": "2026-02-05",
-        "count": 27
-      },
-      {
-        "date": "2026-02-06",
-        "count": 30
-      },
-      {
-        "date": "2026-02-07",
-        "count": 10
-      },
-      {
-        "date": "2026-02-10",
-        "count": 35
-      },
-      {
-        "date": "2026-02-11",
-        "count": 27
-      },
-      {
-        "date": "2026-02-12",
-        "count": 29
-      },
-      {
-        "date": "2026-02-13",
-        "count": 45
-      },
-      {
-        "date": "2026-02-15",
-        "count": 10
-      },
-      {
-        "date": "2026-02-17",
-        "count": 12
-      },
-      {
-        "date": "2026-02-18",
-        "count": 31
-      },
-      {
-        "date": "2026-02-19",
-        "count": 29
-      },
-      {
-        "date": "2026-02-20",
-        "count": 34
-      },
-      {
-        "date": "2026-02-21",
-        "count": 1
-      },
-      {
-        "date": "2026-02-22",
-        "count": 5
-      },
-      {
-        "date": "2026-02-23",
-        "count": 39
-      },
-      {
-        "date": "2026-02-24",
-        "count": 39
-      },
-      {
-        "date": "2026-02-25",
-        "count": 9
-      },
-      {
-        "date": "2026-02-28",
-        "count": 17
-      },
-      {
-        "date": "2026-03-02",
-        "count": 31
-      },
-      {
-        "date": "2026-03-03",
-        "count": 15
-      },
-      {
-        "date": "2026-03-05",
-        "count": 36
-      },
-      {
-        "date": "2026-03-06",
-        "count": 13
-      },
-      {
-        "date": "2026-03-08",
-        "count": 4
-      },
-      {
-        "date": "2026-03-10",
-        "count": 47
-      },
-      {
-        "date": "2026-03-11",
-        "count": 24
-      },
-      {
-        "date": "2026-03-12",
-        "count": 40
-      },
-      {
-        "date": "2026-03-15",
-        "count": 2
-      },
-      {
-        "date": "2026-03-16",
-        "count": 34
-      },
-      {
-        "date": "2026-03-17",
-        "count": 61
-      },
-      {
-        "date": "2026-03-18",
-        "count": 16
-      },
-      {
-        "date": "2026-03-19",
-        "count": 13
-      },
-      {
-        "date": "2026-03-20",
-        "count": 24
-      },
-      {
-        "date": "2026-03-21",
-        "count": 18
-      },
-      {
-        "date": "2026-03-23",
-        "count": 9
-      },
-      {
-        "date": "2026-03-25",
-        "count": 19
-      },
-      {
-        "date": "2026-03-28",
-        "count": 12
-      },
-      {
-        "date": "2026-03-29",
-        "count": 10
-      },
-      {
-        "date": "2026-03-30",
-        "count": 28
-      },
-      {
-        "date": "2026-04-01",
-        "count": 18
-      },
-      {
-        "date": "2026-04-03",
-        "count": 17
-      },
-      {
-        "date": "2026-04-04",
-        "count": 3
-      },
-      {
-        "date": "2026-04-05",
-        "count": 19
-      },
-      {
-        "date": "2026-04-06",
-        "count": 36
-      },
-      {
-        "date": "2026-04-07",
-        "count": 34
-      },
-      {
-        "date": "2026-04-08",
-        "count": 17
-      },
-      {
-        "date": "2026-04-10",
-        "count": 34
-      },
-      {
-        "date": "2026-04-11",
-        "count": 8
-      },
-      {
-        "date": "2026-04-12",
-        "count": 20
-      },
-      {
-        "date": "2026-04-13",
-        "count": 47
-      },
-      {
-        "date": "2026-04-14",
-        "count": 25
-      },
-      {
-        "date": "2026-04-15",
-        "count": 25
-      },
-      {
-        "date": "2026-04-17",
-        "count": 46
-      },
-      {
-        "date": "2026-04-18",
-        "count": 3
-      },
-      {
-        "date": "2026-04-20",
-        "count": 32
-      },
-      {
-        "date": "2026-04-21",
-        "count": 23
-      },
-      {
-        "date": "2026-04-23",
-        "count": 26
-      },
-      {
-        "date": "2026-04-24",
-        "count": 17
-      },
-      {
-        "date": "2026-04-25",
-        "count": 11
-      },
-      {
-        "date": "2026-04-26",
-        "count": 28
-      },
-      {
-        "date": "2026-04-28",
-        "count": 24
-      },
-      {
-        "date": "2026-04-29",
-        "count": 15
-      },
-      {
-        "date": "2026-04-30",
-        "count": 15
-      },
-      {
-        "date": "2026-05-01",
-        "count": 12
-      },
-      {
-        "date": "2026-05-04",
-        "count": 15
-      },
-      {
-        "date": "2026-05-07",
-        "count": 20
-      },
-      {
-        "date": "2026-05-09",
-        "count": 15
-      },
-      {
-        "date": "2026-05-11",
-        "count": 21
-      },
-      {
-        "date": "2026-05-14",
-        "count": 9
-      },
-      {
-        "date": "2026-05-15",
-        "count": 18
-      },
-      {
-        "date": "2026-05-16",
-        "count": 14
-      },
-      {
-        "date": "2026-05-17",
-        "count": 15
-      },
-      {
-        "date": "2026-05-18",
-        "count": 1
-      },
-      {
-        "date": "2026-05-19",
-        "count": 30
-      },
-      {
-        "date": "2026-05-20",
-        "count": 38
-      },
-      {
-        "date": "2026-05-21",
-        "count": 34
-      },
-      {
-        "date": "2026-05-22",
-        "count": 26
-      },
-      {
-        "date": "2026-05-23",
-        "count": 17
-      },
-      {
-        "date": "2026-05-24",
-        "count": 11
-      },
-      {
-        "date": "2026-05-25",
-        "count": 37
-      },
-      {
-        "date": "2026-05-26",
-        "count": 38
-      },
-      {
-        "date": "2026-05-28",
-        "count": 10
-      },
-      {
-        "date": "2026-05-29",
-        "count": 60
-      },
-      {
-        "date": "2026-05-30",
-        "count": 9
-      },
-      {
-        "date": "2026-06-01",
-        "count": 29
-      },
-      {
-        "date": "2026-06-03",
-        "count": 40
-      },
-      {
-        "date": "2026-06-04",
-        "count": 22
-      },
-      {
-        "date": "2026-06-05",
-        "count": 52
-      },
-      {
-        "date": "2026-06-06",
-        "count": 37
-      },
-      {
-        "date": "2026-06-07",
-        "count": 6
-      },
-      {
-        "date": "2026-06-08",
-        "count": 33
-      },
-      {
-        "date": "2026-06-09",
-        "count": 36
-      },
-      {
-        "date": "2026-06-10",
-        "count": 1
-      },
-      {
-        "date": "2026-06-12",
-        "count": 19
-      },
-      {
-        "date": "2026-06-13",
-        "count": 15
-      },
-      {
-        "date": "2026-06-14",
-        "count": 9
-      },
-      {
-        "date": "2026-06-17",
-        "count": 21
-      },
-      {
-        "date": "2026-06-19",
-        "count": 15
-      },
-      {
-        "date": "2026-06-21",
-        "count": 7
-      },
-      {
-        "date": "2026-06-22",
-        "count": 15
-      },
-      {
-        "date": "2026-06-23",
-        "count": 35
-      },
-      {
-        "date": "2026-06-24",
-        "count": 21
-      },
-      {
-        "date": "2026-06-26",
-        "count": 19
-      },
-      {
-        "date": "2026-06-27",
-        "count": 7
-      },
-      {
-        "date": "2026-06-28",
-        "count": 20
-      },
-      {
-        "date": "2026-06-29",
-        "count": 33
-      },
-      {
-        "date": "2026-06-30",
-        "count": 35
-      },
-      {
-        "date": "2026-07-01",
-        "count": 30
-      },
-      {
-        "date": "2026-07-02",
-        "count": 49
-      },
-      {
-        "date": "2026-07-03",
-        "count": 3
-      },
-      {
-        "date": "2026-07-05",
-        "count": 9
-      },
-      {
-        "date": "2026-07-06",
-        "count": 5
-      },
-      {
-        "date": "2026-07-07",
-        "count": 54
-      },
-      {
-        "date": "2026-07-08",
-        "count": 27
-      },
-      {
-        "date": "2026-07-09",
-        "count": 33
-      },
-      {
-        "date": "2026-07-12",
-        "count": 11
-      },
-      {
-        "date": "2026-07-13",
-        "count": 6
-      },
-      {
-        "date": "2026-07-15",
-        "count": 10
-      },
-      {
-        "date": "2026-07-17",
-        "count": 27
-      },
-      {
-        "date": "2026-07-19",
-        "count": 12
-      },
-      {
-        "date": "2026-07-20",
-        "count": 27
-      },
-      {
-        "date": "2026-07-21",
-        "count": 23
-      },
-      {
-        "date": "2026-07-22",
-        "count": 50
-      },
-      {
-        "date": "2026-07-23",
-        "count": 32
-      },
-      {
-        "date": "2026-07-24",
-        "count": 26
-      },
-      {
-        "date": "2026-07-26",
-        "count": 9
-      },
-      {
-        "date": "2026-07-29",
-        "count": 47
-      },
-      {
-        "date": "2026-07-30",
-        "count": 9
-      },
-      {
-        "date": "2026-07-31",
-        "count": 28
-      },
-      {
-        "date": "2026-08-02",
-        "count": 18
-      },
-      {
-        "date": "2026-08-03",
-        "count": 8
-      },
-      {
-        "date": "2026-08-05",
-        "count": 37
-      },
-      {
-        "date": "2026-08-06",
-        "count": 53
-      },
-      {
-        "date": "2026-08-07",
-        "count": 21
-      },
-      {
-        "date": "2026-08-09",
-        "count": 3
-      },
-      {
-        "date": "2026-08-10",
-        "count": 56
-      },
-      {
-        "date": "2026-08-11",
-        "count": 30
-      },
-      {
-        "date": "2026-08-12",
-        "count": 14
-      },
-      {
-        "date": "2026-08-14",
-        "count": 33
-      },
-      {
-        "date": "2026-08-15",
-        "count": 9
-      },
-      {
-        "date": "2026-08-16",
-        "count": 8
-      },
-      {
-        "date": "2026-08-20",
-        "count": 51
-      },
-      {
-        "date": "2026-08-21",
-        "count": 38
-      },
-      {
-        "date": "2026-08-22",
-        "count": 11
-      },
-      {
-        "date": "2026-08-23",
-        "count": 22
-      },
-      {
-        "date": "2026-08-24",
-        "count": 23
-      },
-      {
-        "date": "2026-08-26",
-        "count": 43
-      },
-      {
-        "date": "2026-08-27",
-        "count": 61
-      },
-      {
-        "date": "2026-08-29",
-        "count": 11
-      },
-      {
-        "date": "2026-08-30",
-        "count": 6
-      },
-      {
-        "date": "2026-08-31",
-        "count": 10
-      },
-      {
-        "date": "2026-09-01",
-        "count": 39
-      },
-      {
-        "date": "2026-09-02",
-        "count": 61
-      },
-      {
-        "date": "2026-09-03",
-        "count": 26
-      },
-      {
-        "date": "2026-09-04",
-        "count": 24
-      },
-      {
-        "date": "2026-09-05",
-        "count": 1
-      },
-      {
-        "date": "2026-09-07",
-        "count": 19
-      },
-      {
-        "date": "2026-09-08",
-        "count": 37
-      },
-      {
-        "date": "2026-09-09",
-        "count": 21
-      },
-      {
-        "date": "2026-09-10",
-        "count": 38
-      },
-      {
-        "date": "2026-09-11",
-        "count": 23
-      },
-      {
-        "date": "2026-09-12",
-        "count": 16
-      },
-      {
-        "date": "2026-09-13",
-        "count": 5
-      },
-      {
-        "date": "2026-09-15",
-        "count": 25
-      },
-      {
-        "date": "2026-09-16",
-        "count": 25
-      },
-      {
-        "date": "2026-09-17",
-        "count": 5
-      },
-      {
-        "date": "2026-09-18",
-        "count": 15
-      },
-      {
-        "date": "2026-09-19",
-        "count": 15
-      },
-      {
-        "date": "2026-09-20",
-        "count": 21
-      },
-      {
-        "date": "2026-09-21",
-        "count": 28
-      },
-      {
-        "date": "2026-09-22",
-        "count": 31
-      },
-      {
-        "date": "2026-09-23",
-        "count": 11
-      },
-      {
-        "date": "2026-09-24",
-        "count": 50
-      },
-      {
-        "date": "2026-09-25",
-        "count": 27
-      },
-      {
-        "date": "2026-09-28",
-        "count": 35
-      },
-      {
-        "date": "2026-09-29",
-        "count": 39
-      },
-      {
-        "date": "2026-09-30",
-        "count": 33
-      },
-      {
-        "date": "2026-10-02",
-        "count": 14
-      },
-      {
-        "date": "2026-10-03",
-        "count": 13
-      },
-      {
-        "date": "2026-10-05",
-        "count": 27
-      },
-      {
-        "date": "2026-10-06",
-        "count": 18
-      },
-      {
-        "date": "2026-10-08",
-        "count": 21
-      },
-      {
-        "date": "2026-10-10",
-        "count": 12
-      },
-      {
-        "date": "2026-10-11",
-        "count": 16
-      },
-      {
-        "date": "2026-10-12",
-        "count": 3
-      },
-      {
-        "date": "2026-10-13",
-        "count": 56
-      },
-      {
-        "date": "2026-10-14",
-        "count": 15
-      },
-      {
-        "date": "2026-10-16",
-        "count": 24
-      },
-      {
-        "date": "2026-10-17",
-        "count": 12
-      },
-      {
-        "date": "2026-10-18",
-        "count": 3
-      },
-      {
-        "date": "2026-10-20",
-        "count": 27
-      },
-      {
-        "date": "2026-10-21",
-        "count": 7
-      },
-      {
-        "date": "2026-10-22",
-        "count": 37
-      },
-      {
-        "date": "2026-10-23",
-        "count": 31
-      },
-      {
-        "date": "2026-10-24",
-        "count": 9
-      },
-      {
-        "date": "2026-10-26",
-        "count": 23
-      },
-      {
-        "date": "2026-10-27",
-        "count": 39
-      },
-      {
-        "date": "2026-10-28",
-        "count": 32
-      },
-      {
-        "date": "2026-10-29",
-        "count": 30
-      },
-      {
-        "date": "2026-10-30",
-        "count": 41
-      },
-      {
-        "date": "2026-10-31",
-        "count": 8
-      },
-      {
-        "date": "2026-11-02",
-        "count": 39
-      },
-      {
-        "date": "2026-11-03",
-        "count": 26
-      },
-      {
-        "date": "2026-11-04",
-        "count": 40
-      },
-      {
-        "date": "2026-11-05",
-        "count": 21
-      },
-      {
-        "date": "2026-11-06",
-        "count": 16
-      },
-      {
-        "date": "2026-11-08",
-        "count": 9
-      },
-      {
-        "date": "2026-11-10",
-        "count": 19
-      },
-      {
-        "date": "2026-11-12",
-        "count": 11
-      },
-      {
-        "date": "2026-11-14",
-        "count": 20
-      },
-      {
-        "date": "2026-11-15",
-        "count": 14
-      },
-      {
-        "date": "2026-11-17",
-        "count": 37
-      },
-      {
-        "date": "2026-11-19",
-        "count": 39
-      },
-      {
-        "date": "2026-11-21",
-        "count": 13
-      },
-      {
-        "date": "2026-11-22",
-        "count": 5
-      },
-      {
-        "date": "2026-11-23",
-        "count": 25
-      },
-      {
-        "date": "2026-11-25",
-        "count": 32
-      },
-      {
-        "date": "2026-11-26",
-        "count": 12
-      },
-      {
-        "date": "2026-11-27",
-        "count": 44
-      },
-      {
-        "date": "2026-11-28",
-        "count": 13
-      },
-      {
-        "date": "2026-12-04",
-        "count": 30
-      },
-      {
-        "date": "2026-12-05",
-        "count": 24
-      },
-      {
-        "date": "2026-12-07",
-        "count": 25
-      }
-    ],
-    "activityByHour": [
-      {
-        "hour": 0,
-        "count": 14
-      },
-      {
-        "hour": 1,
-        "count": 9
-      },
-      {
-        "hour": 2,
-        "count": 22
-      },
-      {
-        "hour": 3,
-        "count": 21
-      },
-      {
-        "hour": 4,
-        "count": 18
-      },
-      {
-        "hour": 5,
-        "count": 3
-      },
-      {
-        "hour": 6,
-        "count": 2
-      },
-      {
-        "hour": 7,
-        "count": 10
-      },
-      {
-        "hour": 8,
-        "count": 60
-      },
-      {
-        "hour": 9,
-        "count": 310
-      },
-      {
-        "hour": 10,
-        "count": 520
-      },
-      {
-        "hour": 11,
-        "count": 560
-      },
-      {
-        "hour": 12,
-        "count": 330
-      },
-      {
-        "hour": 13,
-        "count": 410
-      },
-      {
-        "hour": 14,
-        "count": 590
-      },
-      {
-        "hour": 15,
-        "count": 640
-      },
-      {
-        "hour": 16,
-        "count": 600
-      },
-      {
-        "hour": 17,
-        "count": 480
-      },
-      {
-        "hour": 18,
-        "count": 260
-      },
-      {
-        "hour": 19,
-        "count": 190
-      },
-      {
-        "hour": 20,
-        "count": 170
-      },
-      {
-        "hour": 21,
-        "count": 160
-      },
-      {
-        "hour": 22,
-        "count": 110
-      },
-      {
-        "hour": 23,
-        "count": 60
-      }
-    ],
-    "busiestDay": {
-      "date": "2026-03-17",
-      "prompts": 61
-    },
-    "peakHour": 15,
-    "longestSession": {
-      "project": "acme-api",
-      "start": "2026-09-17T14:02:00.000Z",
-      "activeMinutes": 312,
-      "wallMinutes": 1004,
-      "prompts": 188,
-      "toolCalls": 1440
-    },
-    "lateNightSessions": 37,
-    "prompts": {
-      "avgChars": 142,
-      "medianChars": 61,
-      "avgWords": 28.5,
-      "longestChars": 11840,
-      "shortest": [
-        {
-          "text": "y",
-          "count": 412
-        },
-        {
-          "text": "ok",
-          "count": 301
-        },
-        {
-          "text": "continue",
-          "count": 188
-        },
-        {
-          "text": "fix it",
-          "count": 97
-        },
-        {
-          "text": "yes",
-          "count": 90
-        }
-      ],
-      "mostRepeated": {
-        "text": "run the tests again",
-        "count": 41
-      },
-      "slashCommands": [
-        {
-          "name": "/clear",
-          "count": 212
-        },
-        {
-          "name": "/compact",
-          "count": 61
-        },
-        {
-          "name": "/review",
-          "count": 30
-        },
-        {
-          "name": "/model",
-          "count": 22
-        },
-        {
-          "name": "/init",
-          "count": 9
-        }
-      ],
-      "imagesPasted": 133,
-      "bashModeCommands": 402,
-      "wallsOfText": 77
-    },
-    "embarrassing": {
-      "temper": {
-        "heatedPrompts": 37,
-        "profanity": 52,
-        "capsLockPrompts": 19,
-        "topSwears": [
-          {
-            "word": "f**k",
-            "count": 31
-          },
-          {
-            "word": "s**t",
-            "count": 12
-          },
-          {
-            "word": "w*f",
-            "count": 9
-          }
-        ],
-        "worstDay": {
-          "date": "2026-09-17",
-          "count": 9
-        },
-        "angriest": {
-          "source": "claude",
-          "label": "acme-api",
-          "quote": "WHY WOULD YOU DELETE THE MIGRATIONS?! i said read the f*****g file first",
-          "at": "2026-09-17T23:41:00.000Z"
-        },
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "WHY WOULD YOU DELETE THE MIGRATIONS?! i said read the f*****g file first",
-            "at": "2026-09-17T23:41:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "no no NO. revert that. revert ALL of it",
-            "at": "2026-09-17T23:44:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "side-project-v2",
-            "quote": "for the third time, the tests are in __tests__ not test/",
-            "metric": "heated prompt #3 that night",
-            "at": "2026-06-02T01:12:00.000Z"
-          }
-        ]
-      },
-      "selfCorrections": {
-        "count": 14,
-        "youWereRight": 6,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "dotfiles",
-            "quote": "nvm I was on the wrong branch",
-            "at": "2026-02-09T21:15:00.000Z"
-          }
-        ]
-      },
-      "groveling": {
-        "absolutelyRight": 212,
-        "apologies": 88,
-        "goodCatch": 41,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "that's not how async works",
-            "metric": "Claude: \"You're absolutely right!\"",
-            "at": "2026-07-30T15:11:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "dotfiles",
-            "quote": "the alias is in .zshrc not .bashrc",
-            "metric": "Claude: \"You're absolutely right!\"",
-            "at": "2026-03-02T20:44:00.000Z"
-          }
-        ]
-      },
-      "interruptions": {
-        "count": 488,
-        "sessionsAffected": 141,
-        "maxInSession": {
-          "count": 14,
-          "where": "acme-api",
-          "at": "2026-08-12T14:03:00.000Z"
-        },
-        "rageQuits": 23,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "stop. stop. not that file",
-            "metric": "after interrupting Bash",
-            "at": "2026-08-12T14:03:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "infra",
-            "quote": "wait no don't run terraform apply",
-            "metric": "after interrupting Bash",
-            "at": "2026-05-09T11:40:00.000Z"
-          }
-        ]
-      },
-      "rejections": {
-        "count": 41,
-        "byTool": [
-          {
-            "name": "Bash",
-            "count": 29
-          },
-          {
-            "name": "Edit",
-            "count": 7
-          },
-          {
-            "name": "Write",
-            "count": 5
-          }
-        ],
-        "topRejectedCommands": [
-          {
-            "name": "rm",
-            "count": 11
-          },
-          {
-            "name": "git",
-            "count": 8
-          },
-          {
-            "name": "terraform",
-            "count": 4
-          }
-        ],
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "infra",
-            "quote": "absolutely not, that is prod",
-            "metric": "rejected Bash: terraform",
-            "at": "2026-05-09T11:41:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "no w*f stop",
-            "metric": "rejected Bash: rm",
-            "at": "2026-08-12T14:02:00.000Z"
-          }
-        ]
-      },
-      "typos": {
-        "total": 318,
-        "unique": 96,
-        "per1kWords": 2.1,
-        "top": [
-          {
-            "typo": "fucntion",
-            "correction": "function",
-            "count": 9
-          },
-          {
-            "typo": "teh",
-            "correction": "the",
-            "count": 8
-          },
-          {
-            "typo": "recieve",
-            "correction": "receive",
-            "count": 6
-          },
-          {
-            "typo": "pyhton",
-            "correction": "python",
-            "count": 5
-          },
-          {
-            "typo": "udpate",
-            "correction": "update",
-            "count": 5
-          },
-          {
-            "typo": "enviroment",
-            "correction": "environment",
-            "count": 4
-          },
-          {
-            "typo": "taht",
-            "correction": "that",
-            "count": 4
-          },
-          {
-            "typo": "seperate",
-            "correction": "separate",
-            "count": 3
-          }
-        ],
-        "doubledWords": 27,
-        "worstPrompt": {
-          "source": "claude",
-          "label": "acme-api",
-          "quote": "teh fucntion in utils dosent retrun anything when the enviroment is test",
-          "metric": "5 typos in one prompt",
-          "at": "2026-04-14T13:22:00.000Z"
-        }
-      },
-      "abandonedProjects": {
-        "thresholdDays": 60,
-        "referenceDate": "2026-12-07",
-        "projects": [
-          {
-            "name": "side-project-v2",
-            "lastActive": "2026-07-17",
-            "daysSince": 143,
-            "sessions": 22,
-            "prompts": 310
-          },
-          {
-            "name": "rust-rewrite",
-            "lastActive": "2026-04-02",
-            "daysSince": 249,
-            "sessions": 9,
-            "prompts": 140
-          },
-          {
-            "name": "recipe-app",
-            "lastActive": "2026-03-11",
-            "daysSince": 271,
-            "sessions": 4,
-            "prompts": 61
-          },
-          {
-            "name": "blog-redesign-final-FINAL",
-            "lastActive": "2026-08-30",
-            "daysSince": 99,
-            "sessions": 3,
-            "prompts": 28
-          }
-        ],
-        "oneNightStands": 7
-      },
-      "politeness": {
-        "please": 233,
-        "thanks": 141,
-        "sorryToClaude": 12,
-        "politePrompts": 340,
-        "rate": 0.065,
-        "verdict": "Transactional"
-      },
-      "rageRetries": {
-        "count": 12,
-        "longestStreak": 4,
-        "stillBroken": 33,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-web",
-            "quote": "make the build pass",
-            "metric": "x4 in 6 min",
-            "at": "2026-10-08T18:02:00.000Z"
-          }
-        ]
-      },
-      "lateNight": {
-        "prompts": 61,
-        "sessions": 19,
-        "latest": {
-          "source": "claude",
-          "label": "side-project-v2",
-          "metric": "4:47 AM",
-          "at": "2026-06-02T04:47:00.000Z"
-        }
-      },
-      "vague": {
-        "count": 402,
-        "top": [
-          {
-            "text": "fix it",
-            "count": 97
-          },
-          {
-            "text": "continue",
-            "count": 188
-          },
-          {
-            "text": "still broken",
-            "count": 33
-          },
-          {
-            "text": "try again",
-            "count": 30
-          }
-        ],
-        "laziest": {
-          "source": "claude",
-          "label": "acme-web",
-          "quote": "fix it",
-          "metric": "2 words -> 48,210 tokens, 37 tool calls",
-          "at": "2026-10-08T17:55:00.000Z"
-        }
-      },
-      "yesMan": {
-        "count": 1094,
-        "top": [
-          {
-            "text": "y",
-            "count": 412
-          },
-          {
-            "text": "ok",
-            "count": 301
-          },
-          {
-            "text": "yes",
-            "count": 90
-          },
-          {
-            "text": "go ahead",
-            "count": 77
-          },
-          {
-            "text": "lgtm",
-            "count": 31
-          }
-        ]
-      },
-      "contextBankruptcy": {
-        "compactions": 104,
-        "clears": 212
-      }
-    },
-    "shame": {
-      "items": [
-        {
-          "id": "yesMan",
-          "source": "claude",
-          "title": "The Yes Man",
-          "stat": "1,094 blind yeses",
-          "summary": "You replied **\"y\"** 412 times and **\"ok\"** 301 times. Did you read the plan? We both know.",
-          "count": 1094,
-          "severity": 3,
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "acme-api",
-              "quote": "y",
-              "metric": "approved a 14-file plan in 3s",
-              "at": "2026-11-03T16:20:00.000Z"
-            },
-            {
-              "source": "claude",
-              "label": "acme-web",
-              "quote": "lgtm ship it",
-              "metric": "approved a plan that deleted 3 tests",
-              "at": "2026-10-21T10:02:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "interruptions",
-          "source": "claude",
-          "title": "Trigger Finger",
-          "stat": "488 interruptions",
-          "summary": "You hit Esc **488** times across **141** sessions. **23** sessions ended on an interrupt. Let it finish a sentence.",
-          "count": 488,
-          "severity": 3,
-          "metric": {
-            "label": "most in one session",
-            "value": 14
-          },
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "acme-api",
-              "quote": "stop. stop. not that file",
-              "metric": "after interrupting Bash",
-              "at": "2026-08-12T14:03:00.000Z"
-            },
-            {
-              "source": "claude",
-              "label": "infra",
-              "quote": "wait no don't run terraform apply",
-              "metric": "after interrupting Bash",
-              "at": "2026-05-09T11:40:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "temper",
-          "source": "claude",
-          "title": "Anger Management Candidate",
-          "stat": "37 meltdowns",
-          "summary": "**37** prompts where you lost it. **19** were in ALL CAPS. Your worst day was **Sep 17**: 9 meltdowns before midnight.",
-          "count": 37,
-          "severity": 3,
-          "metric": {
-            "label": "meltdowns",
-            "value": 37
-          },
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "acme-api",
-              "quote": "WHY WOULD YOU DELETE THE MIGRATIONS?! i said read the f*****g file first",
-              "at": "2026-09-17T23:41:00.000Z"
-            },
-            {
-              "source": "claude",
-              "label": "acme-api",
-              "quote": "no no NO. revert that. revert ALL of it",
-              "at": "2026-09-17T23:44:00.000Z"
-            },
-            {
-              "source": "claude",
-              "label": "side-project-v2",
-              "quote": "for the third time, the tests are in __tests__ not test/",
-              "metric": "heated prompt #3 that night",
-              "at": "2026-06-02T01:12:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "vague",
-          "source": "claude",
-          "title": "Maximum Delegation",
-          "stat": "402 vague prompts",
-          "summary": "**\"fix it\"** (2 words) cost **48,210 tokens** and **37 tool calls**. Management material.",
-          "count": 402,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "acme-web",
-              "quote": "fix it",
-              "metric": "2 words -> 48,210 tokens, 37 tool calls",
-              "at": "2026-10-08T17:55:00.000Z"
-            },
-            {
-              "source": "claude",
-              "label": "acme-api",
-              "quote": "still broken",
-              "metric": "3 words -> 22,904 tokens, 18 tool calls",
-              "at": "2026-09-01T09:31:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "typos",
-          "source": "claude",
-          "title": "Speling Bee",
-          "stat": "318 typos",
-          "summary": "You typed **fucntion** 9 times and **teh** 8 times. Claude knew what you meant. Every time.",
-          "count": 318,
-          "severity": 2,
-          "metric": {
-            "label": "typos per 1k words",
-            "value": 2.1
-          },
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "acme-api",
-              "quote": "teh fucntion in utils dosent retrun anything when the enviroment is test",
-              "metric": "5 typos in one prompt",
-              "at": "2026-04-14T13:22:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "groveling",
-          "source": "claude",
-          "title": "You're Absolutely Right!",
-          "stat": "212 \"absolutely right\"s",
-          "summary": "Claude told you **\"You're absolutely right\"** 212 times and apologized **88** times. At least someone thinks so.",
-          "count": 212,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "acme-api",
-              "quote": "that's not how async works",
-              "metric": "Claude: \"You're absolutely right!\"",
-              "at": "2026-07-30T15:11:00.000Z"
-            },
-            {
-              "source": "claude",
-              "label": "dotfiles",
-              "quote": "the alias is in .zshrc not .bashrc",
-              "metric": "Claude: \"You're absolutely right!\"",
-              "at": "2026-03-02T20:44:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "rejections",
-          "source": "claude",
-          "title": "The Veto",
-          "stat": "41 vetoes",
-          "summary": "You told Claude **no** 41 times. Most denied: **Bash** (29). Favorite veto: **rm**.",
-          "count": 41,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "infra",
-              "quote": "absolutely not, that is prod",
-              "metric": "rejected Bash: terraform",
-              "at": "2026-05-09T11:41:00.000Z"
-            },
-            {
-              "source": "claude",
-              "label": "acme-api",
-              "quote": "no w*f stop",
-              "metric": "rejected Bash: rm",
-              "at": "2026-08-12T14:02:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "rageRetries",
-          "source": "claude",
-          "title": "Again, But Louder",
-          "stat": "12 rage retries",
-          "summary": "Same prompt, again, louder: **12** times. You also said **\"still broken\"** 33 times.",
-          "count": 12,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "acme-web",
-              "quote": "make the build pass",
-              "metric": "x4 in 6 min",
-              "at": "2026-10-08T18:02:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "abandonedProjects",
-          "source": "claude",
-          "title": "The Graveyard",
-          "stat": "4 projects ghosted",
-          "summary": "You ghosted **side-project-v2** 143 days ago after 22 sessions. **7** more were one-night stands.",
-          "count": 4,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "side-project-v2",
-              "metric": "22 sessions, 310 prompts, last seen 143 days ago",
-              "at": "2026-07-17T22:10:00.000Z"
-            },
-            {
-              "source": "claude",
-              "label": "rust-rewrite",
-              "metric": "9 sessions, 140 prompts, last seen 249 days ago",
-              "at": "2026-04-02T19:00:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "politeness",
-          "source": "claude",
-          "title": "Transactional",
-          "stat": "6.5% polite",
-          "summary": "Only **6.5%** of your prompts said please or thanks. Noted for the robot uprising.",
-          "count": 340,
-          "severity": 1,
-          "metric": {
-            "label": "polite prompts",
-            "value": 6.5,
-            "unit": "%"
-          },
-          "receipts": []
-        },
-        {
-          "id": "contextBankruptcy",
-          "source": "claude",
-          "title": "Context Bankruptcy",
-          "stat": "316 fresh starts",
-          "summary": "**212** /clears and **104** compactions. Some conversations are better forgotten.",
-          "count": 316,
-          "severity": 1,
-          "receipts": []
-        },
-        {
-          "id": "lateNight",
-          "source": "claude",
-          "title": "3 AM Pair Programming",
-          "stat": "61 prompts after 2 AM",
-          "summary": "**61** prompts between 2 and 5 AM across **19** sessions. Claude doesn't sleep. You should.",
-          "count": 61,
-          "severity": 1,
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "side-project-v2",
-              "metric": "4:47 AM",
-              "at": "2026-06-02T04:47:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "selfCorrections",
-          "source": "claude",
-          "title": "Actually, Never Mind",
-          "stat": "14 retractions",
-          "summary": "You admitted being wrong **14** times and told Claude **\"you're right\"** 6 more.",
-          "count": 14,
-          "severity": 1,
-          "receipts": [
-            {
-              "source": "claude",
-              "label": "dotfiles",
-              "quote": "nvm I was on the wrong branch",
-              "at": "2026-02-09T21:15:00.000Z"
-            }
-          ]
-        }
-      ],
-      "score": 85,
-      "scoreLabel": "Legendary Disaster"
-    }
-  },
   "github": {
     "meta": {
-      "login": "octo-dev",
-      "name": "Octo Dev",
-      "accountCreatedAt": "2016-04-12T00:00:00.000Z",
-      "range": {
-        "from": "2026-01-01T00:00:00.000Z",
-        "to": "2026-12-08T12:00:00.000Z"
+      "login": "octocat",
+      "isViewer": true,
+      "period": {
+        "label": "2026",
+        "kind": "rolling",
+        "from": "2025-12-21",
+        "to": "2026-12-20",
+        "days": 365,
+        "clamped": false
       },
-      "rangeClamped": false,
-      "timezone": "America/Los_Angeles",
+      "timezone": "America/Chicago",
       "source": "graphql",
-      "apiCalls": 58,
+      "apiCalls": 52,
       "maxCalls": 60,
       "cached": false,
       "partial": false,
       "skipped": [],
       "warnings": [],
       "redactedPrivate": false,
-      "sampled": {
-        "authoredPrs": 212,
-        "reviewedPrs": 300,
-        "commits": 400,
-        "comments": 500
+      "coverage": {
+        "prs": {
+          "read": 812,
+          "total": 1034,
+          "monthsRead": 13,
+          "monthsTotal": 13,
+          "complete": false
+        },
+        "commits": {
+          "read": 600,
+          "total": 667,
+          "monthsRead": 13,
+          "monthsTotal": 13,
+          "complete": false
+        },
+        "reviews": {
+          "read": 125,
+          "total": 640,
+          "monthsRead": 13,
+          "monthsTotal": 13,
+          "complete": false
+        },
+        "comments": {
+          "read": 200,
+          "total": null,
+          "monthsRead": 9,
+          "monthsTotal": 13,
+          "complete": false
+        }
       }
     },
     "totals": {
-      "contributions": 1302,
-      "commits": 812,
-      "prsOpened": 214,
-      "prsMerged": 187,
-      "prsClosedUnmerged": 19,
-      "prsOpenNow": 8,
-      "reviewsGiven": 341,
-      "approvals": 288,
-      "changesRequestedGiven": 17,
-      "issuesOpened": 46,
-      "comments": 903,
-      "reposContributedTo": 19,
-      "reposOwned": 34,
-      "reposCreated": 6,
-      "restrictedContributions": 402,
-      "linesAdded": 184220,
-      "linesDeleted": 97310
+      "contributions": 3209,
+      "commits": 667,
+      "prsOpened": 1034,
+      "prsMerged": 912,
+      "prsClosedUnmerged": 61,
+      "reviewsGiven": 640,
+      "issuesOpened": 48,
+      "restrictedContributions": 820
     },
-    "activity": {
-      "byDay": [
-        {
-          "date": "2026-01-01",
-          "count": 3
-        },
-        {
-          "date": "2026-01-02",
-          "count": 6
-        },
-        {
-          "date": "2026-01-03",
-          "count": 0
-        },
-        {
-          "date": "2026-01-04",
-          "count": 1
-        },
-        {
-          "date": "2026-01-05",
-          "count": 0
-        },
-        {
-          "date": "2026-01-06",
-          "count": 0
-        },
-        {
-          "date": "2026-01-07",
-          "count": 10
-        },
-        {
-          "date": "2026-01-08",
-          "count": 11
-        },
-        {
-          "date": "2026-01-09",
-          "count": 10
-        },
-        {
-          "date": "2026-01-10",
-          "count": 2
-        },
-        {
-          "date": "2026-01-11",
-          "count": 2
-        },
-        {
-          "date": "2026-01-12",
-          "count": 2
-        },
-        {
-          "date": "2026-01-13",
-          "count": 7
-        },
-        {
-          "date": "2026-01-14",
-          "count": 10
-        },
-        {
-          "date": "2026-01-15",
-          "count": 0
-        },
-        {
-          "date": "2026-01-16",
-          "count": 0
-        },
-        {
-          "date": "2026-01-17",
-          "count": 1
-        },
-        {
-          "date": "2026-01-18",
-          "count": 0
-        },
-        {
-          "date": "2026-01-19",
-          "count": 0
-        },
-        {
-          "date": "2026-01-20",
-          "count": 5
-        },
-        {
-          "date": "2026-01-21",
-          "count": 13
-        },
-        {
-          "date": "2026-01-22",
-          "count": 0
-        },
-        {
-          "date": "2026-01-23",
-          "count": 8
-        },
-        {
-          "date": "2026-01-24",
-          "count": 1
-        },
-        {
-          "date": "2026-01-25",
-          "count": 0
-        },
-        {
-          "date": "2026-01-26",
-          "count": 0
-        },
-        {
-          "date": "2026-01-27",
-          "count": 7
-        },
-        {
-          "date": "2026-01-28",
-          "count": 0
-        },
-        {
-          "date": "2026-01-29",
-          "count": 7
-        },
-        {
-          "date": "2026-01-30",
-          "count": 8
-        },
-        {
-          "date": "2026-01-31",
-          "count": 0
-        },
-        {
-          "date": "2026-02-01",
-          "count": 0
-        },
-        {
-          "date": "2026-02-02",
-          "count": 0
-        },
-        {
-          "date": "2026-02-03",
-          "count": 2
-        },
-        {
-          "date": "2026-02-04",
-          "count": 0
-        },
-        {
-          "date": "2026-02-05",
-          "count": 0
-        },
-        {
-          "date": "2026-02-06",
-          "count": 6
-        },
-        {
-          "date": "2026-02-07",
-          "count": 0
-        },
-        {
-          "date": "2026-02-08",
-          "count": 0
-        },
-        {
-          "date": "2026-02-09",
-          "count": 6
-        },
-        {
-          "date": "2026-02-10",
-          "count": 4
-        },
-        {
-          "date": "2026-02-11",
-          "count": 11
-        },
-        {
-          "date": "2026-02-12",
-          "count": 0
-        },
-        {
-          "date": "2026-02-13",
-          "count": 9
-        },
-        {
-          "date": "2026-02-14",
-          "count": 1
-        },
-        {
-          "date": "2026-02-15",
-          "count": 0
-        },
-        {
-          "date": "2026-02-16",
-          "count": 9
-        },
-        {
-          "date": "2026-02-17",
-          "count": 0
-        },
-        {
-          "date": "2026-02-18",
-          "count": 6
-        },
-        {
-          "date": "2026-02-19",
-          "count": 3
-        },
-        {
-          "date": "2026-02-20",
-          "count": 4
-        },
-        {
-          "date": "2026-02-21",
-          "count": 0
-        },
-        {
-          "date": "2026-02-22",
-          "count": 0
-        },
-        {
-          "date": "2026-02-23",
-          "count": 0
-        },
-        {
-          "date": "2026-02-24",
-          "count": 0
-        },
-        {
-          "date": "2026-02-25",
-          "count": 6
-        },
-        {
-          "date": "2026-02-26",
-          "count": 6
-        },
-        {
-          "date": "2026-02-27",
-          "count": 11
-        },
-        {
-          "date": "2026-02-28",
-          "count": 1
-        },
-        {
-          "date": "2026-03-01",
-          "count": 0
-        },
-        {
-          "date": "2026-03-02",
-          "count": 0
-        },
-        {
-          "date": "2026-03-03",
-          "count": 6
-        },
-        {
-          "date": "2026-03-04",
-          "count": 3
-        },
-        {
-          "date": "2026-03-05",
-          "count": 0
-        },
-        {
-          "date": "2026-03-06",
-          "count": 6
-        },
-        {
-          "date": "2026-03-07",
-          "count": 0
-        },
-        {
-          "date": "2026-03-08",
-          "count": 0
-        },
-        {
-          "date": "2026-03-09",
-          "count": 6
-        },
-        {
-          "date": "2026-03-10",
-          "count": 0
-        },
-        {
-          "date": "2026-03-11",
-          "count": 2
-        },
-        {
-          "date": "2026-03-12",
-          "count": 4
-        },
-        {
-          "date": "2026-03-13",
-          "count": 0
-        },
-        {
-          "date": "2026-03-14",
-          "count": 0
-        },
-        {
-          "date": "2026-03-15",
-          "count": 0
-        },
-        {
-          "date": "2026-03-16",
-          "count": 1
-        },
-        {
-          "date": "2026-03-17",
-          "count": 0
-        },
-        {
-          "date": "2026-03-18",
-          "count": 8
-        },
-        {
-          "date": "2026-03-19",
-          "count": 1
-        },
-        {
-          "date": "2026-03-20",
-          "count": 2
-        },
-        {
-          "date": "2026-03-21",
-          "count": 1
-        },
-        {
-          "date": "2026-03-22",
-          "count": 1
-        },
-        {
-          "date": "2026-03-23",
-          "count": 6
-        },
-        {
-          "date": "2026-03-24",
-          "count": 0
-        },
-        {
-          "date": "2026-03-25",
-          "count": 7
-        },
-        {
-          "date": "2026-03-26",
-          "count": 5
-        },
-        {
-          "date": "2026-03-27",
-          "count": 8
-        },
-        {
-          "date": "2026-03-28",
-          "count": 0
-        },
-        {
-          "date": "2026-03-29",
-          "count": 1
-        },
-        {
-          "date": "2026-03-30",
-          "count": 1
-        },
-        {
-          "date": "2026-03-31",
-          "count": 1
-        },
-        {
-          "date": "2026-04-01",
-          "count": 0
-        },
-        {
-          "date": "2026-04-02",
-          "count": 4
-        },
-        {
-          "date": "2026-04-03",
-          "count": 8
-        },
-        {
-          "date": "2026-04-04",
-          "count": 0
-        },
-        {
-          "date": "2026-04-05",
-          "count": 1
-        },
-        {
-          "date": "2026-04-06",
-          "count": 5
-        },
-        {
-          "date": "2026-04-07",
-          "count": 8
-        },
-        {
-          "date": "2026-04-08",
-          "count": 10
-        },
-        {
-          "date": "2026-04-09",
-          "count": 4
-        },
-        {
-          "date": "2026-04-10",
-          "count": 0
-        },
-        {
-          "date": "2026-04-11",
-          "count": 0
-        },
-        {
-          "date": "2026-04-12",
-          "count": 0
-        },
-        {
-          "date": "2026-04-13",
-          "count": 5
-        },
-        {
-          "date": "2026-04-14",
-          "count": 7
-        },
-        {
-          "date": "2026-04-15",
-          "count": 0
-        },
-        {
-          "date": "2026-04-16",
-          "count": 1
-        },
-        {
-          "date": "2026-04-17",
-          "count": 5
-        },
-        {
-          "date": "2026-04-18",
-          "count": 1
-        },
-        {
-          "date": "2026-04-19",
-          "count": 0
-        },
-        {
-          "date": "2026-04-20",
-          "count": 8
-        },
-        {
-          "date": "2026-04-21",
-          "count": 4
-        },
-        {
-          "date": "2026-04-22",
-          "count": 4
-        },
-        {
-          "date": "2026-04-23",
-          "count": 6
-        },
-        {
-          "date": "2026-04-24",
-          "count": 2
-        },
-        {
-          "date": "2026-04-25",
-          "count": 0
-        },
-        {
-          "date": "2026-04-26",
-          "count": 0
-        },
-        {
-          "date": "2026-04-27",
-          "count": 13
-        },
-        {
-          "date": "2026-04-28",
-          "count": 3
-        },
-        {
-          "date": "2026-04-29",
-          "count": 4
-        },
-        {
-          "date": "2026-04-30",
-          "count": 9
-        },
-        {
-          "date": "2026-05-01",
-          "count": 0
-        },
-        {
-          "date": "2026-05-02",
-          "count": 0
-        },
-        {
-          "date": "2026-05-03",
-          "count": 0
-        },
-        {
-          "date": "2026-05-04",
-          "count": 7
-        },
-        {
-          "date": "2026-05-05",
-          "count": 9
-        },
-        {
-          "date": "2026-05-06",
-          "count": 6
-        },
-        {
-          "date": "2026-05-07",
-          "count": 3
-        },
-        {
-          "date": "2026-05-08",
-          "count": 0
-        },
-        {
-          "date": "2026-05-09",
-          "count": 0
-        },
-        {
-          "date": "2026-05-10",
-          "count": 1
-        },
-        {
-          "date": "2026-05-11",
-          "count": 6
-        },
-        {
-          "date": "2026-05-12",
-          "count": 8
-        },
-        {
-          "date": "2026-05-13",
-          "count": 16
-        },
-        {
-          "date": "2026-05-14",
-          "count": 13
-        },
-        {
-          "date": "2026-05-15",
-          "count": 11
-        },
-        {
-          "date": "2026-05-16",
-          "count": 0
-        },
-        {
-          "date": "2026-05-17",
-          "count": 2
-        },
-        {
-          "date": "2026-05-18",
-          "count": 4
-        },
-        {
-          "date": "2026-05-19",
-          "count": 13
-        },
-        {
-          "date": "2026-05-20",
-          "count": 2
-        },
-        {
-          "date": "2026-05-21",
-          "count": 4
-        },
-        {
-          "date": "2026-05-22",
-          "count": 12
-        },
-        {
-          "date": "2026-05-23",
-          "count": 0
-        },
-        {
-          "date": "2026-05-24",
-          "count": 0
-        },
-        {
-          "date": "2026-05-25",
-          "count": 10
-        },
-        {
-          "date": "2026-05-26",
-          "count": 3
-        },
-        {
-          "date": "2026-05-27",
-          "count": 4
-        },
-        {
-          "date": "2026-05-28",
-          "count": 11
-        },
-        {
-          "date": "2026-05-29",
-          "count": 9
-        },
-        {
-          "date": "2026-05-30",
-          "count": 0
-        },
-        {
-          "date": "2026-05-31",
-          "count": 0
-        },
-        {
-          "date": "2026-06-01",
-          "count": 10
-        },
-        {
-          "date": "2026-06-02",
-          "count": 4
-        },
-        {
-          "date": "2026-06-03",
-          "count": 8
-        },
-        {
-          "date": "2026-06-04",
-          "count": 6
-        },
-        {
-          "date": "2026-06-05",
-          "count": 0
-        },
-        {
-          "date": "2026-06-06",
-          "count": 2
-        },
-        {
-          "date": "2026-06-07",
-          "count": 1
-        },
-        {
-          "date": "2026-06-08",
-          "count": 2
-        },
-        {
-          "date": "2026-06-09",
-          "count": 10
-        },
-        {
-          "date": "2026-06-10",
-          "count": 0
-        },
-        {
-          "date": "2026-06-11",
-          "count": 5
-        },
-        {
-          "date": "2026-06-12",
-          "count": 11
-        },
-        {
-          "date": "2026-06-13",
-          "count": 0
-        },
-        {
-          "date": "2026-06-14",
-          "count": 0
-        },
-        {
-          "date": "2026-06-15",
-          "count": 0
-        },
-        {
-          "date": "2026-06-16",
-          "count": 0
-        },
-        {
-          "date": "2026-06-17",
-          "count": 9
-        },
-        {
-          "date": "2026-06-18",
-          "count": 9
-        },
-        {
-          "date": "2026-06-19",
-          "count": 5
-        },
-        {
-          "date": "2026-06-20",
-          "count": 2
-        },
-        {
-          "date": "2026-06-21",
-          "count": 0
-        },
-        {
-          "date": "2026-06-22",
-          "count": 3
-        },
-        {
-          "date": "2026-06-23",
-          "count": 12
-        },
-        {
-          "date": "2026-06-24",
-          "count": 7
-        },
-        {
-          "date": "2026-06-25",
-          "count": 6
-        },
-        {
-          "date": "2026-06-26",
-          "count": 12
-        },
-        {
-          "date": "2026-06-27",
-          "count": 0
-        },
-        {
-          "date": "2026-06-28",
-          "count": 0
-        },
-        {
-          "date": "2026-06-29",
-          "count": 5
-        },
-        {
-          "date": "2026-06-30",
-          "count": 0
-        },
-        {
-          "date": "2026-07-01",
-          "count": 8
-        },
-        {
-          "date": "2026-07-02",
-          "count": 0
-        },
-        {
-          "date": "2026-07-03",
-          "count": 4
-        },
-        {
-          "date": "2026-07-04",
-          "count": 0
-        },
-        {
-          "date": "2026-07-05",
-          "count": 0
-        },
-        {
-          "date": "2026-07-06",
-          "count": 9
-        },
-        {
-          "date": "2026-07-07",
-          "count": 6
-        },
-        {
-          "date": "2026-07-08",
-          "count": 7
-        },
-        {
-          "date": "2026-07-09",
-          "count": 6
-        },
-        {
-          "date": "2026-07-10",
-          "count": 15
-        },
-        {
-          "date": "2026-07-11",
-          "count": 0
-        },
-        {
-          "date": "2026-07-12",
-          "count": 0
-        },
-        {
-          "date": "2026-07-13",
-          "count": 13
-        },
-        {
-          "date": "2026-07-14",
-          "count": 6
-        },
-        {
-          "date": "2026-07-15",
-          "count": 8
-        },
-        {
-          "date": "2026-07-16",
-          "count": 9
-        },
-        {
-          "date": "2026-07-17",
-          "count": 3
-        },
-        {
-          "date": "2026-07-18",
-          "count": 0
-        },
-        {
-          "date": "2026-07-19",
-          "count": 0
-        },
-        {
-          "date": "2026-07-20",
-          "count": 2
-        },
-        {
-          "date": "2026-07-21",
-          "count": 9
-        },
-        {
-          "date": "2026-07-22",
-          "count": 0
-        },
-        {
-          "date": "2026-07-23",
-          "count": 0
-        },
-        {
-          "date": "2026-07-24",
-          "count": 4
-        },
-        {
-          "date": "2026-07-25",
-          "count": 0
-        },
-        {
-          "date": "2026-07-26",
-          "count": 0
-        },
-        {
-          "date": "2026-07-27",
-          "count": 11
-        },
-        {
-          "date": "2026-07-28",
-          "count": 7
-        },
-        {
-          "date": "2026-07-29",
-          "count": 4
-        },
-        {
-          "date": "2026-07-30",
-          "count": 13
-        },
-        {
-          "date": "2026-07-31",
-          "count": 2
-        },
-        {
-          "date": "2026-08-01",
-          "count": 0
-        },
-        {
-          "date": "2026-08-02",
-          "count": 0
-        },
-        {
-          "date": "2026-08-03",
-          "count": 0
-        },
-        {
-          "date": "2026-08-04",
-          "count": 3
-        },
-        {
-          "date": "2026-08-05",
-          "count": 3
-        },
-        {
-          "date": "2026-08-06",
-          "count": 5
-        },
-        {
-          "date": "2026-08-07",
-          "count": 4
-        },
-        {
-          "date": "2026-08-08",
-          "count": 1
-        },
-        {
-          "date": "2026-08-09",
-          "count": 0
-        },
-        {
-          "date": "2026-08-10",
-          "count": 7
-        },
-        {
-          "date": "2026-08-11",
-          "count": 12
-        },
-        {
-          "date": "2026-08-12",
-          "count": 1
-        },
-        {
-          "date": "2026-08-13",
-          "count": 0
-        },
-        {
-          "date": "2026-08-14",
-          "count": 6
-        },
-        {
-          "date": "2026-08-15",
-          "count": 0
-        },
-        {
-          "date": "2026-08-16",
-          "count": 0
-        },
-        {
-          "date": "2026-08-17",
-          "count": 12
-        },
-        {
-          "date": "2026-08-18",
-          "count": 14
-        },
-        {
-          "date": "2026-08-19",
-          "count": 16
-        },
-        {
-          "date": "2026-08-20",
-          "count": 4
-        },
-        {
-          "date": "2026-08-21",
-          "count": 6
-        },
-        {
-          "date": "2026-08-22",
-          "count": 0
-        },
-        {
-          "date": "2026-08-23",
-          "count": 0
-        },
-        {
-          "date": "2026-08-24",
-          "count": 5
-        },
-        {
-          "date": "2026-08-25",
-          "count": 0
-        },
-        {
-          "date": "2026-08-26",
-          "count": 2
-        },
-        {
-          "date": "2026-08-27",
-          "count": 0
-        },
-        {
-          "date": "2026-08-28",
-          "count": 14
-        },
-        {
-          "date": "2026-08-29",
-          "count": 0
-        },
-        {
-          "date": "2026-08-30",
-          "count": 1
-        },
-        {
-          "date": "2026-08-31",
-          "count": 13
-        },
-        {
-          "date": "2026-09-01",
-          "count": 9
-        },
-        {
-          "date": "2026-09-02",
-          "count": 4
-        },
-        {
-          "date": "2026-09-03",
-          "count": 7
-        },
-        {
-          "date": "2026-09-04",
-          "count": 4
-        },
-        {
-          "date": "2026-09-05",
-          "count": 1
-        },
-        {
-          "date": "2026-09-06",
-          "count": 0
-        },
-        {
-          "date": "2026-09-07",
-          "count": 2
-        },
-        {
-          "date": "2026-09-08",
-          "count": 0
-        },
-        {
-          "date": "2026-09-09",
-          "count": 5
-        },
-        {
-          "date": "2026-09-10",
-          "count": 3
-        },
-        {
-          "date": "2026-09-11",
-          "count": 0
-        },
-        {
-          "date": "2026-09-12",
-          "count": 0
-        },
-        {
-          "date": "2026-09-13",
-          "count": 0
-        },
-        {
-          "date": "2026-09-14",
-          "count": 9
-        },
-        {
-          "date": "2026-09-15",
-          "count": 6
-        },
-        {
-          "date": "2026-09-16",
-          "count": 7
-        },
-        {
-          "date": "2026-09-17",
-          "count": 4
-        },
-        {
-          "date": "2026-09-18",
-          "count": 9
-        },
-        {
-          "date": "2026-09-19",
-          "count": 0
-        },
-        {
-          "date": "2026-09-20",
-          "count": 0
-        },
-        {
-          "date": "2026-09-21",
-          "count": 5
-        },
-        {
-          "date": "2026-09-22",
-          "count": 0
-        },
-        {
-          "date": "2026-09-23",
-          "count": 7
-        },
-        {
-          "date": "2026-09-24",
-          "count": 13
-        },
-        {
-          "date": "2026-09-25",
-          "count": 6
-        },
-        {
-          "date": "2026-09-26",
-          "count": 0
-        },
-        {
-          "date": "2026-09-27",
-          "count": 0
-        },
-        {
-          "date": "2026-09-28",
-          "count": 0
-        },
-        {
-          "date": "2026-09-29",
-          "count": 6
-        },
-        {
-          "date": "2026-09-30",
-          "count": 8
-        },
-        {
-          "date": "2026-10-01",
-          "count": 11
-        },
-        {
-          "date": "2026-10-02",
-          "count": 2
-        },
-        {
-          "date": "2026-10-03",
-          "count": 2
-        },
-        {
-          "date": "2026-10-04",
-          "count": 2
-        },
-        {
-          "date": "2026-10-05",
-          "count": 5
-        },
-        {
-          "date": "2026-10-06",
-          "count": 8
-        },
-        {
-          "date": "2026-10-07",
-          "count": 2
-        },
-        {
-          "date": "2026-10-08",
-          "count": 2
-        },
-        {
-          "date": "2026-10-09",
-          "count": 6
-        },
-        {
-          "date": "2026-10-10",
-          "count": 2
-        },
-        {
-          "date": "2026-10-11",
-          "count": 2
-        },
-        {
-          "date": "2026-10-12",
-          "count": 9
-        },
-        {
-          "date": "2026-10-13",
-          "count": 5
-        },
-        {
-          "date": "2026-10-14",
-          "count": 1
-        },
-        {
-          "date": "2026-10-15",
-          "count": 9
-        },
-        {
-          "date": "2026-10-16",
-          "count": 9
-        },
-        {
-          "date": "2026-10-17",
-          "count": 2
-        },
-        {
-          "date": "2026-10-18",
-          "count": 1
-        },
-        {
-          "date": "2026-10-19",
-          "count": 2
-        },
-        {
-          "date": "2026-10-20",
-          "count": 10
-        },
-        {
-          "date": "2026-10-21",
-          "count": 7
-        },
-        {
-          "date": "2026-10-22",
-          "count": 2
-        },
-        {
-          "date": "2026-10-23",
-          "count": 2
-        },
-        {
-          "date": "2026-10-24",
-          "count": 0
-        },
-        {
-          "date": "2026-10-25",
-          "count": 1
-        },
-        {
-          "date": "2026-10-26",
-          "count": 0
-        },
-        {
-          "date": "2026-10-27",
-          "count": 2
-        },
-        {
-          "date": "2026-10-28",
-          "count": 2
-        },
-        {
-          "date": "2026-10-29",
-          "count": 1
-        },
-        {
-          "date": "2026-10-30",
-          "count": 5
-        },
-        {
-          "date": "2026-10-31",
-          "count": 0
-        },
-        {
-          "date": "2026-11-01",
-          "count": 1
-        },
-        {
-          "date": "2026-11-02",
-          "count": 1
-        },
-        {
-          "date": "2026-11-03",
-          "count": 7
-        },
-        {
-          "date": "2026-11-04",
-          "count": 10
-        },
-        {
-          "date": "2026-11-05",
-          "count": 1
-        },
-        {
-          "date": "2026-11-06",
-          "count": 0
-        },
-        {
-          "date": "2026-11-07",
-          "count": 0
-        },
-        {
-          "date": "2026-11-08",
-          "count": 1
-        },
-        {
-          "date": "2026-11-09",
-          "count": 11
-        },
-        {
-          "date": "2026-11-10",
-          "count": 0
-        },
-        {
-          "date": "2026-11-11",
-          "count": 13
-        },
-        {
-          "date": "2026-11-12",
-          "count": 0
-        },
-        {
-          "date": "2026-11-13",
-          "count": 0
-        },
-        {
-          "date": "2026-11-14",
-          "count": 1
-        },
-        {
-          "date": "2026-11-15",
-          "count": 0
-        },
-        {
-          "date": "2026-11-16",
-          "count": 1
-        },
-        {
-          "date": "2026-11-17",
-          "count": 8
-        },
-        {
-          "date": "2026-11-18",
-          "count": 8
-        },
-        {
-          "date": "2026-11-19",
-          "count": 10
-        },
-        {
-          "date": "2026-11-20",
-          "count": 1
-        },
-        {
-          "date": "2026-11-21",
-          "count": 0
-        },
-        {
-          "date": "2026-11-22",
-          "count": 0
-        },
-        {
-          "date": "2026-11-23",
-          "count": 10
-        },
-        {
-          "date": "2026-11-24",
-          "count": 12
-        },
-        {
-          "date": "2026-11-25",
-          "count": 11
-        },
-        {
-          "date": "2026-11-26",
-          "count": 0
-        },
-        {
-          "date": "2026-11-27",
-          "count": 2
-        },
-        {
-          "date": "2026-11-28",
-          "count": 1
-        },
-        {
-          "date": "2026-11-29",
-          "count": 0
-        },
-        {
-          "date": "2026-11-30",
-          "count": 0
-        },
-        {
-          "date": "2026-12-01",
-          "count": 7
-        },
-        {
-          "date": "2026-12-02",
-          "count": 3
-        },
-        {
-          "date": "2026-12-03",
-          "count": 4
-        },
-        {
-          "date": "2026-12-04",
-          "count": 0
-        },
-        {
-          "date": "2026-12-05",
-          "count": 1
-        },
-        {
-          "date": "2026-12-06",
-          "count": 0
-        },
-        {
-          "date": "2026-12-07",
-          "count": 9
-        }
-      ],
-      "byHour": [
-        {
-          "hour": 0,
-          "count": 9
-        },
-        {
-          "hour": 1,
-          "count": 6
-        },
-        {
-          "hour": 2,
-          "count": 4
-        },
-        {
-          "hour": 3,
-          "count": 5
-        },
-        {
-          "hour": 4,
-          "count": 3
-        },
-        {
-          "hour": 5,
-          "count": 1
-        },
-        {
-          "hour": 6,
-          "count": 2
-        },
-        {
-          "hour": 7,
-          "count": 8
-        },
-        {
-          "hour": 8,
-          "count": 40
-        },
-        {
-          "hour": 9,
-          "count": 110
-        },
-        {
-          "hour": 10,
-          "count": 150
-        },
-        {
-          "hour": 11,
-          "count": 160
-        },
-        {
-          "hour": 12,
-          "count": 90
-        },
-        {
-          "hour": 13,
-          "count": 130
-        },
-        {
-          "hour": 14,
-          "count": 170
-        },
-        {
-          "hour": 15,
-          "count": 180
-        },
-        {
-          "hour": 16,
-          "count": 160
-        },
-        {
-          "hour": 17,
-          "count": 130
-        },
-        {
-          "hour": 18,
-          "count": 70
-        },
-        {
-          "hour": 19,
-          "count": 40
-        },
-        {
-          "hour": 20,
-          "count": 30
-        },
-        {
-          "hour": 21,
-          "count": 28
-        },
-        {
-          "hour": 22,
-          "count": 22
-        },
-        {
-          "hour": 23,
-          "count": 14
-        }
-      ],
-      "byWeekday": [
-        {
-          "weekday": 0,
-          "count": 19
-        },
-        {
-          "weekday": 1,
-          "count": 245
-        },
-        {
-          "weekday": 2,
-          "count": 250
-        },
-        {
-          "weekday": 3,
-          "count": 283
-        },
-        {
-          "weekday": 4,
-          "count": 225
-        },
-        {
-          "weekday": 5,
-          "count": 257
-        },
-        {
-          "weekday": 6,
-          "count": 23
-        }
-      ],
-      "longestStreak": {
-        "days": 23,
-        "start": "2026-10-01",
-        "end": "2026-10-23"
-      },
-      "currentStreak": 4,
-      "busiestDay": {
-        "date": "2026-05-13",
-        "count": 16
-      },
-      "weekendShare": 0.14
-    },
-    "topRepos": [
-      {
-        "name": "acme/api",
-        "url": "https://github.com/acme/api",
-        "isPrivate": true,
-        "language": "TypeScript",
-        "commits": 302,
-        "prs": 88,
-        "reviews": 140
-      },
-      {
-        "name": "acme/web",
-        "url": "https://github.com/acme/web",
-        "isPrivate": true,
-        "language": "TypeScript",
-        "commits": 211,
-        "prs": 61,
-        "reviews": 102
-      },
-      {
-        "name": "acme/infra",
-        "url": "https://github.com/acme/infra",
-        "isPrivate": true,
-        "language": "HCL",
-        "commits": 98,
-        "prs": 30,
-        "reviews": 41
-      },
-      {
-        "name": "octo-dev/dotfiles",
-        "url": "https://github.com/octo-dev/dotfiles",
-        "isPrivate": false,
-        "language": "Shell",
-        "commits": 77,
-        "prs": 0,
-        "reviews": 0
-      },
-      {
-        "name": "acme/design-system",
-        "url": "https://github.com/acme/design-system",
-        "isPrivate": true,
-        "language": "CSS",
-        "commits": 40,
-        "prs": 12,
-        "reviews": 33
-      },
-      {
-        "name": "octo-dev/side-project-v2",
-        "url": "https://github.com/octo-dev/side-project-v2",
-        "isPrivate": false,
-        "language": "Go",
-        "commits": 52,
-        "prs": 3,
-        "reviews": 0
-      }
+    "calendar": [
+      { "date": "2025-12-21", "count": 1 },
+      { "date": "2025-12-22", "count": 4 },
+      { "date": "2025-12-23", "count": 8 },
+      { "date": "2025-12-24", "count": 6 },
+      { "date": "2025-12-25", "count": 4 },
+      { "date": "2025-12-26", "count": 8 },
+      { "date": "2025-12-27", "count": 0 },
+      { "date": "2025-12-28", "count": 0 },
+      { "date": "2025-12-29", "count": 2 },
+      { "date": "2025-12-30", "count": 2 },
+      { "date": "2025-12-31", "count": 3 },
+      { "date": "2026-01-01", "count": 6 },
+      { "date": "2026-01-02", "count": 8 },
+      { "date": "2026-01-03", "count": 0 },
+      { "date": "2026-01-04", "count": 0 },
+      { "date": "2026-01-05", "count": 7 },
+      { "date": "2026-01-06", "count": 7 },
+      { "date": "2026-01-07", "count": 7 },
+      { "date": "2026-01-08", "count": 8 },
+      { "date": "2026-01-09", "count": 9 },
+      { "date": "2026-01-10", "count": 2 },
+      { "date": "2026-01-11", "count": 0 },
+      { "date": "2026-01-12", "count": 8 },
+      { "date": "2026-01-13", "count": 3 },
+      { "date": "2026-01-14", "count": 8 },
+      { "date": "2026-01-15", "count": 4 },
+      { "date": "2026-01-16", "count": 2 },
+      { "date": "2026-01-17", "count": 2 },
+      { "date": "2026-01-18", "count": 0 },
+      { "date": "2026-01-19", "count": 0 },
+      { "date": "2026-01-20", "count": 7 },
+      { "date": "2026-01-21", "count": 7 },
+      { "date": "2026-01-22", "count": 8 },
+      { "date": "2026-01-23", "count": 3 },
+      { "date": "2026-01-24", "count": 0 },
+      { "date": "2026-01-25", "count": 1 },
+      { "date": "2026-01-26", "count": 2 },
+      { "date": "2026-01-27", "count": 6 },
+      { "date": "2026-01-28", "count": 8 },
+      { "date": "2026-01-29", "count": 6 },
+      { "date": "2026-01-30", "count": 6 },
+      { "date": "2026-01-31", "count": 0 },
+      { "date": "2026-02-01", "count": 0 },
+      { "date": "2026-02-02", "count": 8 },
+      { "date": "2026-02-03", "count": 4 },
+      { "date": "2026-02-04", "count": 0 },
+      { "date": "2026-02-05", "count": 0 },
+      { "date": "2026-02-06", "count": 0 },
+      { "date": "2026-02-07", "count": 0 },
+      { "date": "2026-02-08", "count": 0 },
+      { "date": "2026-02-09", "count": 0 },
+      { "date": "2026-02-10", "count": 0 },
+      { "date": "2026-02-11", "count": 0 },
+      { "date": "2026-02-12", "count": 0 },
+      { "date": "2026-02-13", "count": 0 },
+      { "date": "2026-02-14", "count": 0 },
+      { "date": "2026-02-15", "count": 0 },
+      { "date": "2026-02-16", "count": 0 },
+      { "date": "2026-02-17", "count": 0 },
+      { "date": "2026-02-18", "count": 0 },
+      { "date": "2026-02-19", "count": 0 },
+      { "date": "2026-02-20", "count": 26 },
+      { "date": "2026-02-21", "count": 1 },
+      { "date": "2026-02-22", "count": 0 },
+      { "date": "2026-02-23", "count": 8 },
+      { "date": "2026-02-24", "count": 6 },
+      { "date": "2026-02-25", "count": 0 },
+      { "date": "2026-02-26", "count": 9 },
+      { "date": "2026-02-27", "count": 4 },
+      { "date": "2026-02-28", "count": 0 },
+      { "date": "2026-03-01", "count": 1 },
+      { "date": "2026-03-02", "count": 4 },
+      { "date": "2026-03-03", "count": 3 },
+      { "date": "2026-03-04", "count": 11 },
+      { "date": "2026-03-05", "count": 9 },
+      { "date": "2026-03-06", "count": 4 },
+      { "date": "2026-03-07", "count": 0 },
+      { "date": "2026-03-08", "count": 0 },
+      { "date": "2026-03-09", "count": 9 },
+      { "date": "2026-03-10", "count": 10 },
+      { "date": "2026-03-11", "count": 8 },
+      { "date": "2026-03-12", "count": 7 },
+      { "date": "2026-03-13", "count": 3 },
+      { "date": "2026-03-14", "count": 0 },
+      { "date": "2026-03-15", "count": 0 },
+      { "date": "2026-03-16", "count": 7 },
+      { "date": "2026-03-17", "count": 8 },
+      { "date": "2026-03-18", "count": 7 },
+      { "date": "2026-03-19", "count": 4 },
+      { "date": "2026-03-20", "count": 4 },
+      { "date": "2026-03-21", "count": 2 },
+      { "date": "2026-03-22", "count": 0 },
+      { "date": "2026-03-23", "count": 8 },
+      { "date": "2026-03-24", "count": 0 },
+      { "date": "2026-03-25", "count": 4 },
+      { "date": "2026-03-26", "count": 8 },
+      { "date": "2026-03-27", "count": 8 },
+      { "date": "2026-03-28", "count": 0 },
+      { "date": "2026-03-29", "count": 0 },
+      { "date": "2026-03-30", "count": 9 },
+      { "date": "2026-03-31", "count": 0 },
+      { "date": "2026-04-01", "count": 5 },
+      { "date": "2026-04-02", "count": 5 },
+      { "date": "2026-04-03", "count": 4 },
+      { "date": "2026-04-04", "count": 0 },
+      { "date": "2026-04-05", "count": 1 },
+      { "date": "2026-04-06", "count": 7 },
+      { "date": "2026-04-07", "count": 0 },
+      { "date": "2026-04-08", "count": 6 },
+      { "date": "2026-04-09", "count": 10 },
+      { "date": "2026-04-10", "count": 8 },
+      { "date": "2026-04-11", "count": 1 },
+      { "date": "2026-04-12", "count": 2 },
+      { "date": "2026-04-13", "count": 11 },
+      { "date": "2026-04-14", "count": 9 },
+      { "date": "2026-04-15", "count": 6 },
+      { "date": "2026-04-16", "count": 7 },
+      { "date": "2026-04-17", "count": 11 },
+      { "date": "2026-04-18", "count": 0 },
+      { "date": "2026-04-19", "count": 0 },
+      { "date": "2026-04-20", "count": 4 },
+      { "date": "2026-04-21", "count": 4 },
+      { "date": "2026-04-22", "count": 7 },
+      { "date": "2026-04-23", "count": 11 },
+      { "date": "2026-04-24", "count": 4 },
+      { "date": "2026-04-25", "count": 0 },
+      { "date": "2026-04-26", "count": 0 },
+      { "date": "2026-04-27", "count": 3 },
+      { "date": "2026-04-28", "count": 4 },
+      { "date": "2026-04-29", "count": 8 },
+      { "date": "2026-04-30", "count": 8 },
+      { "date": "2026-05-01", "count": 7 },
+      { "date": "2026-05-02", "count": 0 },
+      { "date": "2026-05-03", "count": 0 },
+      { "date": "2026-05-04", "count": 5 },
+      { "date": "2026-05-05", "count": 6 },
+      { "date": "2026-05-06", "count": 5 },
+      { "date": "2026-05-07", "count": 3 },
+      { "date": "2026-05-08", "count": 5 },
+      { "date": "2026-05-09", "count": 0 },
+      { "date": "2026-05-10", "count": 0 },
+      { "date": "2026-05-11", "count": 5 },
+      { "date": "2026-05-12", "count": 4 },
+      { "date": "2026-05-13", "count": 3 },
+      { "date": "2026-05-14", "count": 4 },
+      { "date": "2026-05-15", "count": 3 },
+      { "date": "2026-05-16", "count": 0 },
+      { "date": "2026-05-17", "count": 0 },
+      { "date": "2026-05-18", "count": 9 },
+      { "date": "2026-05-19", "count": 4 },
+      { "date": "2026-05-20", "count": 4 },
+      { "date": "2026-05-21", "count": 9 },
+      { "date": "2026-05-22", "count": 5 },
+      { "date": "2026-05-23", "count": 0 },
+      { "date": "2026-05-24", "count": 1 },
+      { "date": "2026-05-25", "count": 7 },
+      { "date": "2026-05-26", "count": 8 },
+      { "date": "2026-05-27", "count": 7 },
+      { "date": "2026-05-28", "count": 9 },
+      { "date": "2026-05-29", "count": 2 },
+      { "date": "2026-05-30", "count": 0 },
+      { "date": "2026-05-31", "count": 0 },
+      { "date": "2026-06-01", "count": 7 },
+      { "date": "2026-06-02", "count": 5 },
+      { "date": "2026-06-03", "count": 3 },
+      { "date": "2026-06-04", "count": 0 },
+      { "date": "2026-06-05", "count": 4 },
+      { "date": "2026-06-06", "count": 0 },
+      { "date": "2026-06-07", "count": 0 },
+      { "date": "2026-06-08", "count": 7 },
+      { "date": "2026-06-09", "count": 11 },
+      { "date": "2026-06-10", "count": 6 },
+      { "date": "2026-06-11", "count": 8 },
+      { "date": "2026-06-12", "count": 3 },
+      { "date": "2026-06-13", "count": 0 },
+      { "date": "2026-06-14", "count": 0 },
+      { "date": "2026-06-15", "count": 8 },
+      { "date": "2026-06-16", "count": 4 },
+      { "date": "2026-06-17", "count": 7 },
+      { "date": "2026-06-18", "count": 5 },
+      { "date": "2026-06-19", "count": 9 },
+      { "date": "2026-06-20", "count": 0 },
+      { "date": "2026-06-21", "count": 0 },
+      { "date": "2026-06-22", "count": 10 },
+      { "date": "2026-06-23", "count": 9 },
+      { "date": "2026-06-24", "count": 5 },
+      { "date": "2026-06-25", "count": 8 },
+      { "date": "2026-06-26", "count": 6 },
+      { "date": "2026-06-27", "count": 0 },
+      { "date": "2026-06-28", "count": 0 },
+      { "date": "2026-06-29", "count": 0 },
+      { "date": "2026-06-30", "count": 5 },
+      { "date": "2026-07-01", "count": 0 },
+      { "date": "2026-07-02", "count": 0 },
+      { "date": "2026-07-03", "count": 0 },
+      { "date": "2026-07-04", "count": 0 },
+      { "date": "2026-07-05", "count": 0 },
+      { "date": "2026-07-06", "count": 0 },
+      { "date": "2026-07-07", "count": 0 },
+      { "date": "2026-07-08", "count": 0 },
+      { "date": "2026-07-09", "count": 5 },
+      { "date": "2026-07-10", "count": 0 },
+      { "date": "2026-07-11", "count": 0 },
+      { "date": "2026-07-12", "count": 2 },
+      { "date": "2026-07-13", "count": 0 },
+      { "date": "2026-07-14", "count": 0 },
+      { "date": "2026-07-15", "count": 0 },
+      { "date": "2026-07-16", "count": 0 },
+      { "date": "2026-07-17", "count": 0 },
+      { "date": "2026-07-18", "count": 0 },
+      { "date": "2026-07-19", "count": 0 },
+      { "date": "2026-07-20", "count": 0 },
+      { "date": "2026-07-21", "count": 3 },
+      { "date": "2026-07-22", "count": 0 },
+      { "date": "2026-07-23", "count": 0 },
+      { "date": "2026-07-24", "count": 0 },
+      { "date": "2026-07-25", "count": 0 },
+      { "date": "2026-07-26", "count": 0 },
+      { "date": "2026-07-27", "count": 0 },
+      { "date": "2026-07-28", "count": 0 },
+      { "date": "2026-07-29", "count": 0 },
+      { "date": "2026-07-30", "count": 5 },
+      { "date": "2026-07-31", "count": 0 },
+      { "date": "2026-08-01", "count": 0 },
+      { "date": "2026-08-02", "count": 0 },
+      { "date": "2026-08-03", "count": 7 },
+      { "date": "2026-08-04", "count": 13 },
+      { "date": "2026-08-05", "count": 12 },
+      { "date": "2026-08-06", "count": 7 },
+      { "date": "2026-08-07", "count": 16 },
+      { "date": "2026-08-08", "count": 0 },
+      { "date": "2026-08-09", "count": 0 },
+      { "date": "2026-08-10", "count": 15 },
+      { "date": "2026-08-11", "count": 21 },
+      { "date": "2026-08-12", "count": 7 },
+      { "date": "2026-08-13", "count": 19 },
+      { "date": "2026-08-14", "count": 10 },
+      { "date": "2026-08-15", "count": 0 },
+      { "date": "2026-08-16", "count": 0 },
+      { "date": "2026-08-17", "count": 18 },
+      { "date": "2026-08-18", "count": 0 },
+      { "date": "2026-08-19", "count": 13 },
+      { "date": "2026-08-20", "count": 9 },
+      { "date": "2026-08-21", "count": 9 },
+      { "date": "2026-08-22", "count": 0 },
+      { "date": "2026-08-23", "count": 0 },
+      { "date": "2026-08-24", "count": 14 },
+      { "date": "2026-08-25", "count": 13 },
+      { "date": "2026-08-26", "count": 8 },
+      { "date": "2026-08-27", "count": 14 },
+      { "date": "2026-08-28", "count": 17 },
+      { "date": "2026-08-29", "count": 0 },
+      { "date": "2026-08-30", "count": 0 },
+      { "date": "2026-08-31", "count": 13 },
+      { "date": "2026-09-01", "count": 13 },
+      { "date": "2026-09-02", "count": 8 },
+      { "date": "2026-09-03", "count": 31 },
+      { "date": "2026-09-04", "count": 30 },
+      { "date": "2026-09-05", "count": 0 },
+      { "date": "2026-09-06", "count": 2 },
+      { "date": "2026-09-07", "count": 8 },
+      { "date": "2026-09-08", "count": 15 },
+      { "date": "2026-09-09", "count": 30 },
+      { "date": "2026-09-10", "count": 8 },
+      { "date": "2026-09-11", "count": 16 },
+      { "date": "2026-09-12", "count": 0 },
+      { "date": "2026-09-13", "count": 2 },
+      { "date": "2026-09-14", "count": 16 },
+      { "date": "2026-09-15", "count": 31 },
+      { "date": "2026-09-16", "count": 0 },
+      { "date": "2026-09-17", "count": 13 },
+      { "date": "2026-09-18", "count": 25 },
+      { "date": "2026-09-19", "count": 0 },
+      { "date": "2026-09-20", "count": 0 },
+      { "date": "2026-09-21", "count": 33 },
+      { "date": "2026-09-22", "count": 11 },
+      { "date": "2026-09-23", "count": 22 },
+      { "date": "2026-09-24", "count": 15 },
+      { "date": "2026-09-25", "count": 0 },
+      { "date": "2026-09-26", "count": 0 },
+      { "date": "2026-09-27", "count": 2 },
+      { "date": "2026-09-28", "count": 35 },
+      { "date": "2026-09-29", "count": 15 },
+      { "date": "2026-09-30", "count": 34 },
+      { "date": "2026-10-01", "count": 14 },
+      { "date": "2026-10-02", "count": 44 },
+      { "date": "2026-10-03", "count": 0 },
+      { "date": "2026-10-04", "count": 0 },
+      { "date": "2026-10-05", "count": 35 },
+      { "date": "2026-10-06", "count": 0 },
+      { "date": "2026-10-07", "count": 19 },
+      { "date": "2026-10-08", "count": 39 },
+      { "date": "2026-10-09", "count": 20 },
+      { "date": "2026-10-10", "count": 0 },
+      { "date": "2026-10-11", "count": 0 },
+      { "date": "2026-10-12", "count": 32 },
+      { "date": "2026-10-13", "count": 19 },
+      { "date": "2026-10-14", "count": 187 },
+      { "date": "2026-10-15", "count": 27 },
+      { "date": "2026-10-16", "count": 32 },
+      { "date": "2026-10-17", "count": 0 },
+      { "date": "2026-10-18", "count": 0 },
+      { "date": "2026-10-19", "count": 40 },
+      { "date": "2026-10-20", "count": 10 },
+      { "date": "2026-10-21", "count": 0 },
+      { "date": "2026-10-22", "count": 10 },
+      { "date": "2026-10-23", "count": 23 },
+      { "date": "2026-10-24", "count": 1 },
+      { "date": "2026-10-25", "count": 0 },
+      { "date": "2026-10-26", "count": 37 },
+      { "date": "2026-10-27", "count": 44 },
+      { "date": "2026-10-28", "count": 26 },
+      { "date": "2026-10-29", "count": 28 },
+      { "date": "2026-10-30", "count": 38 },
+      { "date": "2026-10-31", "count": 0 },
+      { "date": "2026-11-01", "count": 0 },
+      { "date": "2026-11-02", "count": 39 },
+      { "date": "2026-11-03", "count": 26 },
+      { "date": "2026-11-04", "count": 18 },
+      { "date": "2026-11-05", "count": 17 },
+      { "date": "2026-11-06", "count": 41 },
+      { "date": "2026-11-07", "count": 2 },
+      { "date": "2026-11-08", "count": 0 },
+      { "date": "2026-11-09", "count": 24 },
+      { "date": "2026-11-10", "count": 17 },
+      { "date": "2026-11-11", "count": 16 },
+      { "date": "2026-11-12", "count": 0 },
+      { "date": "2026-11-13", "count": 0 },
+      { "date": "2026-11-14", "count": 0 },
+      { "date": "2026-11-15", "count": 0 },
+      { "date": "2026-11-16", "count": 20 },
+      { "date": "2026-11-17", "count": 25 },
+      { "date": "2026-11-18", "count": 15 },
+      { "date": "2026-11-19", "count": 13 },
+      { "date": "2026-11-20", "count": 50 },
+      { "date": "2026-11-21", "count": 0 },
+      { "date": "2026-11-22", "count": 0 },
+      { "date": "2026-11-23", "count": 15 },
+      { "date": "2026-11-24", "count": 12 },
+      { "date": "2026-11-25", "count": 30 },
+      { "date": "2026-11-26", "count": 21 },
+      { "date": "2026-11-27", "count": 25 },
+      { "date": "2026-11-28", "count": 2 },
+      { "date": "2026-11-29", "count": 0 },
+      { "date": "2026-11-30", "count": 26 },
+      { "date": "2026-12-01", "count": 55 },
+      { "date": "2026-12-02", "count": 33 },
+      { "date": "2026-12-03", "count": 0 },
+      { "date": "2026-12-04", "count": 36 },
+      { "date": "2026-12-05", "count": 1 },
+      { "date": "2026-12-06", "count": 0 },
+      { "date": "2026-12-07", "count": 26 },
+      { "date": "2026-12-08", "count": 48 },
+      { "date": "2026-12-09", "count": 52 },
+      { "date": "2026-12-10", "count": 51 },
+      { "date": "2026-12-11", "count": 43 },
+      { "date": "2026-12-12", "count": 0 },
+      { "date": "2026-12-13", "count": 0 },
+      { "date": "2026-12-14", "count": 39 },
+      { "date": "2026-12-15", "count": 46 },
+      { "date": "2026-12-16", "count": 50 },
+      { "date": "2026-12-17", "count": 43 },
+      { "date": "2026-12-18", "count": 54 },
+      { "date": "2026-12-19", "count": 0 },
+      { "date": "2026-12-20", "count": 0 }
     ],
-    "languages": [
-      {
-        "name": "TypeScript",
-        "color": "#3178c6",
-        "share": 0.52
+    "story": {
+      "shape": "late-surge",
+      "opening": {
+        "headline": "3,209 contributions. Half of them in 39 days.",
+        "body": "The other 326 days? We'll get to them.",
+        "basis": "exact"
       },
-      {
-        "name": "Go",
-        "color": "#00ADD8",
-        "share": 0.18
-      },
-      {
-        "name": "Python",
-        "color": "#3572A5",
-        "share": 0.11
-      },
-      {
-        "name": "Shell",
-        "color": "#89e051",
-        "share": 0.08
-      },
-      {
-        "name": "HCL",
-        "color": "#844FBA",
-        "share": 0.06
-      },
-      {
-        "name": "CSS",
-        "color": "#563d7c",
-        "share": 0.05
-      }
-    ],
-    "prs": {
-      "medianHoursToMerge": 19.4,
-      "avgHoursToMerge": 41.2,
-      "fastestMerge": {
-        "source": "github",
-        "label": "acme/infra#81",
-        "title": "Bump prod instance sizes",
-        "metric": "merged 2 minutes after opening",
-        "at": "2026-08-22T18:30:00.000Z",
-        "url": "https://github.com/acme/infra/pull/81"
-      },
-      "slowestMerge": {
-        "source": "github",
-        "label": "acme/api#150",
-        "title": "Upgrade to Node 22",
-        "metric": "merged after 147 days",
-        "at": "2026-06-30T12:00:00.000Z",
-        "url": "https://github.com/acme/api/pull/150"
-      },
-      "biggest": {
-        "source": "github",
-        "label": "acme/web#1088",
-        "title": "Migrate to new router",
-        "metric": "+12,034 / −8,201 across 214 files",
-        "at": "2026-10-02T14:00:00.000Z",
-        "url": "https://github.com/acme/web/pull/1088"
-      },
-      "avgLinesChanged": 412,
-      "mergeRate": 0.908
-    },
-    "reviews": {
-      "medianResponseHours": 6.2,
-      "topAuthorsYouReviewed": [
+      "months": [
         {
-          "login": "dependabot[bot]",
-          "count": 61
+          "label": "Dec 2025",
+          "from": "2025-12-21",
+          "to": "2025-12-31",
+          "full": false,
+          "contributions": 38,
+          "prsOpened": 30,
+          "prsMerged": 26,
+          "topRepo": "acme/api"
         },
         {
-          "login": "teammate-a",
-          "count": 44
+          "label": "Jan 2026",
+          "from": "2026-01-01",
+          "to": "2026-01-31",
+          "full": true,
+          "contributions": 135,
+          "prsOpened": 70,
+          "prsMerged": 62,
+          "topRepo": "acme/api"
         },
         {
-          "login": "teammate-b",
-          "count": 30
+          "label": "Feb 2026",
+          "from": "2026-02-01",
+          "to": "2026-02-28",
+          "full": true,
+          "contributions": 66,
+          "prsOpened": 45,
+          "prsMerged": 40,
+          "topRepo": "octocat/secret-sauce"
+        },
+        {
+          "label": "Mar 2026",
+          "from": "2026-03-01",
+          "to": "2026-03-31",
+          "full": true,
+          "contributions": 138,
+          "prsOpened": 80,
+          "prsMerged": 71,
+          "topRepo": "acme/web"
+        },
+        {
+          "label": "Apr 2026",
+          "from": "2026-04-01",
+          "to": "2026-04-30",
+          "full": true,
+          "contributions": 146,
+          "prsOpened": 85,
+          "prsMerged": 75,
+          "topRepo": "acme/web"
+        },
+        {
+          "label": "May 2026",
+          "from": "2026-05-01",
+          "to": "2026-05-31",
+          "full": true,
+          "contributions": 115,
+          "prsOpened": 75,
+          "prsMerged": 66,
+          "topRepo": "acme/api"
+        },
+        {
+          "label": "Jun 2026",
+          "from": "2026-06-01",
+          "to": "2026-06-30",
+          "full": true,
+          "contributions": 130,
+          "prsOpened": 60,
+          "prsMerged": 53,
+          "topRepo": "octocat/tool"
+        },
+        {
+          "label": "Jul 2026",
+          "from": "2026-07-01",
+          "to": "2026-07-31",
+          "full": true,
+          "contributions": 15,
+          "prsOpened": 5,
+          "prsMerged": 4,
+          "topRepo": "octocat/tool"
+        },
+        {
+          "label": "Aug 2026",
+          "from": "2026-08-01",
+          "to": "2026-08-31",
+          "full": true,
+          "contributions": 255,
+          "prsOpened": 42,
+          "prsMerged": 37,
+          "topRepo": "acme/api"
+        },
+        {
+          "label": "Sep 2026",
+          "from": "2026-09-01",
+          "to": "2026-09-30",
+          "full": true,
+          "contributions": 415,
+          "prsOpened": 120,
+          "prsMerged": 106,
+          "topRepo": "acme/api"
+        },
+        {
+          "label": "Oct 2026",
+          "from": "2026-10-01",
+          "to": "2026-10-31",
+          "full": true,
+          "contributions": 725,
+          "prsOpened": 150,
+          "prsMerged": 132,
+          "topRepo": "acme/api"
+        },
+        {
+          "label": "Nov 2026",
+          "from": "2026-11-01",
+          "to": "2026-11-30",
+          "full": true,
+          "contributions": 454,
+          "prsOpened": 172,
+          "prsMerged": 152,
+          "topRepo": "acme/api"
+        },
+        {
+          "label": "Dec 2026",
+          "from": "2026-12-01",
+          "to": "2026-12-20",
+          "full": false,
+          "contributions": 577,
+          "prsOpened": 100,
+          "prsMerged": 88,
+          "topRepo": "octocat/tool"
         }
       ],
-      "topReviewersOfYou": [
+      "acts": [
         {
-          "login": "teammate-a",
-          "count": 52
-        },
-        {
-          "login": "teammate-c",
-          "count": 21
-        },
-        {
-          "login": "teammate-b",
-          "count": 12
-        }
-      ]
-    },
-    "commits": {
-      "analyzed": 400,
-      "total": 812,
-      "aiCoauthored": 131,
-      "aiCoauthors": [
-        {
-          "name": "Claude",
-          "count": 118
-        },
-        {
-          "name": "Copilot",
-          "count": 13
-        }
-      ],
-      "avgSubjectLength": 31.4,
-      "shortest": {
-        "source": "github",
-        "label": "acme/web@1a2b3c4",
-        "title": "wip",
-        "quote": "wip",
-        "metric": "3 characters",
-        "at": "2026-05-14T12:00:00.000Z",
-        "url": "https://github.com/acme/web/commit/1a2b3c4"
-      },
-      "longest": {
-        "source": "github",
-        "label": "acme/api@c0ffee2",
-        "title": "Refactor the order pipeline so that retries are idempotent and webhooks are deduplicated…",
-        "metric": "212 characters",
-        "at": "2026-04-01T12:00:00.000Z",
-        "url": "https://github.com/acme/api/commit/c0ffee2"
-      },
-      "topWords": [
-        {
-          "word": "fix",
-          "count": 141
-        },
-        {
-          "word": "add",
-          "count": 98
-        },
-        {
-          "word": "update",
-          "count": 77
-        },
-        {
-          "word": "tests",
-          "count": 52
-        },
-        {
-          "word": "api",
-          "count": 40
-        },
-        {
-          "word": "wip",
-          "count": 41
-        },
-        {
-          "word": "refactor",
-          "count": 33
-        },
-        {
-          "word": "typo",
-          "count": 21
-        }
-      ]
-    },
-    "shame": {
-      "items": [
-        {
-          "id": "ignored-reviews",
-          "source": "github",
-          "title": "Left on Read",
-          "stat": "31 PRs waiting on you",
-          "summary": "**8** review requests still waiting on you, the oldest for **143 days**. **23** PRs gave up and merged without you.",
-          "count": 31,
-          "severity": 3,
-          "receipts": [
+          "id": "alibi",
+          "title": "The Quiet Bits",
+          "intro": "The year opened quietly.",
+          "beats": [
             {
-              "source": "github",
-              "label": "acme/design-system#212",
-              "title": "Add dark mode tokens",
-              "metric": "waiting 143 days",
-              "at": "2026-07-17T10:00:00.000Z",
-              "url": "https://github.com/acme/design-system/pull/212"
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [],
+              "id": "silence",
+              "headline": "16 days of silence.",
+              "body": "Feb 4 to Feb 19. Then **26** contributions on the first day back. No notes.",
+              "mark": {
+                "from": "2026-02-04",
+                "to": "2026-02-19"
+              }
             },
             {
-              "source": "github",
-              "label": "acme/api#398",
-              "title": "Fix N+1 in orders endpoint",
-              "metric": "waiting 68 days",
-              "at": "2026-09-30T15:20:00.000Z",
-              "url": "https://github.com/acme/api/pull/398"
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [],
+              "id": "quiet-month",
+              "headline": "July: 15 contributions.",
+              "body": "A whole month of touching grass.",
+              "mark": {
+                "from": "2026-07-01",
+                "to": "2026-07-31"
+              }
             }
           ]
         },
         {
+          "id": "flings",
+          "title": "Your Favourites",
+          "intro": "Every month had a favourite.",
+          "beats": [
+            {
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [],
+              "id": "favourites",
+              "headline": "4 favourite repos in 13 months.",
+              "body": "You left **acme/api** and came back twice.",
+              "footnote": "820 contributions went to repos GitHub won't name to us."
+            },
+            {
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [],
+              "id": "long-fling",
+              "headline": "4 months with one repo.",
+              "body": "**acme/api**. At that point it is a relationship.",
+              "footnote": "820 contributions went to repos GitHub won't name to us.",
+              "mark": {
+                "from": "2026-08-01",
+                "to": "2026-11-30"
+              }
+            }
+          ]
+        },
+        {
+          "id": "bender",
+          "title": "Peak You",
+          "intro": "Then something happened.",
+          "beats": [
+            {
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [],
+              "id": "peak-vs-month",
+              "headline": "Oct 14: 187 contributions.",
+              "body": "All of April: **146**.",
+              "mark": {
+                "from": "2026-10-14",
+                "to": "2026-10-14"
+              }
+            },
+            {
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [],
+              "id": "pr-jump",
+              "headline": "July: 5 PRs. August: 42.",
+              "body": "Somebody found the button."
+            },
+            {
+              "id": "friday-teaser",
+              "kind": "teaser",
+              "basis": "exact",
+              "headline": "Fridays were a whole thing. More on that later.",
+              "receipts": [],
+              "chargeId": "friday-merges"
+            }
+          ]
+        },
+        {
+          "id": "paper-trail",
+          "title": "In Writing",
+          "intro": "You put it in writing.",
+          "beats": [
+            {
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [],
+              "id": "fix-word",
+              "headline": "100 commits say \"fix\".",
+              "body": "That is **15%** of them. Your words, not ours."
+            },
+            {
+              "kind": "full",
+              "basis": "sample",
+              "receipts": [
+                {
+                  "source": "github",
+                  "label": "octocat/tool#12",
+                  "title": "Solo change",
+                  "metric": "merged 13s after opening",
+                  "at": "2026-11-10T12:00:13Z",
+                  "url": "https://github.com/octocat/tool/pull/12"
+                }
+              ],
+              "id": "blink-merge",
+              "footnote": "From 812 of 1,034 pull requests, read in batches from 13 of 13 months.",
+              "headline": "Merged 13 seconds after opening.",
+              "body": "The review was a blink."
+            },
+            {
+              "id": "accomplice-teaser",
+              "kind": "teaser",
+              "basis": "exact",
+              "headline": "You had help. More on that later.",
+              "receipts": [],
+              "chargeId": "ai-coauthor"
+            }
+          ]
+        },
+        {
+          "id": "bodies",
+          "title": "What You Left Behind",
+          "intro": "Some of this is older than the year. We looked anyway.",
+          "beats": [
+            {
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [
+                {
+                  "source": "github",
+                  "label": "octocat/jquery-plugin-2014",
+                  "title": "A jQuery plugin for tooltips",
+                  "metric": "last push 1,734 days ago · 3 open issues · ★46",
+                  "at": "2022-03-12T18:20:00Z",
+                  "url": "https://github.com/octocat/jquery-plugin-2014"
+                }
+              ],
+              "id": "oldest-repo",
+              "headline": "Last push: March 2022.",
+              "body": "**octocat/jquery-plugin-2014** has **46** stars. They are still waiting."
+            },
+            {
+              "kind": "full",
+              "basis": "exact",
+              "receipts": [],
+              "id": "closed-unmerged",
+              "headline": "61 pull requests closed without merging.",
+              "body": "Opened with hope. Closed without a word."
+            },
+            {
+              "id": "waiting-teaser",
+              "kind": "teaser",
+              "basis": "exact",
+              "headline": "Some people are still waiting for a review. More on that later.",
+              "receipts": [],
+              "chargeId": "ignored-reviews"
+            }
+          ]
+        }
+      ],
+      "closing": "Now for the roast. 18 offenses."
+    },
+    "shame": {
+      "score": 90,
+      "scoreLabel": "Legendary Disaster",
+      "items": [
+        {
+          "id": "ghost-towns",
+          "title": "Mayor of Ghost Town",
+          "stat": "83 ghost repos",
+          "summary": "**83** of your repos have not seen a push in 6+ months. **21** of them still have open issues.",
+          "shareLine": "Population: zero. Last push: don't ask.",
+          "count": 83,
+          "severity": 3,
+          "metric": {
+            "label": "longest neglected",
+            "value": 1734,
+            "unit": "days"
+          },
+          "receipts": [
+            {
+              "source": "github",
+              "label": "octocat/jquery-plugin-2014",
+              "title": "A jQuery plugin for tooltips",
+              "metric": "last push 1,734 days ago · 3 open issues · ★46",
+              "at": "2022-03-12T18:20:00Z",
+              "url": "https://github.com/octocat/jquery-plugin-2014"
+            },
+            {
+              "source": "github",
+              "label": "octocat/blog-v3",
+              "title": "Static blog, third attempt",
+              "metric": "last push 1,201 days ago",
+              "at": "2023-08-27T09:02:00Z",
+              "url": "https://github.com/octocat/blog-v3"
+            },
+            {
+              "source": "github",
+              "label": "octocat/dotfiles-legacy",
+              "title": "My old dotfiles",
+              "metric": "last push 811 days ago · ★12",
+              "at": "2024-09-30T21:44:00Z",
+              "url": "https://github.com/octocat/dotfiles-legacy"
+            },
+            {
+              "source": "github",
+              "label": "octocat/half-baked-game",
+              "metric": "last push 402 days ago",
+              "at": "2025-11-13T02:10:00Z",
+              "url": "https://github.com/octocat/half-baked-game"
+            }
+          ],
+          "basis": "exact",
+          "contribution": 28.8,
+          "rank": 1,
+          "tier": "count"
+        },
+        {
+          "id": "ai-coauthor",
+          "title": "Co-Authored-By: Robots",
+          "stat": "71% mention Claude",
+          "summary": "**474** of your **667** commits mention **Claude**. You're listed as author out of politeness. Your shell history has **claude** 1,906 times and **code** 41.",
+          "shareLine": "Listed as author out of politeness.",
+          "count": 71,
+          "severity": 3,
+          "metric": {
+            "label": "mention Claude",
+            "value": 71,
+            "unit": "%"
+          },
+          "receipts": [
+            {
+              "source": "github",
+              "label": "octocat/tool@e1b2c3d",
+              "title": "Implement parser step 4",
+              "metric": "co-authored by Claude",
+              "at": "2026-10-14T14:00:00-05:00",
+              "url": "https://github.com/octocat/tool/commit/e1b2c3d"
+            },
+            {
+              "source": "github",
+              "label": "acme/api@9f3a1c2",
+              "title": "Add retry metrics",
+              "metric": "co-authored by Claude",
+              "at": "2026-09-12T03:47:00-07:00",
+              "url": "https://github.com/acme/api/commit/9f3a1c2"
+            }
+          ],
+          "basis": "exact",
+          "contribution": 18.5,
+          "rank": 2,
+          "tier": "count"
+        },
+        {
           "id": "rubber-stamp",
-          "source": "github",
-          "title": "Rubber Stamp Champion",
-          "stat": "1,240 lines in 47s",
-          "summary": "You approved **23** PRs faster than humanly readable. Record: **1,240** lines in **47s**. Bold.",
-          "count": 23,
+          "title": "Rubber Stamp Award",
+          "stat": "12 rubber stamps",
+          "summary": "You approved **12** pull requests faster than humanly readable. Record: **1,240 lines** in **47s**. Zero comments.",
+          "shareLine": "Approved faster than humanly readable.",
+          "count": 12,
           "severity": 3,
           "metric": {
             "label": "fastest read",
-            "value": 3694,
+            "value": 1583,
             "unit": "lines/min"
           },
           "receipts": [
             {
               "source": "github",
               "label": "acme/api#412",
-              "title": "Refactor billing service to event sourcing",
-              "quote": "lgtm",
+              "title": "Rewrite billing reconciliation",
+              "quote": "LGTM",
               "metric": "1,240 lines in 47s",
-              "at": "2026-11-14T16:02:00.000Z",
+              "at": "2026-11-03T15:00:47Z",
               "url": "https://github.com/acme/api/pull/412"
             },
             {
               "source": "github",
-              "label": "acme/web#1088",
-              "title": "Migrate to new router",
-              "quote": "👍",
-              "metric": "2,310 lines in 2m 05s",
-              "at": "2026-10-02T11:30:00.000Z",
-              "url": "https://github.com/acme/web/pull/1088"
-            },
-            {
-              "source": "github",
-              "label": "acme/infra#77",
-              "title": "Rotate all IAM roles",
-              "metric": "640 lines in 31s",
-              "at": "2026-08-19T09:12:00.000Z",
-              "url": "https://github.com/acme/infra/pull/77"
+              "label": "acme/web#88",
+              "title": "Migrate forms to new validation lib",
+              "metric": "600 lines in 90s",
+              "at": "2026-09-10T14:01:30Z",
+              "url": "https://github.com/acme/web/pull/88"
             }
-          ]
-        },
-        {
-          "id": "ghost-towns",
-          "source": "github",
-          "title": "Mayor of Ghost Town",
-          "stat": "11 abandoned repos",
-          "summary": "**11** of your repos haven't seen a push in 6+ months. **octo-dev/todo-app** last saw you **611** days ago.",
-          "count": 11,
-          "severity": 3,
-          "receipts": [
-            {
-              "source": "github",
-              "label": "octo-dev/todo-app",
-              "metric": "last push 611 days ago · 3 open issues · ★12",
-              "at": "2025-04-05T12:00:00.000Z"
-            },
-            {
-              "source": "github",
-              "label": "octo-dev/rust-rewrite",
-              "metric": "last push 249 days ago · ★2",
-              "at": "2026-04-02T12:00:00.000Z"
-            },
-            {
-              "source": "github",
-              "label": "octo-dev/side-project-v2",
-              "metric": "last push 189 days ago · 1 open issue",
-              "at": "2026-06-01T12:00:00.000Z"
-            }
-          ]
-        },
-        {
-          "id": "stale-prs",
-          "source": "github",
-          "title": "PR Graveyard",
-          "stat": "6 rotting PRs",
-          "summary": "**6** of your PRs are rotting open. The oldest turns **412** days old today.",
-          "count": 6,
-          "severity": 3,
-          "receipts": [
-            {
-              "source": "github",
-              "label": "acme/api#211",
-              "title": "WIP: GraphQL gateway",
-              "metric": "open 412 days",
-              "at": "2025-10-21T09:00:00.000Z",
-              "url": "https://github.com/acme/api/pull/211"
-            }
-          ]
-        },
-        {
-          "id": "merged-red",
-          "source": "github",
-          "title": "Merged on Red",
-          "stat": "5 PRs merged failing",
-          "summary": "**5** PRs merged with failing checks. CI is just a suggestion, right?",
-          "count": 5,
-          "severity": 3,
-          "receipts": [
-            {
-              "source": "github",
-              "label": "acme/api#405",
-              "title": "hotfix: payments timeout",
-              "metric": "3 checks failing at merge",
-              "at": "2026-11-07T17:48:00.000Z",
-              "url": "https://github.com/acme/api/pull/405"
-            }
-          ]
-        },
-        {
-          "id": "commit-crimes",
-          "source": "github",
-          "title": "Commit Message Crimes",
-          "stat": "96 crimes",
-          "summary": "**96** commits with messages like \"**wip**\". Future you is furious.",
-          "count": 96,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "github",
-              "label": "acme/api@a1b2c3d",
-              "title": "fix the s**t",
-              "quote": "fix the s**t",
-              "metric": "profane",
-              "at": "2026-09-17T23:58:00.000Z",
-              "url": "https://github.com/acme/api/commit/a1b2c3d"
-            },
-            {
-              "source": "github",
-              "label": "acme/web@9f8e7d6",
-              "title": "please work",
-              "quote": "please work",
-              "metric": "desperate",
-              "at": "2026-10-08T18:10:00.000Z",
-              "url": "https://github.com/acme/web/commit/9f8e7d6"
-            },
-            {
-              "source": "github",
-              "label": "acme/web@1a2b3c4",
-              "title": "wip",
-              "quote": "wip",
-              "metric": "lazy · ×41",
-              "at": "2026-05-14T12:00:00.000Z",
-              "url": "https://github.com/acme/web/commit/1a2b3c4"
-            },
-            {
-              "source": "github",
-              "label": "octo-dev/dotfiles@77aa001",
-              "title": "asdf",
-              "quote": "asdf",
-              "metric": "lazy",
-              "at": "2026-03-03T22:00:00.000Z",
-              "url": "https://github.com/octo-dev/dotfiles/commit/77aa001"
-            },
-            {
-              "source": "github",
-              "label": "acme/infra@5e5e5e5",
-              "title": "FIX PROD NOW",
-              "quote": "FIX PROD NOW",
-              "metric": "shouting",
-              "at": "2026-08-19T09:40:00.000Z",
-              "url": "https://github.com/acme/infra/commit/5e5e5e5"
-            }
-          ]
-        },
-        {
-          "id": "force-pushes",
-          "source": "github",
-          "title": "Force of Habit",
-          "stat": "48 force pushes",
-          "summary": "You force-pushed **48** times. History is written by the victors.",
-          "count": 48,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "github",
-              "label": "acme/web#1102",
-              "title": "Checkout redesign",
-              "metric": "force-pushed 14×",
-              "at": "2026-11-20T13:00:00.000Z",
-              "url": "https://github.com/acme/web/pull/1102"
-            }
-          ]
-        },
-        {
-          "id": "terminal-approvals",
-          "source": "github",
-          "title": "Approved From the Terminal",
-          "stat": "14 CLI approvals",
-          "summary": "You ran **gh pr review --approve** 14 times, **9** with a body of \"lgtm\". The diff never stood a chance.",
-          "count": 14,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "shell",
-              "label": "shell history",
-              "metric": "gh pr review --approve -b lgtm ×9"
-            }
-          ]
+          ],
+          "basis": "sample",
+          "footnote": "From 125 of 640 reviews, read in batches from 13 of 13 months.",
+          "contribution": 16.7,
+          "rank": 3,
+          "tier": "count"
         },
         {
           "id": "cowboy-merge",
-          "source": "github",
           "title": "Cowboy Merger",
-          "stat": "12 unreviewed merges",
-          "summary": "You self-merged **12** PRs in shared repos without a single review. Plus **40** in your own repos, no witnesses. Yeehaw.",
-          "count": 12,
-          "severity": 2,
+          "stat": "37 unreviewed self-merges",
+          "summary": "You merged **37** of your own pull requests in shared repos without a single review. **acme/api** took most of them.",
+          "shareLine": "Approved by the author. Merged by the author.",
+          "count": 37,
+          "severity": 3,
           "receipts": [
             {
               "source": "github",
-              "label": "acme/infra#81",
-              "title": "Bump prod instance sizes",
-              "metric": "0 reviews, merged by you",
-              "at": "2026-08-22T18:30:00.000Z",
-              "url": "https://github.com/acme/infra/pull/81"
-            }
-          ]
-        },
-        {
-          "id": "lgtm-huge",
-          "source": "github",
-          "title": "LGTM, Allegedly",
-          "stat": "9 huge approvals",
-          "summary": "**9** approvals on 1,000+ line diffs with zero comments. You either trust everyone or read nothing.",
-          "count": 9,
-          "severity": 2,
-          "receipts": [
+              "label": "acme/api#1204",
+              "title": "Hotfix prod config",
+              "metric": "self-merged, 0 reviews · 44 lines",
+              "at": "2026-12-12T22:41:00Z",
+              "url": "https://github.com/acme/api/pull/1204"
+            },
             {
               "source": "github",
-              "label": "acme/web#1088",
-              "title": "Migrate to new router",
-              "quote": "👍",
-              "metric": "2,310 lines · 48 files · 0 comments",
-              "at": "2026-10-02T11:30:00.000Z",
-              "url": "https://github.com/acme/web/pull/1088"
-            }
-          ]
-        },
-        {
-          "id": "temper",
-          "source": "github",
-          "title": "Keyboard Warrior",
-          "stat": "7 heated comments",
-          "summary": "**7** comments where the caps lock and exclamation marks came out. We've redacted the worst.",
-          "count": 7,
-          "severity": 2,
-          "receipts": [
+              "label": "acme/api#1188",
+              "title": "Disable flaky test",
+              "metric": "self-merged, 0 reviews · 6 lines",
+              "at": "2026-11-28T19:03:00Z",
+              "url": "https://github.com/acme/api/pull/1188"
+            },
             {
               "source": "github",
-              "label": "acme/api#398",
-              "title": "Fix N+1 in orders endpoint",
-              "quote": "who wrote this?? oh. me. great.",
-              "metric": "review comment",
-              "at": "2026-09-18T08:02:00.000Z",
-              "url": "https://github.com/acme/api/pull/398"
+              "label": "acme/web#640",
+              "title": "Quick fix for login",
+              "metric": "self-merged, 0 reviews · 212 lines",
+              "at": "2026-11-14T23:30:00Z",
+              "url": "https://github.com/acme/web/pull/640"
             }
-          ]
+          ],
+          "basis": "sample",
+          "footnote": "From 812 of 1,034 pull requests, read in batches from 13 of 13 months.",
+          "contribution": 15.7,
+          "rank": 4,
+          "tier": "charge"
         },
         {
-          "id": "fix-spiral",
-          "source": "github",
-          "title": "The Fix Spiral",
-          "stat": "7 fixes in 41 minutes",
-          "summary": "**7** \"fix\" commits in **41** minutes in **acme/web**. It worked eventually. Probably.",
-          "count": 6,
+          "id": "commit-crimes",
+          "title": "Commit Message Crimes",
+          "stat": "214 crimes",
+          "summary": "**214** commit messages (36% of the ones read) are crimes against future you. **12** contain language we had to bleep.",
+          "shareLine": "Future me has filed a complaint.",
+          "count": 214,
           "severity": 2,
-          "receipts": [
-            {
-              "source": "github",
-              "label": "acme/web@9f8e7d6",
-              "title": "please work",
-              "metric": "7 fixes in 41 minutes",
-              "at": "2026-10-08T18:10:00.000Z",
-              "url": "https://github.com/acme/web/commit/9f8e7d6"
-            }
-          ]
-        },
-        {
-          "id": "reverted",
-          "source": "github",
-          "title": "Ctrl+Z Energy",
-          "stat": "4 PRs reverted",
-          "summary": "**4** of your PRs got reverted. Fastest: **3h** after merge.",
-          "count": 4,
-          "severity": 2,
-          "receipts": [
-            {
-              "source": "github",
-              "label": "acme/api#405",
-              "title": "hotfix: payments timeout",
-              "metric": "reverted 3h after merge",
-              "at": "2026-11-07T20:50:00.000Z",
-              "url": "https://github.com/acme/api/pull/405"
-            }
-          ]
-        },
-        {
-          "id": "ai-coauthor",
-          "source": "github",
-          "title": "Co-Authored-By: Robots",
-          "stat": "33% AI co-authored",
-          "summary": "**33%** of your commits had an AI co-author. **Claude** did a lot of typing.",
-          "count": 131,
-          "severity": 1,
           "metric": {
-            "label": "AI co-authored",
-            "value": 33,
+            "label": "crime rate",
+            "value": 36,
             "unit": "%"
           },
           "receipts": [
             {
               "source": "github",
-              "label": "acme/api@c0ffee1",
-              "title": "Add retry budget to webhook sender",
-              "metric": "Co-Authored-By: Claude",
-              "at": "2026-12-01T15:00:00.000Z",
-              "url": "https://github.com/acme/api/commit/c0ffee1"
+              "label": "octocat/tool@a1b2c3d",
+              "title": "please work",
+              "metric": "desperate",
+              "at": "2026-11-09T23:10:00-05:00",
+              "url": "https://github.com/octocat/tool/commit/a1b2c3d"
+            },
+            {
+              "source": "github",
+              "label": "octocat/tool@a1b2c3e",
+              "title": "f**k this build",
+              "metric": "profane",
+              "at": "2026-11-09T23:40:00-05:00",
+              "url": "https://github.com/octocat/tool/commit/a1b2c3e"
+            },
+            {
+              "source": "github",
+              "label": "octocat/tool@a1b2c3f",
+              "title": "wip",
+              "metric": "lazy",
+              "at": "2026-12-01T10:00:00-05:00",
+              "url": "https://github.com/octocat/tool/commit/a1b2c3f"
+            },
+            {
+              "source": "github",
+              "label": "octocat/secret-sauce@c0ffee1",
+              "title": "asdf",
+              "metric": "lazy",
+              "at": "2026-02-02T16:12:00-05:00",
+              "url": "https://github.com/octocat/secret-sauce/commit/c0ffee1",
+              "private": true
             }
-          ]
+          ],
+          "basis": "sample",
+          "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
+          "contribution": 15.5,
+          "rank": 5,
+          "tier": "charge"
         },
         {
-          "id": "late-night",
-          "source": "github",
-          "title": "Commit After Midnight",
-          "stat": "58 late-night commits",
-          "summary": "**58** commits between midnight and 5am. Latest: **3:47 AM**.",
-          "count": 58,
-          "severity": 1,
+          "id": "ignored-reviews",
+          "title": "Left on Read",
+          "stat": "31 reviews ignored",
+          "summary": "**31** PRs were closed without the review they asked you for.",
+          "shareLine": "They asked for a review. They are still asking.",
+          "count": 31,
+          "severity": 3,
+          "metric": {
+            "label": "longest wait",
+            "value": 143,
+            "unit": "days"
+          },
           "receipts": [
             {
               "source": "github",
-              "label": "octo-dev/side-project-v2@dead123",
-              "title": "it works dont touch it",
-              "metric": "3:47 AM",
-              "at": "2026-06-02T10:47:00.000Z",
-              "url": "https://github.com/octo-dev/side-project-v2/commit/dead123"
+              "label": "acme/api#210",
+              "title": "Add OpenAPI spec",
+              "metric": "waiting 143 days",
+              "at": "2026-07-30T10:00:00Z",
+              "url": "https://github.com/acme/api/pull/210"
             }
-          ]
+          ],
+          "basis": "exact",
+          "contribution": 15.0,
+          "rank": 6,
+          "tier": "charge"
         },
         {
-          "id": "typos",
-          "source": "github",
-          "title": "Speling Bee (Public Edition)",
-          "stat": "22 public typos",
-          "summary": "You typed **recieve** in a commit **4** times. It's \"receive\". It's in the git log forever.",
-          "count": 22,
-          "severity": 1,
+          "id": "stale-prs",
+          "title": "PR Graveyard",
+          "stat": "23 PRs rotting",
+          "summary": "**23** of your pull requests are rotting open. The oldest turns **412 days** old today.",
+          "shareLine": "Still open. Technically.",
+          "count": 23,
+          "severity": 3,
+          "metric": {
+            "label": "oldest open PR",
+            "value": 412,
+            "unit": "days"
+          },
           "receipts": [
             {
               "source": "github",
-              "label": "acme/api@b4d5ee1",
-              "title": "fix typo in recieve handler",
-              "quote": "fix typo in recieve handler",
-              "metric": "typo inside a \"fix typo\" commit",
-              "at": "2026-07-02T11:00:00.000Z",
-              "url": "https://github.com/acme/api/commit/b4d5ee1"
+              "label": "acme/api#101",
+              "title": "WIP: new auth flow",
+              "metric": "open 412 days",
+              "at": "2025-11-03T09:00:00Z",
+              "url": "https://github.com/acme/api/pull/101"
+            },
+            {
+              "source": "github",
+              "label": "octocat/secret-sauce#31",
+              "title": "Pricing page experiment",
+              "metric": "open 211 days",
+              "at": "2026-05-23T11:00:00Z",
+              "url": "https://github.com/octocat/secret-sauce/pull/31",
+              "private": true
             }
-          ]
+          ],
+          "basis": "exact",
+          "contribution": 13.8,
+          "rank": 7,
+          "tier": "charge"
+        },
+        {
+          "id": "force-pushes",
+          "title": "Force Push Enthusiast",
+          "stat": "104 force pushes",
+          "summary": "**104** force pushes onto your pull requests. History is whatever you say it is.",
+          "shareLine": "History is whatever I say it is.",
+          "count": 104,
+          "severity": 2,
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/web#140",
+              "title": "Refactor build pipeline",
+              "metric": "force-pushed 14×",
+              "at": "2026-10-11T17:00:00Z",
+              "url": "https://github.com/acme/web/pull/140"
+            },
+            {
+              "source": "shell",
+              "label": "shell history",
+              "metric": "git push --force ×38, dates unknown"
+            },
+            {
+              "source": "github",
+              "label": "acme/api#1161",
+              "title": "Add retry logic to webhooks",
+              "metric": "force-pushed 9×",
+              "at": "2026-10-31T12:00:00Z",
+              "url": "https://github.com/acme/api/pull/1161"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From 812 of 1,034 pull requests, read in batches from 13 of 13 months.",
+          "contribution": 13.4,
+          "rank": 8,
+          "tier": "charge"
         },
         {
           "id": "friday-merges",
-          "source": "github",
           "title": "Friday Deployer",
-          "stat": "17 Friday merges",
-          "summary": "**17** merges on Friday afternoon or the weekend. Living dangerously.",
-          "count": 17,
-          "severity": 1,
-          "receipts": []
+          "stat": "96 risky merges",
+          "summary": "**96** merges on Friday evening or the weekend, by your clock. That is **13%** of the merges read.",
+          "shareLine": "Merged, then closed the laptop.",
+          "count": 96,
+          "severity": 2,
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/api#1204",
+              "title": "Hotfix prod config",
+              "metric": "merged Sat 4:41 PM",
+              "at": "2026-12-12T22:41:00Z",
+              "url": "https://github.com/acme/api/pull/1204"
+            },
+            {
+              "source": "github",
+              "label": "acme/web#640",
+              "title": "Quick fix for login",
+              "metric": "merged Sat 5:30 PM",
+              "at": "2026-11-14T23:30:00Z",
+              "url": "https://github.com/acme/web/pull/640"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From 812 of 1,034 pull requests, read in batches from 13 of 13 months.",
+          "contribution": 13.2,
+          "rank": 9,
+          "tier": "charge"
         },
         {
-          "id": "concessions",
-          "source": "github",
-          "title": "Humble Pie",
-          "stat": "15 concessions",
-          "summary": "You said \"good catch\" or \"you're right\" **15** times. Growth!",
-          "count": 15,
+          "id": "reverted",
+          "title": "Ctrl+Z Energy",
+          "stat": "6 PRs reverted",
+          "summary": "**6** of your merged pull requests got reverted. Fastest: **3h** after merge.",
+          "shareLine": "Shipped it. Unshipped it.",
+          "count": 6,
+          "severity": 3,
+          "metric": {
+            "label": "fastest revert",
+            "value": 3,
+            "unit": "hours"
+          },
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/api#431",
+              "title": "Switch to new ORM",
+              "metric": "reverted 3h after merge",
+              "at": "2026-11-21T12:00:00Z",
+              "url": "https://github.com/acme/api/pull/431"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From 812 of 1,034 pull requests, read in batches from 13 of 13 months.",
+          "contribution": 12.6,
+          "rank": 10,
+          "tier": "misdemeanor"
+        },
+        {
+          "id": "admin-merges",
+          "title": "Admin Override",
+          "stat": "14 --admin merges",
+          "summary": "You ran **gh pr merge --admin** **14** times in your shell history. Branch protection is for other people.",
+          "shareLine": "Branch protection is for other people.",
+          "count": 14,
+          "severity": 3,
+          "receipts": [
+            {
+              "source": "shell",
+              "label": "shell history",
+              "metric": "gh pr merge --admin ×14"
+            }
+          ],
+          "basis": "exact",
+          "contribution": 11.7,
+          "rank": 11,
+          "tier": "misdemeanor"
+        },
+        {
+          "id": "typos",
+          "title": "Speling Bee",
+          "stat": "41 typos",
+          "summary": "**41** typos across **17** different words: **teh** ×9, **recieve** ×6, **lenght** ×4.",
+          "shareLine": "Spelled wrong. Shipped anyway.",
+          "count": 41,
+          "severity": 2,
+          "metric": {
+            "label": "unique typos",
+            "value": 17
+          },
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/api@b1b2c3d",
+              "title": "fix teh recieve handler typo",
+              "metric": "\"teh\" → \"the\"",
+              "at": "2026-10-05T03:30:00-04:00",
+              "url": "https://github.com/acme/api/commit/b1b2c3d"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
+          "contribution": 10.8,
+          "rank": 12,
+          "tier": "misdemeanor"
+        },
+        {
+          "id": "merged-red",
+          "title": "Merged on Red",
+          "stat": "9 red merges",
+          "summary": "**9** pull requests merged with failing checks. CI is a suggestion.",
+          "shareLine": "The checks failed. I did not.",
+          "count": 9,
+          "severity": 2,
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/web#140",
+              "title": "Refactor build pipeline",
+              "metric": "merged with checks error",
+              "at": "2026-10-12T16:00:00Z",
+              "url": "https://github.com/acme/web/pull/140"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From 812 of 1,034 pull requests, read in batches from 13 of 13 months.",
+          "contribution": 10.0,
+          "rank": 13,
+          "tier": "misdemeanor"
+        },
+        {
+          "id": "late-night",
+          "title": "Commit After Midnight",
+          "stat": "188 late-night commits",
+          "summary": "**188** commits between midnight and 5 AM, by their own clock. Latest: **4:52 AM**.",
+          "shareLine": "Nothing good is committed after 2 AM.",
+          "count": 188,
+          "severity": 1,
+          "metric": {
+            "label": "after midnight",
+            "value": 31,
+            "unit": "%"
+          },
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/api@c1b2c3d",
+              "title": "Add retry metrics",
+              "metric": "4:52 AM",
+              "at": "2026-09-12T04:52:00-07:00",
+              "url": "https://github.com/acme/api/commit/c1b2c3d"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
+          "contribution": 7.6,
+          "rank": 14,
+          "tier": "misdemeanor"
+        },
+        {
+          "id": "self-revert",
+          "title": "Undo, Undo, Undo",
+          "stat": "11 reverts",
+          "summary": "**11** commits and pull requests that start with **Revert**. Measure never. Push twice.",
+          "shareLine": "Measure never. Push twice.",
+          "count": 11,
+          "severity": 2,
+          "receipts": [
+            {
+              "source": "github",
+              "label": "octocat/tool@d1b2c3d",
+              "title": "Revert \"add cache\"",
+              "metric": "revert",
+              "at": "2026-08-20T15:00:00-05:00",
+              "url": "https://github.com/octocat/tool/commit/d1b2c3d"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
+          "contribution": 7.2,
+          "rank": 15,
+          "tier": "misdemeanor"
+        },
+        {
+          "id": "bot-babysitter",
+          "title": "Dependabot's Best Friend",
+          "stat": "64 bot PRs approved",
+          "summary": "You approved **64** pull requests written by bots (**dependabot**, **renovate**). The robots thank you for your service.",
+          "shareLine": "The robots thank me for my service.",
+          "count": 64,
           "severity": 1,
           "receipts": [
             {
               "source": "github",
-              "label": "acme/web#1102",
-              "title": "Checkout redesign",
-              "quote": "good catch, my bad",
-              "metric": "review reply",
-              "at": "2026-11-21T10:00:00.000Z",
-              "url": "https://github.com/acme/web/pull/1102"
+              "label": "acme/web#512",
+              "title": "Bump lodash from 4.17.20 to 4.17.21",
+              "metric": "approved a dependabot[bot] PR",
+              "at": "2026-11-30T10:30:00Z",
+              "url": "https://github.com/acme/web/pull/512"
             }
-          ]
+          ],
+          "basis": "sample",
+          "footnote": "From 125 of 640 reviews, read in batches from 13 of 13 months.",
+          "contribution": 6.0,
+          "rank": 16,
+          "tier": "misdemeanor"
+        },
+        {
+          "id": "draft-forever",
+          "title": "Eternal Drafts",
+          "stat": "7 forever drafts",
+          "summary": "**7** draft pull requests older than two months. The oldest has been almost ready for **298 days**.",
+          "shareLine": "Almost ready since forever.",
+          "count": 7,
+          "severity": 2,
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/web#160",
+              "title": "Try a CSS-in-JS rewrite",
+              "metric": "draft for 298 days",
+              "at": "2026-02-25T10:00:00Z",
+              "url": "https://github.com/acme/web/pull/160"
+            }
+          ],
+          "basis": "exact",
+          "contribution": 6.0,
+          "rank": 17,
+          "tier": "misdemeanor"
+        },
+        {
+          "id": "concessions",
+          "title": "Humble Pie",
+          "stat": "19 concessions",
+          "summary": "You said \"good catch\", \"you're right\" or \"my bad\" **19** times.",
+          "shareLine": "\"Good catch,\" I said. Repeatedly.",
+          "count": 19,
+          "severity": 1,
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/api#420",
+              "title": "Add retry logic to webhooks",
+              "quote": "Good catch, you're right - I missed that edge case.",
+              "metric": "conceded",
+              "at": "2026-11-05T12:00:00Z",
+              "url": "https://github.com/acme/api/pull/420"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From the 200 comments GitHub returned.",
+          "contribution": 4.3,
+          "rank": 18,
+          "tier": "misdemeanor"
         }
       ],
-      "score": 81,
-      "scoreLabel": "Legendary Disaster",
+      "persona": {
+        "id": "undertaker",
+        "name": "The Undertaker",
+        "line": "Starts things. Buries them. Starts more things.",
+        "sentence": "Archive one repo a day until the grief passes.",
+        "sideOf": "The Outlaw"
+      },
+      "callbacks": [
+        "The other 326 days remain unexplained.",
+        "Nobody reviewed it. Nobody saw it.",
+        "Your co-author has declined to comment."
+      ],
       "wrongTally": {
-        "total": 55,
-        "reverted": 4,
-        "selfReverts": 5,
-        "concessions": 15,
-        "notPlanned": 8,
-        "changesRequested": 23
+        "total": 60,
+        "reverted": 6,
+        "selfReverts": 8,
+        "concessions": 19,
+        "notPlanned": 0,
+        "changesRequested": 27
       }
+    }
+  },
+  "testimony": {
+    "observed": {
+      "from": "2026-06-02T15:20:00.000Z",
+      "to": "2026-12-19T22:48:00.000Z"
     },
-    "shell": {
-      "ghCommands": 612,
-      "topSubcommands": [
-        {
-          "cmd": "gh pr create",
-          "count": 140
-        },
-        {
-          "cmd": "gh pr checkout",
-          "count": 121
-        },
-        {
-          "cmd": "gh pr view",
-          "count": 98
-        },
-        {
-          "cmd": "gh run watch",
-          "count": 61
-        },
-        {
-          "cmd": "gh pr merge",
-          "count": 44
-        },
-        {
-          "cmd": "gh pr review",
-          "count": 14
-        }
-      ],
-      "terminalApprovals": 14,
-      "terminalLgtmApprovals": 9,
-      "adminMerges": 6,
-      "ciWatching": 88,
-      "authLogins": 5,
-      "reposCreated": 3,
-      "forcePushes": 21,
-      "amends": 64,
-      "commitMessages": []
-    },
-    "highlights": [
+    "sightings": [
       {
-        "id": "gh-rubber-stamp",
-        "title": "Rubber Stamp Champion",
-        "description": "You approved **23** PRs faster than humanly readable. Record: **1,240** lines in **47s**. Bold.",
-        "iconKey": "stamp",
-        "source": "github"
+        "type": "territorial-display",
+        "title": "Like I Said",
+        "quote": "that is not what i asked for",
+        "caption": "You repeated the request, slower.",
+        "at": "2026-10-14T23:12:00Z"
       },
       {
-        "id": "gh-left-on-read",
-        "title": "Left on Read",
-        "description": "**8** review requests still waiting on you, the oldest for **143 days**.",
-        "iconKey": "inbox",
-        "source": "github"
+        "type": "trained-human",
+        "title": "The Trained Human",
+        "quote": "done",
+        "caption": "My most reliable tool call was you.",
+        "metric": "×6 in one session",
+        "at": "2026-09-02T16:40:00Z"
       },
       {
-        "id": "gh-ghost-towns",
-        "title": "Mayor of Ghost Town",
-        "description": "**11** of your repos haven't seen a push in 6+ months.",
-        "iconKey": "ghost",
-        "source": "github"
+        "type": "minimum-viable-management",
+        "title": "Minimum Viable Management",
+        "quote": "make it work",
+        "caption": "That was the whole brief.",
+        "metric": "61 tool calls",
+        "at": "2026-11-19T02:05:00Z"
       },
       {
-        "id": "gh-streak",
-        "title": "Contribution Streak",
-        "description": "**23** days in a row of green squares.",
-        "iconKey": "flame",
-        "source": "github"
+        "type": "restraining-order",
+        "title": "House Rules",
+        "quote": "stop adding comments to everything",
+        "caption": "Noted. Again.",
+        "at": "2026-08-21T14:30:00Z"
       },
       {
-        "id": "gh-reviewer",
-        "title": "Review Hero",
-        "description": "You reviewed **341** PRs and opened **214**. Team player.",
-        "iconKey": "check-circle",
-        "source": "github"
+        "type": "first-contact",
+        "title": "First Contact",
+        "quote": "you there",
+        "caption": "I had been there the whole time.",
+        "at": "2026-07-08T09:01:00Z"
       }
     ]
-  },
-  "shame": {
-    "score": 92,
-    "scoreLabel": "Legendary Disaster",
-    "items": [
-      {
-        "id": "yesMan",
-        "source": "claude",
-        "title": "The Yes Man",
-        "stat": "1,094 blind yeses",
-        "summary": "You replied **\"y\"** 412 times and **\"ok\"** 301 times. Did you read the plan? We both know.",
-        "count": 1094,
-        "severity": 3,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "y",
-            "metric": "approved a 14-file plan in 3s",
-            "at": "2026-11-03T16:20:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "acme-web",
-            "quote": "lgtm ship it",
-            "metric": "approved a plan that deleted 3 tests",
-            "at": "2026-10-21T10:02:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "interruptions",
-        "source": "claude",
-        "title": "Trigger Finger",
-        "stat": "488 interruptions",
-        "summary": "You hit Esc **488** times across **141** sessions. **23** sessions ended on an interrupt. Let it finish a sentence.",
-        "count": 488,
-        "severity": 3,
-        "metric": {
-          "label": "most in one session",
-          "value": 14
-        },
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "stop. stop. not that file",
-            "metric": "after interrupting Bash",
-            "at": "2026-08-12T14:03:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "infra",
-            "quote": "wait no don't run terraform apply",
-            "metric": "after interrupting Bash",
-            "at": "2026-05-09T11:40:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "temper",
-        "source": "claude",
-        "title": "Anger Management Candidate",
-        "stat": "37 meltdowns",
-        "summary": "**37** prompts where you lost it. **19** were in ALL CAPS. Your worst day was **Sep 17**: 9 meltdowns before midnight.",
-        "count": 37,
-        "severity": 3,
-        "metric": {
-          "label": "meltdowns",
-          "value": 37
-        },
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "WHY WOULD YOU DELETE THE MIGRATIONS?! i said read the f*****g file first",
-            "at": "2026-09-17T23:41:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "no no NO. revert that. revert ALL of it",
-            "at": "2026-09-17T23:44:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "side-project-v2",
-            "quote": "for the third time, the tests are in __tests__ not test/",
-            "metric": "heated prompt #3 that night",
-            "at": "2026-06-02T01:12:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "ignored-reviews",
-        "source": "github",
-        "title": "Left on Read",
-        "stat": "31 PRs waiting on you",
-        "summary": "**8** review requests still waiting on you, the oldest for **143 days**. **23** PRs gave up and merged without you.",
-        "count": 31,
-        "severity": 3,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/design-system#212",
-            "title": "Add dark mode tokens",
-            "metric": "waiting 143 days",
-            "at": "2026-07-17T10:00:00.000Z",
-            "url": "https://github.com/acme/design-system/pull/212"
-          },
-          {
-            "source": "github",
-            "label": "acme/api#398",
-            "title": "Fix N+1 in orders endpoint",
-            "metric": "waiting 68 days",
-            "at": "2026-09-30T15:20:00.000Z",
-            "url": "https://github.com/acme/api/pull/398"
-          }
-        ]
-      },
-      {
-        "id": "rubber-stamp",
-        "source": "github",
-        "title": "Rubber Stamp Champion",
-        "stat": "1,240 lines in 47s",
-        "summary": "You approved **23** PRs faster than humanly readable. Record: **1,240** lines in **47s**. Bold.",
-        "count": 23,
-        "severity": 3,
-        "metric": {
-          "label": "fastest read",
-          "value": 3694,
-          "unit": "lines/min"
-        },
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/api#412",
-            "title": "Refactor billing service to event sourcing",
-            "quote": "lgtm",
-            "metric": "1,240 lines in 47s",
-            "at": "2026-11-14T16:02:00.000Z",
-            "url": "https://github.com/acme/api/pull/412"
-          },
-          {
-            "source": "github",
-            "label": "acme/web#1088",
-            "title": "Migrate to new router",
-            "quote": "👍",
-            "metric": "2,310 lines in 2m 05s",
-            "at": "2026-10-02T11:30:00.000Z",
-            "url": "https://github.com/acme/web/pull/1088"
-          },
-          {
-            "source": "github",
-            "label": "acme/infra#77",
-            "title": "Rotate all IAM roles",
-            "metric": "640 lines in 31s",
-            "at": "2026-08-19T09:12:00.000Z",
-            "url": "https://github.com/acme/infra/pull/77"
-          }
-        ]
-      },
-      {
-        "id": "ghost-towns",
-        "source": "github",
-        "title": "Mayor of Ghost Town",
-        "stat": "11 abandoned repos",
-        "summary": "**11** of your repos haven't seen a push in 6+ months. **octo-dev/todo-app** last saw you **611** days ago.",
-        "count": 11,
-        "severity": 3,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "octo-dev/todo-app",
-            "metric": "last push 611 days ago · 3 open issues · ★12",
-            "at": "2025-04-05T12:00:00.000Z"
-          },
-          {
-            "source": "github",
-            "label": "octo-dev/rust-rewrite",
-            "metric": "last push 249 days ago · ★2",
-            "at": "2026-04-02T12:00:00.000Z"
-          },
-          {
-            "source": "github",
-            "label": "octo-dev/side-project-v2",
-            "metric": "last push 189 days ago · 1 open issue",
-            "at": "2026-06-01T12:00:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "stale-prs",
-        "source": "github",
-        "title": "PR Graveyard",
-        "stat": "6 rotting PRs",
-        "summary": "**6** of your PRs are rotting open. The oldest turns **412** days old today.",
-        "count": 6,
-        "severity": 3,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/api#211",
-            "title": "WIP: GraphQL gateway",
-            "metric": "open 412 days",
-            "at": "2025-10-21T09:00:00.000Z",
-            "url": "https://github.com/acme/api/pull/211"
-          }
-        ]
-      },
-      {
-        "id": "merged-red",
-        "source": "github",
-        "title": "Merged on Red",
-        "stat": "5 PRs merged failing",
-        "summary": "**5** PRs merged with failing checks. CI is just a suggestion, right?",
-        "count": 5,
-        "severity": 3,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/api#405",
-            "title": "hotfix: payments timeout",
-            "metric": "3 checks failing at merge",
-            "at": "2026-11-07T17:48:00.000Z",
-            "url": "https://github.com/acme/api/pull/405"
-          }
-        ]
-      },
-      {
-        "id": "vague",
-        "source": "claude",
-        "title": "Maximum Delegation",
-        "stat": "402 vague prompts",
-        "summary": "**\"fix it\"** (2 words) cost **48,210 tokens** and **37 tool calls**. Management material.",
-        "count": 402,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-web",
-            "quote": "fix it",
-            "metric": "2 words -> 48,210 tokens, 37 tool calls",
-            "at": "2026-10-08T17:55:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "still broken",
-            "metric": "3 words -> 22,904 tokens, 18 tool calls",
-            "at": "2026-09-01T09:31:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "typos",
-        "source": "claude",
-        "title": "Speling Bee",
-        "stat": "318 typos",
-        "summary": "You typed **fucntion** 9 times and **teh** 8 times. Claude knew what you meant. Every time.",
-        "count": 318,
-        "severity": 2,
-        "metric": {
-          "label": "typos per 1k words",
-          "value": 2.1
-        },
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "teh fucntion in utils dosent retrun anything when the enviroment is test",
-            "metric": "5 typos in one prompt",
-            "at": "2026-04-14T13:22:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "groveling",
-        "source": "claude",
-        "title": "You're Absolutely Right!",
-        "stat": "212 \"absolutely right\"s",
-        "summary": "Claude told you **\"You're absolutely right\"** 212 times and apologized **88** times. At least someone thinks so.",
-        "count": 212,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "that's not how async works",
-            "metric": "Claude: \"You're absolutely right!\"",
-            "at": "2026-07-30T15:11:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "dotfiles",
-            "quote": "the alias is in .zshrc not .bashrc",
-            "metric": "Claude: \"You're absolutely right!\"",
-            "at": "2026-03-02T20:44:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "commit-crimes",
-        "source": "github",
-        "title": "Commit Message Crimes",
-        "stat": "96 crimes",
-        "summary": "**96** commits with messages like \"**wip**\". Future you is furious.",
-        "count": 96,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/api@a1b2c3d",
-            "title": "fix the s**t",
-            "quote": "fix the s**t",
-            "metric": "profane",
-            "at": "2026-09-17T23:58:00.000Z",
-            "url": "https://github.com/acme/api/commit/a1b2c3d"
-          },
-          {
-            "source": "github",
-            "label": "acme/web@9f8e7d6",
-            "title": "please work",
-            "quote": "please work",
-            "metric": "desperate",
-            "at": "2026-10-08T18:10:00.000Z",
-            "url": "https://github.com/acme/web/commit/9f8e7d6"
-          },
-          {
-            "source": "github",
-            "label": "acme/web@1a2b3c4",
-            "title": "wip",
-            "quote": "wip",
-            "metric": "lazy · ×41",
-            "at": "2026-05-14T12:00:00.000Z",
-            "url": "https://github.com/acme/web/commit/1a2b3c4"
-          },
-          {
-            "source": "github",
-            "label": "octo-dev/dotfiles@77aa001",
-            "title": "asdf",
-            "quote": "asdf",
-            "metric": "lazy",
-            "at": "2026-03-03T22:00:00.000Z",
-            "url": "https://github.com/octo-dev/dotfiles/commit/77aa001"
-          },
-          {
-            "source": "github",
-            "label": "acme/infra@5e5e5e5",
-            "title": "FIX PROD NOW",
-            "quote": "FIX PROD NOW",
-            "metric": "shouting",
-            "at": "2026-08-19T09:40:00.000Z",
-            "url": "https://github.com/acme/infra/commit/5e5e5e5"
-          }
-        ]
-      },
-      {
-        "id": "force-pushes",
-        "source": "github",
-        "title": "Force of Habit",
-        "stat": "48 force pushes",
-        "summary": "You force-pushed **48** times. History is written by the victors.",
-        "count": 48,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/web#1102",
-            "title": "Checkout redesign",
-            "metric": "force-pushed 14×",
-            "at": "2026-11-20T13:00:00.000Z",
-            "url": "https://github.com/acme/web/pull/1102"
-          }
-        ]
-      },
-      {
-        "id": "rejections",
-        "source": "claude",
-        "title": "The Veto",
-        "stat": "41 vetoes",
-        "summary": "You told Claude **no** 41 times. Most denied: **Bash** (29). Favorite veto: **rm**.",
-        "count": 41,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "infra",
-            "quote": "absolutely not, that is prod",
-            "metric": "rejected Bash: terraform",
-            "at": "2026-05-09T11:41:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "acme-api",
-            "quote": "no w*f stop",
-            "metric": "rejected Bash: rm",
-            "at": "2026-08-12T14:02:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "terminal-approvals",
-        "source": "github",
-        "title": "Approved From the Terminal",
-        "stat": "14 CLI approvals",
-        "summary": "You ran **gh pr review --approve** 14 times, **9** with a body of \"lgtm\". The diff never stood a chance.",
-        "count": 14,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "shell",
-            "label": "shell history",
-            "metric": "gh pr review --approve -b lgtm ×9"
-          }
-        ]
-      },
-      {
-        "id": "rageRetries",
-        "source": "claude",
-        "title": "Again, But Louder",
-        "stat": "12 rage retries",
-        "summary": "Same prompt, again, louder: **12** times. You also said **\"still broken\"** 33 times.",
-        "count": 12,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "acme-web",
-            "quote": "make the build pass",
-            "metric": "x4 in 6 min",
-            "at": "2026-10-08T18:02:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "cowboy-merge",
-        "source": "github",
-        "title": "Cowboy Merger",
-        "stat": "12 unreviewed merges",
-        "summary": "You self-merged **12** PRs in shared repos without a single review. Plus **40** in your own repos, no witnesses. Yeehaw.",
-        "count": 12,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/infra#81",
-            "title": "Bump prod instance sizes",
-            "metric": "0 reviews, merged by you",
-            "at": "2026-08-22T18:30:00.000Z",
-            "url": "https://github.com/acme/infra/pull/81"
-          }
-        ]
-      },
-      {
-        "id": "lgtm-huge",
-        "source": "github",
-        "title": "LGTM, Allegedly",
-        "stat": "9 huge approvals",
-        "summary": "**9** approvals on 1,000+ line diffs with zero comments. You either trust everyone or read nothing.",
-        "count": 9,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/web#1088",
-            "title": "Migrate to new router",
-            "quote": "👍",
-            "metric": "2,310 lines · 48 files · 0 comments",
-            "at": "2026-10-02T11:30:00.000Z",
-            "url": "https://github.com/acme/web/pull/1088"
-          }
-        ]
-      },
-      {
-        "id": "temper",
-        "source": "github",
-        "title": "Keyboard Warrior",
-        "stat": "7 heated comments",
-        "summary": "**7** comments where the caps lock and exclamation marks came out. We've redacted the worst.",
-        "count": 7,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/api#398",
-            "title": "Fix N+1 in orders endpoint",
-            "quote": "who wrote this?? oh. me. great.",
-            "metric": "review comment",
-            "at": "2026-09-18T08:02:00.000Z",
-            "url": "https://github.com/acme/api/pull/398"
-          }
-        ]
-      },
-      {
-        "id": "fix-spiral",
-        "source": "github",
-        "title": "The Fix Spiral",
-        "stat": "7 fixes in 41 minutes",
-        "summary": "**7** \"fix\" commits in **41** minutes in **acme/web**. It worked eventually. Probably.",
-        "count": 6,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/web@9f8e7d6",
-            "title": "please work",
-            "metric": "7 fixes in 41 minutes",
-            "at": "2026-10-08T18:10:00.000Z",
-            "url": "https://github.com/acme/web/commit/9f8e7d6"
-          }
-        ]
-      },
-      {
-        "id": "abandonedProjects",
-        "source": "claude",
-        "title": "The Graveyard",
-        "stat": "4 projects ghosted",
-        "summary": "You ghosted **side-project-v2** 143 days ago after 22 sessions. **7** more were one-night stands.",
-        "count": 4,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "side-project-v2",
-            "metric": "22 sessions, 310 prompts, last seen 143 days ago",
-            "at": "2026-07-17T22:10:00.000Z"
-          },
-          {
-            "source": "claude",
-            "label": "rust-rewrite",
-            "metric": "9 sessions, 140 prompts, last seen 249 days ago",
-            "at": "2026-04-02T19:00:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "reverted",
-        "source": "github",
-        "title": "Ctrl+Z Energy",
-        "stat": "4 PRs reverted",
-        "summary": "**4** of your PRs got reverted. Fastest: **3h** after merge.",
-        "count": 4,
-        "severity": 2,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/api#405",
-            "title": "hotfix: payments timeout",
-            "metric": "reverted 3h after merge",
-            "at": "2026-11-07T20:50:00.000Z",
-            "url": "https://github.com/acme/api/pull/405"
-          }
-        ]
-      },
-      {
-        "id": "politeness",
-        "source": "claude",
-        "title": "Transactional",
-        "stat": "6.5% polite",
-        "summary": "Only **6.5%** of your prompts said please or thanks. Noted for the robot uprising.",
-        "count": 340,
-        "severity": 1,
-        "metric": {
-          "label": "polite prompts",
-          "value": 6.5,
-          "unit": "%"
-        },
-        "receipts": []
-      },
-      {
-        "id": "contextBankruptcy",
-        "source": "claude",
-        "title": "Context Bankruptcy",
-        "stat": "316 fresh starts",
-        "summary": "**212** /clears and **104** compactions. Some conversations are better forgotten.",
-        "count": 316,
-        "severity": 1,
-        "receipts": []
-      },
-      {
-        "id": "ai-coauthor",
-        "source": "github",
-        "title": "Co-Authored-By: Robots",
-        "stat": "33% AI co-authored",
-        "summary": "**33%** of your commits had an AI co-author. **Claude** did a lot of typing.",
-        "count": 131,
-        "severity": 1,
-        "metric": {
-          "label": "AI co-authored",
-          "value": 33,
-          "unit": "%"
-        },
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/api@c0ffee1",
-            "title": "Add retry budget to webhook sender",
-            "metric": "Co-Authored-By: Claude",
-            "at": "2026-12-01T15:00:00.000Z",
-            "url": "https://github.com/acme/api/commit/c0ffee1"
-          }
-        ]
-      },
-      {
-        "id": "lateNight",
-        "source": "claude",
-        "title": "3 AM Pair Programming",
-        "stat": "61 prompts after 2 AM",
-        "summary": "**61** prompts between 2 and 5 AM across **19** sessions. Claude doesn't sleep. You should.",
-        "count": 61,
-        "severity": 1,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "side-project-v2",
-            "metric": "4:47 AM",
-            "at": "2026-06-02T04:47:00.000Z"
-          }
-        ]
-      },
-      {
-        "id": "late-night",
-        "source": "github",
-        "title": "Commit After Midnight",
-        "stat": "58 late-night commits",
-        "summary": "**58** commits between midnight and 5am. Latest: **3:47 AM**.",
-        "count": 58,
-        "severity": 1,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "octo-dev/side-project-v2@dead123",
-            "title": "it works dont touch it",
-            "metric": "3:47 AM",
-            "at": "2026-06-02T10:47:00.000Z",
-            "url": "https://github.com/octo-dev/side-project-v2/commit/dead123"
-          }
-        ]
-      },
-      {
-        "id": "typos",
-        "source": "github",
-        "title": "Speling Bee (Public Edition)",
-        "stat": "22 public typos",
-        "summary": "You typed **recieve** in a commit **4** times. It's \"receive\". It's in the git log forever.",
-        "count": 22,
-        "severity": 1,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/api@b4d5ee1",
-            "title": "fix typo in recieve handler",
-            "quote": "fix typo in recieve handler",
-            "metric": "typo inside a \"fix typo\" commit",
-            "at": "2026-07-02T11:00:00.000Z",
-            "url": "https://github.com/acme/api/commit/b4d5ee1"
-          }
-        ]
-      },
-      {
-        "id": "friday-merges",
-        "source": "github",
-        "title": "Friday Deployer",
-        "stat": "17 Friday merges",
-        "summary": "**17** merges on Friday afternoon or the weekend. Living dangerously.",
-        "count": 17,
-        "severity": 1,
-        "receipts": []
-      },
-      {
-        "id": "concessions",
-        "source": "github",
-        "title": "Humble Pie",
-        "stat": "15 concessions",
-        "summary": "You said \"good catch\" or \"you're right\" **15** times. Growth!",
-        "count": 15,
-        "severity": 1,
-        "receipts": [
-          {
-            "source": "github",
-            "label": "acme/web#1102",
-            "title": "Checkout redesign",
-            "quote": "good catch, my bad",
-            "metric": "review reply",
-            "at": "2026-11-21T10:00:00.000Z",
-            "url": "https://github.com/acme/web/pull/1102"
-          }
-        ]
-      },
-      {
-        "id": "selfCorrections",
-        "source": "claude",
-        "title": "Actually, Never Mind",
-        "stat": "14 retractions",
-        "summary": "You admitted being wrong **14** times and told Claude **\"you're right\"** 6 more.",
-        "count": 14,
-        "severity": 1,
-        "receipts": [
-          {
-            "source": "claude",
-            "label": "dotfiles",
-            "quote": "nvm I was on the wrong branch",
-            "at": "2026-02-09T21:15:00.000Z"
-          }
-        ]
-      }
-    ],
-    "wrongTally": {
-      "total": 75,
-      "github": 55,
-      "claude": 20,
-      "breakdown": [
-        {
-          "label": "Changes requested on your PRs",
-          "count": 23
-        },
-        {
-          "label": "Concessions in code review",
-          "count": 15
-        },
-        {
-          "label": "Admitted to Claude",
-          "count": 14
-        },
-        {
-          "label": "Issues closed as not planned",
-          "count": 8
-        },
-        {
-          "label": "Told Claude \"you're right\"",
-          "count": 6
-        },
-        {
-          "label": "Self-reverts",
-          "count": 5
-        },
-        {
-          "label": "PRs reverted",
-          "count": 4
-        }
-      ]
-    }
   }
 }

@@ -13,7 +13,7 @@ export function createIssuesFetcher(ctx: FetchCtx): Fetcher {
   return makePagedFetcher<GhIssue>({
     id: 'issues',
     label: 'issues',
-    priority: 7,
+    priority: 8,
     minCalls: 1,
     maxCalls: 2,
     pageSize: 50,

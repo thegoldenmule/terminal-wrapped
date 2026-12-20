@@ -1,7 +1,8 @@
 /** Test factories for the normalized GitHub dataset. */
-import type { Receipt } from '../../analytics/models';
+import type { Period, Receipt } from '../../analytics/models';
 import { emptyDataset } from '../fetch';
 import { buildRepoPrivacy, makeReceiptFactory } from '../privacy';
+import type { GhRange } from '../range';
 import type {
   DetectorContext,
   GhComment,
@@ -19,7 +20,10 @@ import { localTimeParts } from '../normalize';
 export const LOGIN = 'octocat';
 /** Fixed "now" for deterministic fixtures. */
 export const NOW = new Date('2026-12-20T12:00:00Z');
-export const FROM = new Date(NOW.getTime() - 365 * 86_400_000);
+export const FROM = new Date('2025-12-21T00:00:00Z');
+/** What resolveGitHubRange({}, NOW) gives in UTC. */
+export const PERIOD: Period = { label: '2026', kind: 'rolling', from: '2025-12-21', to: '2026-12-20', days: 365, clamped: false };
+export const RANGE: GhRange = { from: FROM, to: NOW, period: PERIOD };
 
 export const daysAgo = (d: number, base = NOW): string => new Date(base.getTime() - d * 86_400_000).toISOString();
 export const plusSecs = (iso: string, s: number): string => new Date(Date.parse(iso) + s * 1000).toISOString();
@@ -72,7 +76,6 @@ export function makeRepo(over: Partial<GhRepo> = {}): GhRepo {
     stars: 0,
     language: 'TypeScript',
     languageColor: '#3178c6',
-    languages: [{ name: 'TypeScript', color: '#3178c6', bytes: 10_000 }],
     openIssues: 0,
     openPrs: 0,
     ...over,
@@ -147,6 +150,7 @@ export function makeCtx(
     login: ds.login,
     from: over.from ?? FROM,
     to: over.to ?? NOW,
+    period: over.period ?? PERIOD,
     now: over.now ?? NOW,
     deep: over.deep ?? false,
     quotes,

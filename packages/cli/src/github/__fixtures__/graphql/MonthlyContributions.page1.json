@@ -1,0 +1,368 @@
+{
+  "data": {
+    "rateLimit": {
+      "cost": 13,
+      "remaining": 4900,
+      "resetAt": "2026-12-20T13:00:00Z"
+    },
+    "user": {
+      "m0": {
+        "totalCommitContributions": 19,
+        "restrictedContributionsCount": 2,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 11
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 5
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m1": {
+        "totalCommitContributions": 69,
+        "restrictedContributionsCount": 6,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 41
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 17
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 7
+            },
+            "repository": {
+              "nameWithOwner": "octocat/secret-sauce",
+              "isPrivate": true
+            }
+          }
+        ]
+      },
+      "m2": {
+        "totalCommitContributions": 27,
+        "restrictedContributionsCount": 3,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 16
+            },
+            "repository": {
+              "nameWithOwner": "octocat/secret-sauce",
+              "isPrivate": true
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 7
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m3": {
+        "totalCommitContributions": 86,
+        "restrictedContributionsCount": 10,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 52
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 22
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 9
+            },
+            "repository": {
+              "nameWithOwner": "acme/web",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m4": {
+        "totalCommitContributions": 103,
+        "restrictedContributionsCount": 14,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 62
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 26
+            },
+            "repository": {
+              "nameWithOwner": "acme/web",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m5": {
+        "totalCommitContributions": 83,
+        "restrictedContributionsCount": 8,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 50
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 21
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m6": {
+        "totalCommitContributions": 65,
+        "restrictedContributionsCount": 7,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 39
+            },
+            "repository": {
+              "nameWithOwner": "acme/web",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 16
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 7
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m7": {
+        "totalCommitContributions": 9,
+        "restrictedContributionsCount": 1,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 9
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m8": {
+        "totalCommitContributions": 82,
+        "restrictedContributionsCount": 9,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 49
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 21
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m9": {
+        "totalCommitContributions": 156,
+        "restrictedContributionsCount": 16,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 94
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 39
+            },
+            "repository": {
+              "nameWithOwner": "acme/web",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 16
+            },
+            "repository": {
+              "nameWithOwner": "octocat/secret-sauce",
+              "isPrivate": true
+            }
+          }
+        ]
+      },
+      "m10": {
+        "totalCommitContributions": 142,
+        "restrictedContributionsCount": 17,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 85
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 36
+            },
+            "repository": {
+              "nameWithOwner": "acme/web",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 14
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m11": {
+        "totalCommitContributions": 117,
+        "restrictedContributionsCount": 12,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 70
+            },
+            "repository": {
+              "nameWithOwner": "acme/web",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 29
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          }
+        ]
+      },
+      "m12": {
+        "totalCommitContributions": 70,
+        "restrictedContributionsCount": 7,
+        "commitContributionsByRepository": [
+          {
+            "contributions": {
+              "totalCount": 42
+            },
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 18
+            },
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false
+            }
+          },
+          {
+            "contributions": {
+              "totalCount": 7
+            },
+            "repository": {
+              "nameWithOwner": "octocat/secret-sauce",
+              "isPrivate": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

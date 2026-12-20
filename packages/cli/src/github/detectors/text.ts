@@ -5,11 +5,12 @@
  */
 import type { Receipt } from '../../analytics/models';
 import { classifyCommitMessage, findTypos, isConcession, stripTrailers, temperScore, TYPOS, type CommitCrime } from '../../analytics/text';
-import { isAiCommit } from '../aggregate';
 import { inRange } from '../range';
-import type { DetectorContext, GhRepoRef, GhShameResult, GitHubDataset } from '../types';
+import type { DetectorContext, GhRepoRef, ShameDraft, GitHubDataset } from '../types';
 import { bump, fmt, fmtClock, fmtDuration, pct, plural, shortSha, subjectOf, topN } from '../util';
-import { makeItem, tier } from './common';
+import { isAiCommit } from './ai';
+import { basisOf, makeItem, metricIf, onFile, tier, type CoverageList } from './common';
+import { chargeTitle } from './shareCopy';
 
 // ----------------------------------------------------------------------------
 // Message sources
@@ -51,6 +52,21 @@ export function commitMessages(ds: GitHubDataset, ctx: DetectorContext): MsgItem
     at: m.at,
     source: 'shell' as const,
   }));
+}
+
+/** Basis for commit-message detectors: GitHub commits use commit coverage; the shell fallback is exact. */
+function commitBasis(ds: GitHubDataset) {
+  return ds.commits ? basisOf(ds, ['commits']) : basisOf(ds, []);
+}
+
+/** Basis for detectors over everything you wrote: every list that contributed. */
+function textBasis(ds: GitHubDataset, opts: { titles: boolean }) {
+  const lists: CoverageList[] = [];
+  if (ds.commits) lists.push('commits');
+  if (ds.comments) lists.push('comments');
+  if (ds.reviewedPrs) lists.push('reviews');
+  if (opts.titles && ds.authoredPrs) lists.push('prs');
+  return basisOf(ds, lists);
 }
 
 export function msgReceipt(ctx: DetectorContext, m: MsgItem, metric?: string, quote?: string): Receipt {
@@ -126,7 +142,7 @@ function myTexts(ds: GitHubDataset, ctx: DetectorContext, opts: { titles: boolea
 
 const CRIME_RANK: CommitCrime[] = ['profane', 'desperate', 'oops', 'shouting', 'stutter', 'lazy'];
 
-export function commitCrimes(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function commitCrimes(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const msgs = commitMessages(ds, ctx);
   const hits: { m: MsgItem; crimes: CommitCrime[]; rank: number }[] = [];
   const lazyCounts = new Map<string, number>();
@@ -150,20 +166,21 @@ export function commitCrimes(ds: GitHubDataset, ctx: DetectorContext): GhShameRe
   const byCrime = new Map<CommitCrime, number>();
   for (const h of hits) for (const c of h.crimes) bump(byCrime, c);
   const rate = pct(hits.length, msgs.length);
-  let summary = `**${fmt(hits.length)}** commit messages (${rate === 0 ? '<1' : rate}% of the ones we read) are crimes against future you.`;
-  if (top && top[1] >= 2 && ctx.quotes) summary += ` Repeat offender: "**${top[0].slice(0, 30)}**" ×${fmt(top[1])}.`;
-  else if (top && top[1] >= 2) summary += ` Your most repeated message appears **${fmt(top[1])}** times.`;
-  if (profane) summary += ` **${fmt(profane)}** contain language we had to bleep.`;
+  let summary = `**${fmt(hits.length)}** commit messages are crimes against future you.`;
+  if (rate > 0) summary += ` That is **${rate}%** of the ones on file.`;
+  if (top && top[1] >= 2) summary += ` The most repeated one appears **${fmt(top[1])}** times.`;
+  if (profane) summary += ` **${fmt(profane)}** ${profane === 1 ? 'contains' : 'contain'} language we had to bleep.`;
   return makeItem({
     id: 'commit-crimes',
-    title: 'Commit Message Crimes',
+    title: chargeTitle['commit-crimes'],
     stat: plural(hits.length, 'crime'),
     summary,
     count: hits.length,
     severity: Math.max(tier(share, 0.15, 0.3), profane ? 2 : 1),
-    metric: { label: 'crime rate', value: pct(hits.length, msgs.length), unit: '%' },
+    metric: metricIf('crime rate', rate, '%'),
+    ...commitBasis(ds),
     receipts: hits.map((h) => msgReceipt(ctx, h.m, h.crimes.join(' · '))),
-    facts: { n: hits.length, topCrimeCount: top?.[1] ?? 0, ...(ctx.quotes && top ? { topCrime: top[0].slice(0, 30) } : {}) },
+    facts: { n: hits.length, topCrimeCount: top?.[1] ?? 0 },
   });
 }
 
@@ -174,7 +191,7 @@ export function commitCrimes(ds: GitHubDataset, ctx: DetectorContext): GhShameRe
 const FIX_RE = /\b(fix(es|ed)?|typo|oops|again|revert|try)\b/i;
 const FIX_TYPO_RE = /\bfix(e[ds])?\b[^\n]{0,20}?\btypos?\b/i;
 
-export function fixSpiral(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function fixSpiral(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const msgs = commitMessages(ds, ctx);
   const groups = new Map<string, MsgItem[]>();
   for (const m of msgs) {
@@ -209,21 +226,21 @@ export function fixSpiral(ds: GitHubDataset, ctx: DetectorContext): GhShameResul
   if (best.length < 3) return null;
   const timed = best.every((m) => m.at);
   const mins = timed ? (Date.parse(best[best.length - 1].at!) - Date.parse(best[0].at!)) / 60_000 : 0;
-  const where = best[0].repo ? ctx.repoName(best[0].repo) : 'your shell';
   const span = timed ? ` in **${fmtDuration(mins * 60)}**` : '';
   return makeItem({
     id: 'fix-spiral',
-    title: 'The Fix Spiral',
+    title: chargeTitle['fix-spiral'],
     stat: timed ? `${best.length} fixes in ${fmtDuration(mins * 60)}` : `${best.length} fixes in a row`,
     summary:
-      `**${best.length}** "fix" commits in a row${span} in **${where}**. It worked eventually. Probably.` +
+      `**${best.length}** fix commits in a row${span}, in one repo. It worked eventually. Probably.` +
       (spirals > 1 ? ` That was one of **${fmt(spirals)}** spirals.` : '') +
-      (fixTypos ? ` Bonus: **${fmt(fixTypos)}** commits that just say you fixed a typo.` : ''),
+      (fixTypos ? ` Separately, **${fmt(fixTypos)}** ${fixTypos === 1 ? 'commit says' : 'commits say'} a typo was fixed.` : ''),
     count: best.length,
     severity: tier(best.length, 5, 7),
+    ...commitBasis(ds),
     metric: { label: 'longest spiral', value: best.length, unit: 'commits' },
     receipts: [...best].reverse().map((m) => msgReceipt(ctx, m, timed ? `${best.length} fixes in ${fmtDuration(mins * 60)}` : `${best.length} fixes in a row`)),
-    facts: { k: best.length, mins: Math.round(mins), repo: where, spirals, fixTypos },
+    facts: { k: best.length, mins: Math.round(mins), spirals, fixTypos },
   });
 }
 
@@ -231,7 +248,7 @@ export function fixSpiral(ds: GitHubDataset, ctx: DetectorContext): GhShameResul
 // typos
 // ----------------------------------------------------------------------------
 
-export function typos(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function typos(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const counts = new Map<string, number>();
   const fixes = new Map<string, string>();
   const examples: { typo: string; item: TextItem }[] = [];
@@ -264,13 +281,14 @@ export function typos(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | 
   const [t0] = top[0];
   return makeItem({
     id: 'typos',
-    title: 'Speling Bee',
+    title: chargeTitle['typos'],
     stat: plural(total, 'typo'),
     summary:
       `**${fmt(total)}** typos across **${fmt(counts.size)}** different words: ${list}. It's "${fixes.get(t0)}".` +
-      (irony ? ` **${fmt(irony)}** of them were inside a "fix typo" commit.` : ''),
+      (irony ? ` **${fmt(irony)}** of them ${irony === 1 ? 'was' : 'were'} inside a "fix typo" commit.` : ''),
     count: total,
     severity: Math.min(3, tier(total, 8, 20) + (irony ? 1 : 0)),
+    ...textBasis(ds, { titles: true }),
     metric: { label: 'unique typos', value: counts.size },
     receipts: examples.map((e) => e.item.receipt(`"${e.typo}" → "${fixes.get(e.typo)}"`, e.item.kind === 'commit' || e.item.kind === 'title' ? undefined : e.item.text)),
     facts: { typo: t0, n: counts.get(t0) ?? 0, fix: fixes.get(t0) ?? '', total, irony },
@@ -281,7 +299,7 @@ export function typos(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | 
 // temper
 // ----------------------------------------------------------------------------
 
-export function temper(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function temper(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const hits: { item: TextItem; score: number; reasons: string[] }[] = [];
   for (const item of myTexts(ds, ctx, { titles: false })) {
     let r: { score: number; reasons: string[] };
@@ -298,11 +316,12 @@ export function temper(ds: GitHubDataset, ctx: DetectorContext): GhShameResult |
   const places = [where.has('comment') || where.has('review') ? 'comments' : '', where.has('commit') ? 'commit messages' : ''].filter(Boolean).join(' and ');
   return makeItem({
     id: 'temper',
-    title: 'Keyboard Warrior',
+    title: chargeTitle['temper'],
     stat: plural(hits.length, 'meltdown'),
-    summary: `**${fmt(hits.length)}** ${places || 'messages'} where the caps lock, the exclamation marks and the swear words came out. We've bleeped the worst.`,
+    summary: `**${fmt(hits.length)}** ${places || 'messages'} where the caps lock, the exclamation marks and the swearing came out. The worst has been bleeped.`,
     count: hits.length,
     severity: tier(hits.length, 3, 10),
+    ...textBasis(ds, { titles: false }),
     metric: { label: 'hottest take', value: hits[0].score, unit: 'heat' },
     receipts: hits.map((h) => h.item.receipt(h.reasons.join(' · ') || `heat ${h.score}`, h.item.text)),
     facts: { n: hits.length },
@@ -313,7 +332,7 @@ export function temper(ds: GitHubDataset, ctx: DetectorContext): GhShameResult |
 // concessions
 // ----------------------------------------------------------------------------
 
-export function concessions(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function concessions(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const hits = myTexts(ds, ctx, { titles: false }).filter((t) => {
     if (t.kind !== 'comment') return false;
     try {
@@ -326,11 +345,12 @@ export function concessions(ds: GitHubDataset, ctx: DetectorContext): GhShameRes
   hits.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''));
   return makeItem({
     id: 'concessions',
-    title: 'Humble Pie',
+    title: chargeTitle['concessions'],
     stat: plural(hits.length, 'concession'),
-    summary: `You said "good catch", "you're right" or "my bad" **${fmt(hits.length)}** times. Growth!`,
+    summary: `"Good catch", "you're right" or "my bad", in writing, **${hits.length === 1 ? 'once' : `${fmt(hits.length)} times`}**. Growth.`,
     count: hits.length,
     severity: hits.length >= 10 ? 2 : 1,
+    ...basisOf(ds, ['comments']),
     receipts: hits.map((h) => h.receipt('conceded', h.text)),
     facts: { n: hits.length },
   });
@@ -340,13 +360,52 @@ export function concessions(ds: GitHubDataset, ctx: DetectorContext): GhShameRes
 // ai-coauthor
 // ----------------------------------------------------------------------------
 
-export function aiCoauthor(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+/** Shell launches line, only when claude was launched 20+ times and an editor was launched at all. */
+function launchesLine(ds: GitHubDataset): string {
+  const l = ds.shell?.launches;
+  if (!l || l.claude < 20 || !l.editor || l.editor.count < 1) return '';
+  const times = (n: number) => (n === 1 ? 'once' : `${fmt(n)} times`);
+  return ` Your shell history has **claude** ${times(l.claude)} and **${l.editor.name}** ${times(l.editor.count)}.`;
+}
+
+/**
+ * Exact when commit search counted the AI's name over every commit; otherwise co-author trailers in
+ * the commits read. count = the percentage, so volume cannot swamp the ranking.
+ */
+export function aiCoauthor(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
+  const total = ds.coverage?.commits?.total ?? ds.contributions?.commits ?? null;
+  const words = ds.commitWords;
+  if (words && total && total > 0) {
+    const claude = words.claude ?? 0;
+    const copilot = words.copilot ?? 0;
+    const [name, n] = copilot > claude ? ['Copilot', copilot] : ['Claude', claude];
+    const share = n / total;
+    if (n >= 5 && n <= total && share >= 0.1) {
+      const p = pct(n, total);
+      const receipts = (ds.commits ?? [])
+        .filter((c) => inRange(c.authoredAt, ctx) && new RegExp(`\\b${name}\\b`, 'i').test(c.message))
+        .sort((a, b) => b.authoredAt.localeCompare(a.authoredAt))
+        .map((c) => msgReceipt(ctx, toMsg(c), `mentions ${name}`));
+      return makeItem({
+        id: 'ai-coauthor',
+        title: chargeTitle['ai-coauthor'],
+        stat: `${p}% mention ${name}`,
+        summary: `**${fmt(n)}** of your **${fmt(total)}** commits mention **${name}**. You're listed as author out of politeness.` + launchesLine(ds),
+        count: p,
+        severity: tier(share, 0.25, 0.5),
+        metric: { label: `mention ${name}`, value: p, unit: '%' },
+        receipts,
+        basis: 'exact',
+        facts: { pct: p, n, total },
+      });
+    }
+  }
   const commits = (ds.commits ?? []).filter((c) => inRange(c.authoredAt, ctx));
   if (commits.length < 5) return null;
   const names = new Map<string, number>();
   const ai = commits.filter((c) => {
     const r = isAiCommit(c.message);
-    for (const n of new Set(r.names)) bump(names, n);
+    for (const nm of new Set(r.names)) bump(names, nm);
     return r.ai;
   });
   const share = ai.length / commits.length;
@@ -355,24 +414,27 @@ export function aiCoauthor(ds: GitHubDataset, ctx: DetectorContext): GhShameResu
   const [topName] = topN(names, 1)[0] ?? ['AI'];
   return makeItem({
     id: 'ai-coauthor',
-    title: 'Co-Authored-By: Robots',
+    title: chargeTitle['ai-coauthor'],
     stat: `${p}% AI co-authored`,
-    summary: `**${p}%** of your commits (**${fmt(ai.length)}** of ${fmt(commits.length)}) had an AI co-author. **${topName}** did a lot of typing.`,
-    count: ai.length,
+    summary: `**${fmt(ai.length)}** of the **${fmt(commits.length)}** commits on file list an AI co-author, mostly **${topName}**. You're listed as author out of politeness.` + launchesLine(ds),
+    count: p,
     severity: tier(share, 0.25, 0.5),
     metric: { label: 'AI co-authored', value: p, unit: '%' },
-    receipts: ai.map((c) =>
-      msgReceipt(ctx, { text: c.message, subject: subjectOf(safeStrip(c.message)), at: c.authoredAt, repo: c.repo, sha: c.sha, url: c.url, source: 'github' }, `co-authored by ${isAiCommit(c.message).names[0] ?? 'AI'}`),
-    ),
+    receipts: ai.map((c) => msgReceipt(ctx, toMsg(c), `co-authored by ${isAiCommit(c.message).names[0] ?? 'AI'}`)),
+    ...basisOf(ds, ['commits']),
     facts: { pct: p, top: topName, n: ai.length },
   });
+}
+
+function toMsg(c: NonNullable<GitHubDataset['commits']>[number]): MsgItem {
+  return { text: c.message, subject: subjectOf(safeStrip(c.message)), at: c.authoredAt, repo: c.repo, sha: c.sha, url: c.url, source: 'github' };
 }
 
 // ----------------------------------------------------------------------------
 // late-night
 // ----------------------------------------------------------------------------
 
-export function lateNight(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function lateNight(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const msgs = commitMessages(ds, ctx).filter((m) => m.source === 'github');
   if (!msgs.length) return null;
   const minuteOf = (iso?: string) => {
@@ -385,14 +447,17 @@ export function lateNight(ds: GitHubDataset, ctx: DetectorContext): GhShameResul
   late.sort((a, b) => b.localHour! * 60 + minuteOf(b.at) - (a.localHour! * 60 + minuteOf(a.at)));
   const latest = late[0];
   const time = fmtClock(latest.localHour!, minuteOf(latest.at));
+  const p = pct(late.length, msgs.length);
+  const b = basisOf(ds, ['commits']);
   return makeItem({
     id: 'late-night',
-    title: 'Commit After Midnight',
+    title: chargeTitle['late-night'],
     stat: plural(late.length, 'late-night commit'),
-    summary: `**${fmt(late.length)}** commits between midnight and 5am (**${pct(late.length, msgs.length)}%** of them). Latest: **${time}**. Go to bed.`,
+    summary: `**${fmt(late.length)}** commits between midnight and 5 AM, by the commit's own clock${p > 0 ? ` (**${p}%** of the ones on file)` : ''}. Latest${onFile(b)}: **${time}**. Go to bed.`,
     count: late.length,
     severity: tier(share, 0.1, 0.2),
-    metric: { label: 'after midnight', value: pct(late.length, msgs.length), unit: '%' },
+    metric: metricIf('after midnight', p, '%'),
+    ...b,
     receipts: late.map((m) => msgReceipt(ctx, m, fmtClock(m.localHour!, minuteOf(m.at)))),
     facts: { n: late.length, time },
   });

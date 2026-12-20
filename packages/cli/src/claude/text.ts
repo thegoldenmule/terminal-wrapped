@@ -37,7 +37,7 @@ export const VAGUE: ReadonlySet<string> = new Set([
 ]);
 
 export const ACK: ReadonlySet<string> = new Set([
-  'yes', 'y', 'yep', 'yup', 'yeah', 'ya', 'ok', 'okay', 'k', 'kk', 'sure', 'go ahead', 'do it', 'lgtm',
+  'yes', 'y', 'yep', 'yup', 'yeah', 'yea', 'yah', 'ya', 'yess', 'yesss', 'ok', 'okay', 'k', 'kk', 'sure', 'go ahead', 'do it', 'lgtm',
   'ship it', 'sounds good', 'approved', 'proceed', '1', 'yes please', 'ok go', 'ok do it', 'yes do it',
   'go for it', 'perfect', 'great', 'cool', 'nice',
 ]);

@@ -2,28 +2,27 @@
  * GitHub (gh) source — entry point.
  *
  * collectGitHubStats: detect gh -> fetch (GraphQL-first, REST fallback, budgeted) -> shell signals
- * -> buildGitHubStats (aggregate, detectors, score, highlights, privacy).
+ * -> buildGitHubStats (totals, charges, story, callbacks, privacy).
  */
+import { existsSync, readFileSync } from 'fs';
+import { join } from 'path';
 import type { GitHubStats } from '../analytics/models';
 import type { CommandEvent } from '../history/models';
 import type { DateFilters } from '../util/dateRange';
 import type { Logger } from '../util/logger';
 import { aggregate } from './aggregate';
 import { runDetectors } from './detectors/registry';
-import { emptyDataset, fetchDataset } from './fetch';
-import { buildGitHubHighlights } from './highlights';
+import { fetchDataset } from './fetch';
 import { buildRepoPrivacy, deepScrub, makeReceiptFactory } from './privacy';
-import { resolveGitHubRange, ymd } from './range';
+import { resolveGitHubRange, type GhRange } from './range';
 import { createFixtureRunner } from './runner/fixtureRunner';
 import { GhUnavailableError } from './runner/errors';
 import { createGhRunner, detectGh } from './runner/runner';
 import { scoreGitHub } from './score';
 import { buildShellSignals } from './shellSignals';
+import { buildStory } from './story';
+import { buildCallbacks } from './story/callbacks';
 import type { DetectorContext, GhIdentity, GhRunner, GitHubDataset } from './types';
-
-export { buildShellSignals } from './shellSignals';
-export { resolveGitHubRange } from './range';
-export type { GitHubDataset } from './types';
 
 export interface CollectGitHubOptions {
   /** --gh-user (default: authenticated user) */
@@ -45,7 +44,7 @@ export interface CollectGitHubOptions {
   logger: Logger;
   /** shell history events (possibly empty) for offline gh/git shell signals */
   shellEvents: CommandEvent[];
-  /** override "now" (tests / reproducible fixture runs) */
+  /** override "now" (tests); otherwise <fixturesDir>/now.json, then the clock */
   now?: Date;
   /** inject a runner (tests) */
   runner?: GhRunner;
@@ -59,13 +58,13 @@ export interface BuildMeta {
   partial: boolean;
   skipped: string[];
   warnings: string[];
-  rangeClamped: boolean;
 }
 
 export interface BuildOptions {
-  from: Date;
-  to: Date;
+  range: GhRange;
   now: Date;
+  /** false under --gh-user naming someone else */
+  isViewer: boolean;
   deep: boolean;
   quotes: boolean;
   redactPrivate: boolean;
@@ -79,8 +78,9 @@ export function buildGitHubStats(ds: GitHubDataset, opts: BuildOptions): GitHubS
   const receipt = makeReceiptFactory({ privacy, quotes: opts.quotes });
   const ctx: DetectorContext = {
     login: ds.login,
-    from: opts.from,
-    to: opts.to,
+    from: opts.range.from,
+    to: opts.range.to,
+    period: opts.range.period,
     now: opts.now,
     deep: opts.deep,
     quotes: opts.quotes,
@@ -89,21 +89,18 @@ export function buildGitHubStats(ds: GitHubDataset, opts: BuildOptions): GitHubS
     isPrivate: (r) => privacy.isPrivate(r),
   };
 
-  const base = aggregate(ds, ctx);
+  const { totals, calendar } = aggregate(ds, ctx);
   const det = runDetectors(ds, ctx, { logger: opts.logger });
-  const items = det.items.map(({ facts: _facts, ...item }) => item);
-  const shame = scoreGitHub(items, ds, ctx);
-  const highlights = buildGitHubHighlights(det.items, { ...base, shame });
+  const shame = scoreGitHub(det.items, ds, ctx);
+  const story = buildStory(ds, ctx, det.items, shame);
+  shame.callbacks = buildCallbacks(ds, ctx, story, shame);
 
   const m = opts.meta ?? {};
   const stats: GitHubStats = {
     meta: {
       login: ds.login,
-      ...(ds.name ? { name: ds.name } : {}),
-      ...(ds.avatarUrl ? { avatarUrl: ds.avatarUrl } : {}),
-      ...(ds.accountCreatedAt ? { accountCreatedAt: ds.accountCreatedAt } : {}),
-      range: { from: opts.from.toISOString(), to: opts.to.toISOString() },
-      rangeClamped: m.rangeClamped ?? false,
+      isViewer: opts.isViewer,
+      period: opts.range.period,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
       source: m.source ?? 'graphql',
       apiCalls: m.apiCalls ?? 0,
@@ -113,17 +110,12 @@ export function buildGitHubStats(ds: GitHubDataset, opts: BuildOptions): GitHubS
       skipped: [...(m.skipped ?? []), ...det.skipped.map((id) => `detector:${id}`)],
       warnings: m.warnings ?? [],
       redactedPrivate: opts.redactPrivate,
-      sampled: {
-        authoredPrs: ds.authoredPrs?.length ?? 0,
-        reviewedPrs: ds.reviewedPrs?.length ?? 0,
-        commits: ds.commits?.length ?? 0,
-        comments: ds.comments?.length ?? 0,
-      },
+      coverage: ds.coverage,
     },
-    ...base,
+    totals,
+    calendar,
+    story,
     shame,
-    shell: ds.shell,
-    highlights,
   };
   if (!opts.quotes) stripQuotes(stats);
   return deepScrub(stats);
@@ -139,8 +131,14 @@ function stripQuotes(stats: GitHubStats): void {
     }
   };
   visit(stats);
-  // shell commit messages are raw user text too
-  if (stats.shell) stats.shell = { ...stats.shell, commitMessages: [] };
+}
+
+/** Fixture runs use a recorded clock, so they never go stale. */
+function fixtureNow(dir: string | undefined): Date | undefined {
+  const file = dir && join(dir, 'now.json');
+  if (!file || !existsSync(file)) return undefined;
+  const now = new Date(JSON.parse(readFileSync(file, 'utf8')).now);
+  return Number.isNaN(now.getTime()) ? undefined : now;
 }
 
 const fmtSecs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
@@ -149,8 +147,8 @@ const fmtSecs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 export async function collectGitHubStats(opts: CollectGitHubOptions): Promise<GitHubStats | undefined> {
   const t0 = Date.now();
   const log = opts.logger;
-  const now = opts.now ?? new Date();
   try {
+    const now = opts.now ?? fixtureNow(opts.fixturesDir) ?? new Date();
     const range = resolveGitHubRange(opts.filters, now);
     const runner: GhRunner =
       opts.runner ??
@@ -158,9 +156,9 @@ export async function collectGitHubStats(opts: CollectGitHubOptions): Promise<Gi
         ? createFixtureRunner(opts.fixturesDir, { maxCalls: opts.maxCalls, logger: log })
         : createGhRunner({ maxCalls: opts.maxCalls, cache: opts.cache, refresh: opts.refresh, logger: log }));
 
-    let identity: GhIdentity & { name?: string; avatarUrl?: string; createdAt?: string };
+    let identity: GhIdentity;
     try {
-      identity = await detectGhWithProfile(runner);
+      identity = await detectGh(runner);
     } catch (e) {
       if (e instanceof GhUnavailableError) {
         log.log(
@@ -174,11 +172,12 @@ export async function collectGitHubStats(opts: CollectGitHubOptions): Promise<Gi
       return undefined;
     }
 
-    const login = opts.login || identity.login;
+    const isViewer = !opts.login || opts.login.toLowerCase() === identity.login.toLowerCase();
+    const login = isViewer ? identity.login : opts.login!;
     log.log(
       `GitHub: signed in as @${identity.login} (gh ${identity.ghVersion})` +
-        (login !== identity.login ? `, analyzing @${login}` : '') +
-        ` - window ${ymd(range.from)} → ${ymd(range.to)}, budget ${opts.maxCalls} calls`,
+        (isViewer ? '' : `, analyzing @${login}`) +
+        ` - window ${range.period.from} → ${range.period.to}, budget ${opts.maxCalls} calls`,
     );
 
     const fetched = await fetchDataset(runner, {
@@ -187,22 +186,22 @@ export async function collectGitHubStats(opts: CollectGitHubOptions): Promise<Gi
       range,
       deep: opts.deep,
       logger: log,
-      viewerProfile: { name: identity.name, avatarUrl: identity.avatarUrl, createdAt: identity.createdAt },
     });
     log.log(`GitHub: ${fetched.progress}`);
 
     const ds = fetched.dataset;
     try {
-      ds.shell = buildShellSignals(opts.shellEvents ?? [], range);
+      // Shell history belongs to the person at the keyboard, not to --gh-user.
+      ds.shell = isViewer ? buildShellSignals(opts.shellEvents ?? [], range) : null;
     } catch (e) {
       log.verbose(`GitHub: shell signals failed: ${(e as Error).message}`);
       ds.shell = null;
     }
 
     const stats = buildGitHubStats(ds, {
-      from: range.from,
-      to: range.to,
+      range,
       now,
+      isViewer,
       deep: opts.deep,
       quotes: opts.quotes,
       redactPrivate: opts.redactPrivate,
@@ -215,12 +214,11 @@ export async function collectGitHubStats(opts: CollectGitHubOptions): Promise<Gi
         partial: fetched.partial,
         skipped: fetched.skipped,
         warnings: fetched.warnings,
-        rangeClamped: range.clamped,
       },
     });
     log.log(
       `GitHub: done in ${fmtSecs(Date.now() - t0)} - ${runner.callsMade} calls${runner.cacheHits ? ` (+${runner.cacheHits} cached)` : ''}, ` +
-        `${fetched.skipped.length} skipped${fetched.partial ? ' (partial)' : ''}, ${stats.shame.items.length} embarrassing findings`,
+        `${fetched.skipped.length} skipped${fetched.partial ? ' (partial)' : ''}, ${stats.shame.items.length} offenses`,
     );
     return stats;
   } catch (e) {
@@ -229,21 +227,3 @@ export async function collectGitHubStats(opts: CollectGitHubOptions): Promise<Gi
     return undefined;
   }
 }
-
-/** detectGh, but also keeps name/avatar/created_at from `gh api user` for the REST fallback. */
-async function detectGhWithProfile(runner: GhRunner) {
-  let profile: { name?: string; avatar_url?: string; created_at?: string } = {};
-  const wrapped: GhRunner = Object.create(runner, {
-    rest: {
-      value: async <T>(path: string, params?: Record<string, string | number>) => {
-        const out = await runner.rest<T>(path, params);
-        if (path === 'user') profile = (out ?? {}) as typeof profile;
-        return out;
-      },
-    },
-  });
-  const id = await detectGh(wrapped);
-  return { ...id, name: profile.name ?? undefined, avatarUrl: profile.avatar_url ?? undefined, createdAt: profile.created_at ?? undefined };
-}
-
-export { emptyDataset };

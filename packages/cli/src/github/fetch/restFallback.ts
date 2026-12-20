@@ -1,20 +1,27 @@
 /**
  * REST-only path, used when the Profile GraphQL op fails for non-auth reasons
- * (GHES without some fields, policy blocks, GraphQL disabled). No contribution calendar;
- * lists come from search/issues; top reviewed PRs are enriched via pulls/{n} + /reviews.
+ * (GHES without some fields, policy blocks, GraphQL disabled). No contribution calendar, no
+ * months, monthly PRs or commit words (they stay null); lists come from search/issues; top
+ * reviewed PRs are enriched via pulls/{n} + /reviews. PRs and commits read 4 windows at 100/page,
+ * one page each, to stay under 30 searches a minute.
  */
+import type { Coverage } from '../../analytics/models';
 import { enrichPrRest, normIssueRestSearch, normPrRestSearch, normRepoRest } from '../normalize';
+import { periodMonths, type SampleWindow } from '../range';
 import type { GhCounts, GhPullRequest, GhRepoRef, GitHubDataset } from '../types';
 import { authoredQ } from './authoredPrs';
 import { createCommitsFetcher } from './commits';
-import { fmtN, makePagedFetcher, type Fetcher, type FetchCtx } from './core';
+import { addWarnings, fmtN, makePagedFetcher, type Fetcher, type FetchCtx } from './core';
 import { countQueries } from './counts';
 import { issuesQ } from './issues';
 import { openListQueries } from './openLists';
+import type { ProfileState } from './profile';
 import { reviewedQ } from './reviewedPrs';
+import { makeWindowedFetcher, monthsReachedBack } from './windowed';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+/** Every GhCounts key: a count REST did not fetch would otherwise read as a fake zero. */
 const REST_COUNT_KEYS: (keyof GhCounts)[] = [
   'prsOpened',
   'prsMerged',
@@ -22,6 +29,8 @@ const REST_COUNT_KEYS: (keyof GhCounts)[] = [
   'prsReviewed',
   'issuesOpened',
   'issuesNotPlanned',
+  'ignoredClosed',
+  'pendingRequests',
 ];
 
 /** search/issues helper: strips the `sort:` qualifier into REST params. */
@@ -61,19 +70,8 @@ function createRestCountsFetcher(ctx: FetchCtx): Fetcher {
       if (i >= REST_COUNT_KEYS.length) {
         f.done = true;
         f.ok = true;
-        // Counts not available via the cheap REST path stay 0 (detectors fall back to lists).
-        ctx.ds.counts = {
-          prsOpened: 0,
-          prsMerged: 0,
-          prsClosedUnmerged: 0,
-          prsReviewed: 0,
-          issuesOpened: 0,
-          issuesNotPlanned: 0,
-          ignoredClosed: 0,
-          revertPrs: 0,
-          pendingRequests: 0,
-          ...partial,
-        };
+        // Set only once every count is in: a missing count must not read as zero.
+        ctx.ds.counts = partial as GhCounts;
       }
     },
     estimateRemaining: () => (f.done ? 0 : REST_COUNT_KEYS.length - i),
@@ -85,8 +83,13 @@ function createRestCountsFetcher(ctx: FetchCtx): Fetcher {
 function restPrList(
   ctx: FetchCtx,
   cfg: { id: string; label: string; priority: number; q: string; maxCalls: number; set(items: GhPullRequest[], total?: number): void },
-): Fetcher {
-  return makePagedFetcher<GhPullRequest>({
+): Fetcher & { coverage(): Coverage } {
+  const months = periodMonths(ctx.range);
+  let read = 0;
+  let total: number | null = null;
+  let exhausted = false;
+  let oldest: string | undefined;
+  const f = makePagedFetcher<GhPullRequest>({
     id: cfg.id,
     label: cfg.label,
     priority: cfg.priority,
@@ -98,15 +101,56 @@ function restPrList(
       const page = after ? Number(after) : 1;
       const body = await ctx.runner.rest<any>('search/issues', searchParams(cfg.q, 100, page));
       const items: any[] = Array.isArray(body?.items) ? body.items : [];
-      const total = typeof body?.total_count === 'number' ? body.total_count : undefined;
-      return {
-        items: items.filter((it) => it?.pull_request).map((it) => normPrRestSearch(it)),
-        total,
-        hasNext: items.length === 100 && (total ?? 0) > page * 100,
-        endCursor: String(page + 1),
-      };
+      const t = body?.incomplete_results === true ? undefined : typeof body?.total_count === 'number' ? body.total_count : undefined;
+      total = t ?? null;
+      const prs = items.filter((it) => it?.pull_request).map((it) => normPrRestSearch(it));
+      for (const pr of prs) {
+        const at = pr.updatedAt ?? pr.createdAt;
+        if (at && (!oldest || at < oldest)) oldest = at;
+      }
+      const hasNext = items.length === 100 && (t ?? 0) > page * 100;
+      if (!hasNext) exhausted = true;
+      return { items: prs, total: t, hasNext, endCursor: String(page + 1) };
     },
-    commit: cfg.set,
+    commit(items, t) {
+      read = items.length;
+      cfg.set(items, t);
+    },
+  });
+  return Object.assign(f, {
+    coverage(): Coverage {
+      const complete = f.ok && exhausted && total !== null && read >= total;
+      return { read, total, monthsRead: complete ? months.length : monthsReachedBack(months, oldest), monthsTotal: months.length, complete };
+    },
+  });
+}
+
+/** Authored PRs over the REST windows: search/issues, 100/page, one page per window. */
+function createRestAuthoredPrsFetcher(ctx: FetchCtx, windows: SampleWindow[]): Fetcher {
+  return makeWindowedFetcher<GhPullRequest>({
+    id: 'authoredPrs',
+    label: 'PRs',
+    priority: 4,
+    windows,
+    monthsTotal: periodMonths(ctx.range).length,
+    minWindows: 4,
+    maxCalls: windows.length,
+    maxPagesPerWindow: 1,
+    pageSize: 100,
+    async fetchPage(w) {
+      const body = await ctx.runner.rest<any>('search/issues', searchParams(authoredQ(ctx.login, w), 100, 1));
+      const items: any[] = Array.isArray(body?.items) ? body.items : [];
+      const total = body?.incomplete_results === true ? null : typeof body?.total_count === 'number' ? body.total_count : undefined;
+      const hasNext = items.length >= 100 && (typeof total !== 'number' || total > 100);
+      return { items: items.filter((it) => it?.pull_request).map((it) => normPrRestSearch(it)), total, hasNext, endCursor: hasNext ? '2' : null };
+    },
+    key: (pr) => pr.url,
+    sortKey: (pr) => pr.createdAt,
+    commit(items, total) {
+      ctx.ds.authoredPrs = items;
+      ctx.ds.totalsReported = { ...ctx.ds.totalsReported, authoredPrs: total ?? undefined };
+    },
+    warn: (m) => addWarnings(ctx, [m]),
   });
 }
 
@@ -147,8 +191,9 @@ function createRestOpenListsFetcher(ctx: FetchCtx): Fetcher {
   return f;
 }
 
-function createRestReposFetcher(ctx: FetchCtx): Fetcher {
+function createRestReposFetcher(ctx: FetchCtx, state: ProfileState): Fetcher {
   const self = ctx.login.toLowerCase() === ctx.viewer.toLowerCase();
+  state.reposHasNext = true;
   return makePagedFetcher({
     id: 'repos',
     label: 'repos',
@@ -163,7 +208,9 @@ function createRestReposFetcher(ctx: FetchCtx): Fetcher {
         ? await ctx.runner.rest<any[]>('user/repos', { affiliation: 'owner', sort: 'pushed', per_page: 100, page })
         : await ctx.runner.rest<any[]>(`users/${ctx.login}/repos`, { type: 'owner', sort: 'pushed', per_page: 100, page });
       const items = (Array.isArray(body) ? body : []).map(normRepoRest).filter((r) => !r.isFork);
-      return { items, hasNext: Array.isArray(body) && body.length === 100, endCursor: String(page + 1) };
+      const hasNext = Array.isArray(body) && body.length === 100;
+      state.reposHasNext = hasNext;
+      return { items, hasNext, endCursor: String(page + 1) };
     },
     commit(items) {
       ctx.ds.repos = [...items];
@@ -277,9 +324,9 @@ export function resolveRestPrivacy(ds: GitHubDataset): void {
   fix(ds.issues);
 }
 
-export function createRestFetchers(ctx: FetchCtx): Fetcher[] {
+export function createRestFetchers(ctx: FetchCtx, windows: SampleWindow[], profile: ProfileState): Fetcher[] {
   return [
-    createRestReposFetcher(ctx),
+    createRestReposFetcher(ctx, profile),
     createRestCountsFetcher(ctx),
     restPrList(ctx, {
       id: 'reviewedPrs',
@@ -294,19 +341,9 @@ export function createRestFetchers(ctx: FetchCtx): Fetcher[] {
         ctx.ds.totalsReported = { ...ctx.ds.totalsReported, reviewedPrs: total };
       },
     }),
-    restPrList(ctx, {
-      id: 'authoredPrs',
-      label: 'PRs',
-      priority: 4,
-      q: authoredQ(ctx.login, ctx.range),
-      maxCalls: 2,
-      set(items, total) {
-        ctx.ds.authoredPrs = [...items];
-        ctx.ds.totalsReported = { ...ctx.ds.totalsReported, authoredPrs: total };
-      },
-    }),
+    createRestAuthoredPrsFetcher(ctx, windows),
     createRestOpenListsFetcher(ctx),
-    createCommitsFetcher(ctx),
+    createCommitsFetcher(ctx, { windows, maxPagesPerWindow: 1, maxCalls: windows.length }),
     createRestIssuesFetcher(ctx),
     createRestEnrichFetcher(ctx),
   ];

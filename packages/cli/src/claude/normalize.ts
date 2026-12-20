@@ -23,6 +23,14 @@ const META_MARKERS_RE =
   /<local-command-stdout|<local-command-stderr|<local-command-caveat|<bash-stdout|<bash-stderr|<user-memory-input|<task-notification|<command-message/;
 const META_PREFIX_RE = /^(Caveat: The messages below were generated|This session is being continued from a previous conversation)/;
 const SINGLE_WRAPPER_RE = /^<([a-z][\w-]*)[^>]*>[\s\S]*<\/\1>$/;
+/** Text injected by other agents, peers or the harness, even when the row looks typed. */
+const INJECTED_PREFIX_RE =
+  /^(Here is a note offered by a side agent|Another Claude session sent a message|\[SYSTEM NOTIFICATION|<agent-message|<artifact-content-authored-by-others)/;
+const PASTED_CONTENT_RE = /<pasted_content\b[^>]*>[\s\S]*?(?:<\/pasted_content>|$)/gi;
+const PASTE_PLACEHOLDER_RE = /\[Pasted text #\d+/;
+const IMAGE_PLACEHOLDER_RE = /\[Image #\d+\]/;
+/** promptSource values that mean a person typed the prompt. Absent = older transcript, accepted. */
+const TYPED_SOURCES = new Set(['typed', 'queued']);
 
 const ABSOLUTELY_RIGHT_RE = /you('|’)?re absolutely right/i;
 const APOLOGY_RE = /\b(I apologi[sz]e|my apologies|sorry (about|for) (that|the confusion))\b/i;
@@ -243,11 +251,24 @@ function normalizeUser(raw: Record<string, unknown>, message: Record<string, unk
   const origin = raw.origin as Record<string, unknown> | undefined;
   if (origin && typeof origin === 'object' && origin.kind !== 'human') return [{ ...common, kind: 'meta' }];
 
+  // 4b. accepted suggestions, SDK and system prompts were not typed by a person
+  const promptSource = raw.promptSource;
+  if (typeof promptSource === 'string' && !TYPED_SOURCES.has(promptSource)) return [{ ...common, kind: 'meta' }];
+
   // 5. extract text
   const rawText = contentText(content);
-  const hasImage = blocks.some((b) => b.type === 'image');
+  let hasImage = blocks.some((b) => b.type === 'image');
   const noReminders = rawText.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, '');
-  const trimmed = noReminders.trim();
+  let hasPaste = false;
+  const noPaste = noReminders.replace(PASTED_CONTENT_RE, () => {
+    hasPaste = true;
+    return ' ';
+  });
+  const trimmed = noPaste.trim();
+  if (hasPaste && !trimmed) return [{ ...common, kind: 'meta' }];
+  if (PASTE_PLACEHOLDER_RE.test(trimmed)) hasPaste = true;
+  if (IMAGE_PLACEHOLDER_RE.test(trimmed)) hasImage = true;
+  if (INJECTED_PREFIX_RE.test(trimmed)) return [{ ...common, kind: 'meta' }];
 
   // 6. interrupts
   if (trimmed.startsWith('[Request interrupted by user')) return [{ ...common, kind: 'interrupt' }];
@@ -281,6 +302,7 @@ function normalizeUser(raw: Record<string, unknown>, message: Record<string, unk
       chars: clean.length,
       words: countWords(clean),
       hasImage,
+      ...(hasPaste ? { hasPaste: true } : {}),
     },
   ];
 }

@@ -1,16 +1,17 @@
 /**
  * GraphQL operations (written against the public GitHub schema).
  *
- * NOTE: GraphQL could not be exercised live in the development sandbox; these shapes are
- * covered by hand-built fixtures only. Every operation declares only the variables it uses
- * (GraphQL rejects unused variables) and requests rateLimit where it is cheap.
+ * Every operation declares only the variables it uses (GraphQL rejects unused variables)
+ * and requests rateLimit where it is cheap. Fixtures are hand-shaped to match (see generate.ts).
+ *
+ * Force pushes: timelineItems(itemTypes:...).totalCount ignores itemTypes and counts every
+ * event; only filteredCount honours the filter.
  */
 
 export const REPO_FIELDS = /* GraphQL */ `
 fragment RepoFields on Repository {
   nameWithOwner url isPrivate isArchived isFork pushedAt createdAt stargazerCount
   description primaryLanguage { name color }
-  languages(first: 5, orderBy: {field: SIZE, direction: DESC}) { edges { size node { name color } } }
   openIssues: issues(states: OPEN) { totalCount }
   openPrs: pullRequests(states: OPEN) { totalCount }
 }`;
@@ -46,22 +47,12 @@ export const PROFILE_QUERY = /* GraphQL */ `
 query Profile($login: String!, $from: DateTime!, $to: DateTime!, $after: String) {
   rateLimit { cost remaining resetAt }
   user(login: $login) {
-    login name avatarUrl createdAt
+    login
     contributionsCollection(from: $from, to: $to) {
       totalCommitContributions totalIssueContributions totalPullRequestContributions
       totalPullRequestReviewContributions totalRepositoriesWithContributedCommits
       totalRepositoryContributions restrictedContributionsCount
       contributionCalendar { totalContributions weeks { contributionDays { date weekday contributionCount } } }
-      commitContributionsByRepository(maxRepositories: 25) {
-        contributions { totalCount }
-        repository { nameWithOwner url isPrivate primaryLanguage { name color } }
-      }
-      pullRequestContributionsByRepository(maxRepositories: 25) {
-        contributions { totalCount } repository { nameWithOwner url isPrivate primaryLanguage { name color } }
-      }
-      pullRequestReviewContributionsByRepository(maxRepositories: 25) {
-        contributions { totalCount } repository { nameWithOwner url isPrivate primaryLanguage { name color } }
-      }
     }${REPOS_CONNECTION}
   }
 }
@@ -84,7 +75,6 @@ export const COUNT_KEYS = [
   'issuesOpened',
   'issuesNotPlanned',
   'ignoredClosed',
-  'revertPrs',
   'pendingRequests',
 ] as const;
 export type CountKey = (typeof COUNT_KEYS)[number];
@@ -105,7 +95,7 @@ query AuthoredPrs($q: String!, $first: Int!, $after: String) {
         ...PrCore ...Xrefs
         reviews(first: 30) { totalCount nodes { author { login __typename } state submittedAt comments { totalCount } } }
         commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
-        forcePushes: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], first: 1) { totalCount }
+        forcePushes: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], first: 1) { filteredCount }
       }
     }
   }
@@ -212,3 +202,40 @@ query AuthoredPrThreads($q: String!, $first: Int!, $after: String) {
     }
   }
 }`;
+
+/**
+ * Per-month commit contributions (aliases m0..m{n-1}, oldest first). Built from the month count,
+ * declaring only the variables used.
+ */
+export function monthlyContributionsQuery(n: number): string {
+  const vars = Array.from({ length: n }, (_, i) => `$f${i}: DateTime!, $t${i}: DateTime!`).join(', ');
+  const body = Array.from(
+    { length: n },
+    (_, i) => `    m${i}: contributionsCollection(from: $f${i}, to: $t${i}) {
+      totalCommitContributions restrictedContributionsCount
+      commitContributionsByRepository(maxRepositories: 5) {
+        contributions { totalCount } repository { nameWithOwner isPrivate }
+      }
+    }`,
+  ).join('\n');
+  return `query MonthlyContributions($login: String!${n ? ', ' + vars : ''}) {
+  rateLimit { cost remaining resetAt }
+  user(login: $login) {
+${body}
+  }
+}`;
+}
+
+/** Per-month PRs opened (o{i}) and merged (g{i}) as search issueCounts, oldest first. */
+export function monthlyPrCountsQuery(n: number): string {
+  const vars = Array.from({ length: n }, (_, i) => `$o${i}: String!, $g${i}: String!`).join(', ');
+  const body = Array.from(
+    { length: n },
+    (_, i) =>
+      `  o${i}: search(query: $o${i}, type: ISSUE, first: 1) { issueCount }\n  g${i}: search(query: $g${i}, type: ISSUE, first: 1) { issueCount }`,
+  ).join('\n');
+  return `query MonthlyPrCounts(${vars}) {
+  rateLimit { cost remaining resetAt }
+${body}
+}`;
+}

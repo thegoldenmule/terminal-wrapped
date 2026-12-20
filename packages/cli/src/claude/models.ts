@@ -1,6 +1,6 @@
 /**
  * Internal normalized types for the Claude Code transcript source.
- * These never leave the CLI; the public output is ClaudeStats (analytics/models.ts).
+ * These never leave the CLI; the public output is Testimony (analytics/models.ts).
  */
 
 export type ClaudeMessageKind =
@@ -64,6 +64,8 @@ export interface ClaudeMessage {
   words?: number;
   source?: 'typed' | 'rejection_feedback';
   hasImage?: boolean;
+  /** human_prompt only: pasted content was stripped, or a paste placeholder was present */
+  hasPaste?: boolean;
   /** e.g. "/clear" */
   slashCommand?: string;
   /** assistant dedupe key: message.id ?? requestId ?? uuid */
@@ -87,6 +89,7 @@ export interface HumanPrompt {
   words: number;
   chars: number;
   hasImage: boolean;
+  hasPaste: boolean;
   source: 'typed' | 'rejection_feedback';
   /** main-chain effort until the next human prompt */
   turn: { outputTokens: number; toolCalls: number };

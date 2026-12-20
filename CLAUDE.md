@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Terminal Wrapped is a CLI tool that generates Spotify Wrapped-style statistics from shell history files. It parses history (zsh/bash/fish), computes analytics, and serves an animated React visualization locally.
+GitHub Wrapped is a CLI that roasts a year of your GitHub history, Spotify Wrapped style. It reads GitHub through the user's `gh` CLI, picks a few funny sightings (prompts) from Claude Code transcripts, uses shell history only to feed a few GitHub jokes, and serves animated tap-through stories locally: Intro → Your year (calendar + story beats) → Claude has notes → The roast (offenses) → Shame score → GitHub personality → Share, plus a "See everything" page.
+
+The package name (not published to npm), bin, temp dir and cache dir are still `terminal-wrapped`. The log prefix is `[github-wrapped]`.
 
 ## Commands
 
@@ -20,57 +22,58 @@ pnpm build:web    # Build React app
 pnpm build:cli    # Build CLI + copy web assets
 
 # Development
-pnpm dev:web      # Start Vite dev server at localhost:5173
+pnpm dev:web      # Vite dev server at localhost:5173, serving the mock packages/web/public/stats.json
 
-# Run the CLI
-pnpm cli -- [historyPath] [options]
+# Run the CLI. Pass options directly: no `--`. pnpm passes a literal `--` through,
+# and the CLI then reads the first option as the shell history path.
+pnpm cli [historyPath] [options]
 pnpm cli:help
 
-# Tests (CLI: node:test via tsx, colocated *.test.ts; web: lib/*.test.ts)
+# Tests (CLI: node:test via tsx, colocated *.test.ts; web: src/lib/*.test.ts and src/share/*.test.ts)
 pnpm test
 
-# Offline end-to-end with fixtures for every source
-pnpm cli -- --claude-dir packages/cli/src/claude/__fixtures__ \
+# Offline end-to-end with fixtures (--no-shell keeps this machine's shell history out, so output is reproducible)
+pnpm cli --no-shell --claude-dir packages/cli/src/claude/__fixtures__ \
   --gh-fixtures packages/cli/src/github/__fixtures__/graphql --json /tmp/out.json
 ```
 
 ## Architecture
 
 **Monorepo with pnpm workspaces:**
-- `packages/cli` - Node.js CLI (published as `terminal-wrapped` on npm)
+- `packages/cli` - Node.js CLI (package name `terminal-wrapped`; not published to npm)
 - `packages/web` - React SPA (built assets copied into CLI for distribution)
 
-**CLI Flow:**
-1. Parse CLI args with `commander` (`src/index.ts` → `src/cli.ts`)
-2. Read and parse shell history file (`src/history/`)
-3. Compute statistics (`src/analytics/`)
-4. Either write JSON (`--json`) or:
-   - Copy web build to temp dir
-   - Write `stats.json`
-   - Start Express server (`src/server/`)
-   - Open browser
+**CLI Flow** (`src/index.ts` → `src/cli.ts`):
+1. Parse args with `commander`
+2. Parse shell events (a failure is verbose-only unless the path was explicit)
+3. GitHub (`buildGitHubStats`) and testimony (`loadTestimony`) in parallel
+4. Assemble `Stats`; exit 1 only when there is no GitHub data and no testimony
+5. Either write JSON (`--json`) or copy the web build to a temp dir, write `stats.json`, start Express (`src/server/`) and open the browser
 
-**Data sources** (each optional; fatal only if all are empty), merged in `analytics/merge.ts`:
-- Shell history (`src/history/`, `src/analytics/`)
-- Claude Code transcripts (`src/claude/`): reads `~/.claude/projects/**/*.jsonl` → `stats.claude`
-- GitHub via the user's `gh` CLI (`src/github/`): GraphQL with REST fallback, call budget → `stats.github`
-- Shared text heuristics (typos, profanity, tone, sanitizeQuote) in `src/analytics/text/`; every quoted
-  snippet goes through `sanitizeQuote`/`redactSecrets`. Cross-source shame lives in `stats.shame`.
-- Design docs: `docs/plans/` (shared-contract.md wins over the per-source specs).
+**Data sources:**
+- **GitHub** (`src/github/`), the story. GraphQL with REST fallback and a call budget (default 60), sampled in monthly windows spread across the period. Produces `stats.github`: totals, calendar, the story (`github/story/`), ranked charges (`github/detectors/`, `analytics/shameScore.ts`), persona (`analytics/persona.ts`). Period rules in `github/range.ts` (default: last 365 days).
+- **Claude Code** (`src/claude/`): `~/.claude/projects/**/*.jsonl` → `stats.testimony`, 3–5 sightings (funny prompts) behind a strict safety gate. Never metrics.
+- **Shell history** (`src/history/`, `github/shellSignals.ts`): only feeds GitHub charges (admin merges, terminal approvals, CI watching, force-push receipts). Never emitted on its own.
+- Shared text heuristics (typos, profanity, tone, sanitizeQuote) in `src/analytics/text/`; every quoted snippet goes through `sanitizeQuote`/`redactSecrets`.
+- Design: `docs/plans/roast-contract.md` wins over every other doc in `docs/plans/`.
 
-**Web App:**
-- Fetches `/stats.json` from local server via `useStats` hook
-- Renders animated visualizations with `motion/react` (Framer Motion)
-- Styled with Tailwind CSS
-- Never use `dangerouslySetInnerHTML`; render `**bold**` via `components/text/RichText`
-- `packages/web/src/api/types.ts` mirrors `packages/cli/src/analytics/models.ts` — keep in sync
-- Dev overrides on the Vite dev server: `?drop=shell|claude|github|shame`, `?quotes=0`, `?gh=partial`, `?score=N`
+**Web App** (`packages/web`, see its README):
+- Fetches `/stats.json` via `useStats`; renders with `motion/react` inside `MotionConfig reducedMotion="user"` (reduced motion → instant slide changes, final count-up values).
+- Spotify-Wrapped-style tap-through stories, not a courtroom: no trial words in anything the page shows (internal identifiers like `testimony`, `chargeId`, tier `'count'` stay). The deck order lives in `src/lib/slides.ts` (`buildSlides`); `components/deck/` is the deck shell, `components/deck/slides/` the slides, `components/all/AllView` the "See everything" page; `share/**` is the share cards.
+- Routes: `#/N` = slide N (reload and Back keep your place), `#/all` = See everything, `#charge-{id}` = See everything at that offense (expand, scroll, focus, flash).
+- Colours come from per-slide themes in `src/lib/palette.ts`, applied as CSS variables (`--bg`, `--fg`, `--muted`, `--panel`, `--line`, …) that Tailwind's `bg`/`fg`/`muted`/`panel`/`line`/`accent`/`shape` point at (no opacity modifiers on those). Text must stay ≥ 4.5:1 (`palette.test.ts`). System fonts only.
+- Never use `dangerouslySetInnerHTML`; render `**bold**` via `components/text/RichText`. Links only from `Receipt.url`.
+- `packages/web/src/api/types.ts` is a byte-identical copy of `packages/cli/src/analytics/models.ts` — keep in sync
+- Dev overrides on the Vite dev server: `?slide=N`, `?drop=github|claude`, `?quotes=0`, `?gh=partial|rest`, `?quiet=1`, `?charges=0`, `?viewer=0`, `?score=N`
 
 **Build Pipeline:**
 The CLI build script (`pnpm build:cli`) runs TypeScript compilation then executes `scripts/copy-web-build.mjs` to copy `packages/web/dist` → `packages/cli/assets/web-build`.
 
 ## Key Types
 
-`CommandEvent` - Normalized shell history entry with command, argv, timestamp, shell type
-`Stats` - Analytics output including topCommands, activityByDay/Hour, categories, streaks, highlights, plus optional `claude`, `github`, `shame`
-`ShameItem` / `Receipt` - Source-agnostic embarrassing finding and its evidence (rendered as text only)
+`Stats` - `meta`, optional `github: GitHubStats`, optional `testimony: Testimony`
+`GitHubStats` - `meta` (period, coverage, partial…), `totals`, `calendar`, `story: GitHubStory`, `shame: ShameReport`
+`ShameItem` - one offense: `title`, `stat`, `summary`, `shareLine`, `receipts`, `basis` (`exact` | `sample` + `footnote`), `rank`, `tier` (count / charge / misdemeanor)
+`Receipt` - the proof behind an offense, rendered as text only
+`Sighting` - one funny Claude Code prompt, with Claude's one-line remark
+`CommandEvent` - normalized shell history entry (input only)

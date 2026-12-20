@@ -15,7 +15,6 @@ export function countQueries(login: string, range: { from: Date; to: Date }): Re
     issuesOpened: `is:issue author:${login} created:${R}`,
     issuesNotPlanned: `is:issue author:${login} reason:"not planned" closed:${R}`,
     ignoredClosed: `is:pr is:closed user-review-requested:${login} closed:${R}`,
-    revertPrs: `is:pr author:${login} in:title revert created:${R}`,
     pendingRequests: `is:pr is:open user-review-requested:${login}`,
   };
 }

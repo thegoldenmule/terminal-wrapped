@@ -1,54 +1,51 @@
 /**
- * Commits via REST search/commits (commit search exists only in REST).
- * Quarterly windows so the sample covers the whole range, page 1 each (pass 1), page 2 if budget allows.
+ * Commits via REST search/commits (commit search exists only in REST), one search per sampling
+ * window, 100 per page, at most 2 pages per window. Plus commitWords: exact counts of commits
+ * mentioning a word across the whole period (per_page=1, total_count only).
  * Note: commit search only indexes default branches.
  */
 import { normCommitRest } from '../normalize';
-import { inRange, splitWindows, ymd } from '../range';
-import type { GhCommit } from '../types';
-import { fmtN, type Fetcher, type FetchCtx } from './core';
+import { periodMonths, sampleWindows, ymd, type SampleWindow } from '../range';
+import type { CommitWord, GhCommit } from '../types';
+import { addWarnings, type Fetcher, type FetchCtx } from './core';
+import { makeWindowedFetcher, type WindowedFetcher } from './windowed';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-interface WindowState {
-  from: Date;
-  to: Date;
-  pages: number;
-  total?: number;
-  done: boolean;
-}
 
 export function commitQuery(login: string, w: { from: Date; to: Date }): string {
   return `author:${login} author-date:${ymd(w.from)}..${ymd(w.to)} merge:false`;
 }
 
-export function createCommitsFetcher(ctx: FetchCtx, opts: { priority?: number } = {}): Fetcher {
-  const windows: WindowState[] = splitWindows(ctx.range, 4).map((w) => ({ ...w, pages: 0, done: false }));
-  const bySha = new Map<string, GhCommit>();
+/** total_count, or null when GitHub flags the search as incomplete. */
+export function searchTotal(body: any): number | null | undefined {
+  if (body?.incomplete_results === true) return null;
+  return typeof body?.total_count === 'number' ? body.total_count : undefined;
+}
+
+export interface CommitsFetcherOptions {
+  priority?: number;
+  windows?: SampleWindow[];
+  /** default 2 (GraphQL mode); REST fallback uses 1 */
+  maxPagesPerWindow?: number;
+  /** default 22 */
+  maxCalls?: number;
+}
+
+export function createCommitsFetcher(ctx: FetchCtx, opts: CommitsFetcherOptions = {}): WindowedFetcher {
   const PER_PAGE = 100;
-  const MAX_PAGES = 2;
-
-  const total = () => windows.reduce((s, w) => s + (w.total ?? 0), 0);
-  const next = (): WindowState | undefined =>
-    windows.find((w) => w.pages === 0) ?? windows.find((w) => !w.done && w.pages < MAX_PAGES);
-
-  const f: Fetcher = {
+  return makeWindowedFetcher<GhCommit>({
     id: 'commits',
-    priority: opts.priority ?? 6,
-    minCalls: windows.length,
-    maxCalls: windows.length * MAX_PAGES,
-    calls: 0,
-    done: false,
-    failed: false,
-    ok: false,
-    async step() {
-      const w = next();
-      if (!w) {
-        f.done = true;
-        return;
-      }
-      f.calls++;
-      const page = w.pages + 1;
+    label: 'commits',
+    priority: opts.priority ?? 5,
+    windows: opts.windows ?? sampleWindows(ctx.range),
+    monthsTotal: periodMonths(ctx.range).length,
+    minWindows: 4,
+    maxCalls: opts.maxCalls ?? 22,
+    maxPagesPerWindow: opts.maxPagesPerWindow ?? 2,
+    pageSize: PER_PAGE,
+    restSearch: true,
+    async fetchPage(w, cursor) {
+      const page = cursor ? Number(cursor) : 1;
       const body = await ctx.runner.rest<any>('search/commits', {
         q: commitQuery(ctx.login, w),
         sort: 'author-date',
@@ -56,30 +53,69 @@ export function createCommitsFetcher(ctx: FetchCtx, opts: { priority?: number } 
         per_page: PER_PAGE,
         page,
       });
-      w.pages = page;
+      const raw: any[] = Array.isArray(body?.items) ? body.items : [];
+      const total = searchTotal(body);
+      const items = raw.map(normCommitRest).filter((c): c is GhCommit => !!c);
+      const hasNext = raw.length >= PER_PAGE && (typeof total !== 'number' || total > page * PER_PAGE);
+      return { items, total, hasNext, endCursor: hasNext ? String(page + 1) : null };
+    },
+    key: (c) => c.sha,
+    sortKey: (c) => {
+      const t = Date.parse(c.authoredAt);
+      return Number.isFinite(t) ? new Date(t).toISOString() : '';
+    },
+    commit(items, total) {
+      ctx.ds.commits = items;
+      ctx.ds.totalsReported = { ...ctx.ds.totalsReported, commits: total ?? undefined };
+    },
+    warn: (m) => addWarnings(ctx, [m]),
+  });
+}
+
+/** Visit order: the words the story and charges lean on first. */
+export const COMMIT_WORDS: CommitWord[] = ['claude', 'fix', 'copilot', 'revert', 'wip'];
+
+export function commitWordQuery(word: CommitWord, login: string, range: { from: Date; to: Date }): string {
+  return `${word} ${commitQuery(login, range)}`;
+}
+
+/** One REST search per word; minimum 1 call, the rest is breadth. An unreliable total is left out. */
+export function createCommitWordsFetcher(ctx: FetchCtx): Fetcher {
+  let i = 0;
+  const counted: CommitWord[] = [];
+  const f: Fetcher = {
+    id: 'commitWords',
+    priority: 7,
+    minCalls: 1,
+    maxCalls: COMMIT_WORDS.length,
+    restSearch: true,
+    calls: 0,
+    done: false,
+    failed: false,
+    ok: false,
+    async step() {
+      if (i >= COMMIT_WORDS.length) {
+        f.done = true;
+        return;
+      }
+      const word = COMMIT_WORDS[i];
+      f.calls++;
+      const body = await ctx.runner.rest<any>('search/commits', { q: commitWordQuery(word, ctx.login, ctx.range), per_page: 1 });
+      i++;
       f.ok = true;
       f.failed = false;
-      if (typeof body?.total_count === 'number') w.total = body.total_count;
-      const items: any[] = Array.isArray(body?.items) ? body.items : [];
-      for (const it of items) {
-        const c = normCommitRest(it);
-        if (c && inRange(c.authoredAt, ctx.range) && !bySha.has(c.sha)) bySha.set(c.sha, c);
+      const total = searchTotal(body);
+      const words = { ...(ctx.ds.commitWords ?? {}) };
+      if (typeof total === 'number') {
+        words[word] = total;
+        counted.push(word);
       }
-      if (items.length < PER_PAGE || (w.total !== undefined && w.total <= page * PER_PAGE)) w.done = true;
-      ctx.ds.commits = [...bySha.values()].sort((a, b) => Date.parse(b.authoredAt) - Date.parse(a.authoredAt));
-      ctx.ds.totalsReported = { ...ctx.ds.totalsReported, commits: total() };
-      if (!next()) f.done = true;
+      ctx.ds.commitWords = words;
+      if (i >= COMMIT_WORDS.length) f.done = true;
     },
-    estimateRemaining() {
-      if (f.done) return 0;
-      return windows.reduce((n, w) => n + (w.pages === 0 ? 1 : !w.done && w.pages < MAX_PAGES ? 1 : 0), 0);
-    },
-    progress() {
-      if (!f.ok) return `commits ${f.failed ? '✗' : '–'}`;
-      const n = bySha.size;
-      const t = total();
-      return `commits ${t > n ? `${fmtN(n)}/${fmtN(t)}` : fmtN(n)} ✓`;
-    },
+    breadthRemaining: () => (f.done ? 0 : COMMIT_WORDS.length - i),
+    estimateRemaining: () => (f.done ? 0 : COMMIT_WORDS.length - i),
+    progress: () => (f.ok ? `words ${counted.length}/${COMMIT_WORDS.length} ✓` : `words ${f.failed ? '✗' : '–'}`),
   };
   return f;
 }

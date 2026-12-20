@@ -1,9 +1,10 @@
 /** Review detectors: rubber-stamp, lgtm-huge, approved-then-reverted, bot-babysitter, ignored-reviews. */
 import { LGTM_RE } from '../../analytics/text';
 import { inRange } from '../range';
-import type { DetectorContext, GhPullRequest, GhReview, GhShameResult, GitHubDataset } from '../types';
+import type { DetectorContext, GhPullRequest, GhReview, ShameDraft, GitHubDataset } from '../types';
 import { daysBetween, fmt, fmtDuration, HOUR_MS, isBotPr, linesOf, ms, myReviews, plural, reviewAnchor } from '../util';
-import { makeItem, tier } from './common';
+import { basisOf, makeItem, metricIf, onFile, tier } from './common';
+import { chargeTitle } from './shareCopy';
 
 const isEmptyOrLgtm = (body: string | undefined) => !body || !body.trim() || LGTM_RE.test(body.trim());
 
@@ -40,18 +41,20 @@ export function findRubberStamps(ds: GitHubDataset, ctx: DetectorContext): Stamp
   return hits.sort((a, b) => b.lpm - a.lpm);
 }
 
-export function rubberStamp(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function rubberStamp(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const hits = findRubberStamps(ds, ctx);
   if (!hits.length) return null;
   const maxLines = Math.max(...hits.map((h) => h.lines));
   const top = hits[0];
+  const b = basisOf(ds, ['reviews']);
   return makeItem({
     id: 'rubber-stamp',
-    title: 'Rubber Stamp Award',
+    title: chargeTitle['rubber-stamp'],
     stat: plural(hits.length, 'rubber stamp'),
-    summary: `You approved **${fmt(hits.length)}** PRs faster than humanly readable. Record: **${fmt(top.lines)} lines** in **${fmtDuration(top.secs)}** (that's **${fmt(top.lpm)} lines/min**). Zero comments.`,
+    summary: `**${fmt(hits.length)}** pull ${hits.length === 1 ? 'request' : 'requests'} approved faster than a person reads. Record${onFile(b)}: **${fmt(top.lines)} lines** in **${fmtDuration(top.secs)}**, or **${fmt(top.lpm)} lines a minute**. Zero comments.`,
     count: hits.length,
     severity: tier(maxLines, 500, 1000),
+    ...b,
     metric: { label: 'fastest read', value: Math.round(top.lpm), unit: 'lines/min' },
     receipts: hits.map((h) =>
       ctx.receipt({
@@ -68,7 +71,7 @@ export function rubberStamp(ds: GitHubDataset, ctx: DetectorContext): GhShameRes
   });
 }
 
-export function lgtmHuge(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function lgtmHuge(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const hits: { pr: GhPullRequest; r: GhReview; lines: number }[] = [];
   for (const pr of ds.reviewedPrs ?? []) {
     if (isBotPr(pr)) continue;
@@ -79,13 +82,15 @@ export function lgtmHuge(ds: GitHubDataset, ctx: DetectorContext): GhShameResult
   }
   if (!hits.length) return null;
   hits.sort((a, b) => b.lines - a.lines);
+  const b = basisOf(ds, ['reviews']);
   return makeItem({
     id: 'lgtm-huge',
-    title: 'LGTM, Allegedly',
+    title: chargeTitle['lgtm-huge'],
     stat: plural(hits.length, 'blind approval'),
-    summary: `**${fmt(hits.length)}** approvals on 1,000+ line diffs with **zero** inline comments. The biggest: **${fmt(hits[0].lines)} lines**. You either trust everyone or read nothing.`,
+    summary: `**${fmt(hits.length)}** ${hits.length === 1 ? 'approval' : 'approvals'} on diffs of 1,000+ lines or 40+ files, with **zero** inline comments. The largest${onFile(b)}: **${fmt(hits[0].lines)} lines**. No questions were asked.`,
     count: hits.length,
     severity: tier(hits.length, 2, 5),
+    ...b,
     metric: { label: 'biggest blind approval', value: hits[0].lines, unit: 'lines' },
     receipts: hits.map((h) =>
       ctx.receipt({
@@ -102,7 +107,7 @@ export function lgtmHuge(ds: GitHubDataset, ctx: DetectorContext): GhShameResult
   });
 }
 
-export function approvedThenReverted(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function approvedThenReverted(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const hits: { pr: GhPullRequest; r: GhReview; hours: number | null }[] = [];
   for (const pr of ds.reviewedPrs ?? []) {
     if (pr.state !== 'MERGED' || !pr.revertedBy?.length) continue;
@@ -116,11 +121,12 @@ export function approvedThenReverted(ds: GitHubDataset, ctx: DetectorContext): G
   hits.sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
   return makeItem({
     id: 'approved-then-reverted',
-    title: 'Approved, Then Reverted',
+    title: chargeTitle['approved-then-reverted'],
     stat: plural(hits.length, 'approval', 'approvals') + ' reverted',
-    summary: `You put your name on **${fmt(hits.length)}** PRs that later got reverted. Great review. Very thorough.`,
+    summary: `Your approval is on **${fmt(hits.length)}** pull ${hits.length === 1 ? 'request' : 'requests'} that ${hits.length === 1 ? 'was' : 'were'} later reverted. Great review. Very thorough.`,
     count: hits.length,
     severity: hits.length >= 3 ? 3 : 2,
+    ...basisOf(ds, ['reviews']),
     receipts: hits.map((h) =>
       ctx.receipt({
         repo: h.pr.repo,
@@ -135,7 +141,7 @@ export function approvedThenReverted(ds: GitHubDataset, ctx: DetectorContext): G
   });
 }
 
-export function botBabysitter(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function botBabysitter(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const hits: { pr: GhPullRequest; r: GhReview }[] = [];
   for (const pr of ds.reviewedPrs ?? []) {
     if (!isBotPr(pr)) continue;
@@ -147,11 +153,12 @@ export function botBabysitter(ds: GitHubDataset, ctx: DetectorContext): GhShameR
   const bots = new Set(hits.map((h) => h.pr.author.replace(/\[bot\]$/, '')));
   return makeItem({
     id: 'bot-babysitter',
-    title: "Dependabot's Best Friend",
+    title: chargeTitle['bot-babysitter'],
     stat: plural(hits.length, 'bot PR') + ' approved',
     summary: `You approved **${fmt(hits.length)}** PRs written by bots (${[...bots].slice(0, 3).map((b) => `**${b}**`).join(', ')}). The robots thank you for your service.`,
     count: hits.length,
     severity: 1,
+    ...basisOf(ds, ['reviews']),
     receipts: hits.map((h) =>
       ctx.receipt({ repo: h.pr.repo, suffix: `#${h.pr.number}`, title: h.pr.title, url: h.pr.url, at: h.r.submittedAt, metric: `approved a ${h.pr.author} PR` }),
     ),
@@ -159,7 +166,7 @@ export function botBabysitter(ds: GitHubDataset, ctx: DetectorContext): GhShameR
   });
 }
 
-export function ignoredReviews(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function ignoredReviews(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const flagged: { pr: GhPullRequest; days: number; since: string }[] = [];
   for (const pr of ds.pendingReviewRequests ?? []) {
     if (pr.state !== 'OPEN' || pr.author.toLowerCase() === ctx.login.toLowerCase()) continue;
@@ -174,16 +181,17 @@ export function ignoredReviews(ds: GitHubDataset, ctx: DetectorContext): GhShame
   const oldest = flagged[0]?.days ?? 0;
   const pendingTotal = Math.max(flagged.length, 0);
   const parts: string[] = [];
-  if (pendingTotal) parts.push(`**${fmt(pendingTotal)}** review ${pendingTotal === 1 ? 'request is' : 'requests are'} still waiting on you, the oldest for **${fmt(oldest)} days**.`);
-  if (closed) parts.push(`**${fmt(closed)}** PRs gave up and closed while still waiting on you.`);
+  if (pendingTotal) parts.push(`**${fmt(pendingTotal)}** review ${pendingTotal === 1 ? 'request is' : 'requests are'} still waiting on you, the oldest for **${fmt(oldest)} ${Math.round(oldest) === 1 ? 'day' : 'days'}**.`);
+  if (closed) parts.push(`**${fmt(closed)}** ${closed === 1 ? 'PR was' : 'PRs were'} closed without the review ${closed === 1 ? 'it' : 'they'} asked you for.`);
   return makeItem({
     id: 'ignored-reviews',
-    title: 'Left on Read',
+    title: chargeTitle['ignored-reviews'],
     stat: plural(count, 'review') + ' ignored',
     summary: parts.join(' '),
     count,
     severity: oldest >= 90 || closed >= 20 ? 3 : oldest >= 30 || closed >= 5 ? 2 : 1,
-    metric: oldest ? { label: 'longest wait', value: Math.round(oldest), unit: 'days' } : undefined,
+    metric: metricIf('longest wait', Math.round(oldest), 'days'),
+    basis: 'exact',
     receipts: flagged.map((f) =>
       ctx.receipt({ repo: f.pr.repo, suffix: `#${f.pr.number}`, title: f.pr.title, url: f.pr.url, at: f.since, metric: `waiting ${fmt(f.days)} days` }),
     ),

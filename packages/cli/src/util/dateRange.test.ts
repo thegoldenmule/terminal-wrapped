@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 
 import { resolveDateRange, isInRange, parseDateInput, formatLocalDate, isUnbounded } from './dateRange';
 import { filterEventsByDate } from '../history/parser';
-import { calculateStats } from '../analytics';
 import type { CommandEvent } from '../history/models';
 
 describe('dateRange', () => {
@@ -39,12 +38,10 @@ describe('dateRange', () => {
     assert.equal(formatLocalDate(new Date(2025, 0, 5)), '2025-01-05');
   });
 
-  test('parser and analytics filters share the same semantics', () => {
+  test('the history filter uses the same semantics', () => {
     const mk = (d?: Date): CommandEvent => ({ command: 'ls', argv: ['ls'], rawLine: 'ls', shell: 'zsh', timestamp: d });
     const events = [mk(new Date(2024, 11, 31, 23)), mk(new Date(2025, 3, 1)), mk(undefined), mk(new Date(2026, 0, 1))];
     const filtered = filterEventsByDate(events, { year: 2025 });
     assert.equal(filtered.length, 2);
-    assert.equal(calculateStats(events, { year: 2025 }).meta.totalCommands, 2);
-    assert.equal(calculateStats(filtered, { year: 2025, preFiltered: true }).meta.totalCommands, 2);
   });
 });

@@ -1,44 +1,36 @@
 /**
- * Section wrapper with title
+ * A titled page section (eyebrow, big title, optional subtitle). Focusable (tabIndex -1) so a jump
+ * can move keyboard focus to it. Used by the "See everything" view and by the share section.
  */
 
-import { AnimatedSection } from '../motion/AnimatedSection';
 import type { ReactNode } from 'react';
-import type { SourceId } from '../../api/types';
 
 export interface SectionProps {
   id: string;
   title: string;
-  subtitle?: string;
+  /** small caps line above the title */
+  eyebrow?: string;
+  subtitle?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** When set, the subtitle gets a 2px left border in the source color. */
-  source?: SourceId;
 }
 
-const SUBTITLE_BORDER: Record<SourceId, string> = {
-  shell: 'border-l-2 border-shell pl-3',
-  claude: 'border-l-2 border-claude pl-3',
-  github: 'border-l-2 border-github pl-3',
-};
-
-export function Section({
-  id,
-  title,
-  subtitle,
-  children,
-  className = '',
-  source,
-}: SectionProps) {
+export function Section({ id, title, eyebrow, subtitle, children, className = '' }: SectionProps) {
+  const titleId = `${id}-title`;
   return (
-    <AnimatedSection id={id} className={`py-16 scroll-mt-20 ${className}`}>
-      <div className="mb-8">
-        <h2 className="text-3xl md:text-4xl font-bold text-slate-50">{title}</h2>
-        {subtitle && (
-          <p className={`text-lg text-slate-400 mt-2 ${source ? SUBTITLE_BORDER[source] : ''}`}>{subtitle}</p>
+    <section id={id} tabIndex={-1} aria-labelledby={titleId} className={`scroll-mt-20 py-10 focus:outline-none md:py-14 ${className}`}>
+      <header className="mb-8 md:mb-10">
+        {eyebrow && (
+          <p className="mb-3 inline-block rounded-full bg-accent px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-bg">
+            {eyebrow}
+          </p>
         )}
-      </div>
+        <h2 id={titleId} className="text-4xl font-black tracking-tight text-fg md:text-6xl">
+          {title}
+        </h2>
+        {subtitle && <div className="mt-3 max-w-2xl text-lg text-muted">{subtitle}</div>}
+      </header>
       {children}
-    </AnimatedSection>
+    </section>
   );
 }

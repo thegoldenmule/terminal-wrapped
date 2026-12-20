@@ -83,7 +83,7 @@ export function buildRepoPrivacy(ds: GitHubDataset, redact: boolean): RepoPrivac
     known.set(key, (known.get(key) ?? false) || isPrivate);
   };
   for (const r of ds.repos ?? []) noteKnown(r.name, r.isPrivate);
-  for (const r of ds.contributions?.byRepo ?? []) noteKnown(r.name, r.isPrivate);
+  for (const m of ds.months ?? []) for (const r of m.topRepos) noteKnown(r.name, r.isPrivate);
   const refs: GhRepoRef[] = [];
   for (const list of [ds.authoredPrs, ds.reviewedPrs, ds.openAuthoredPrs, ds.pendingReviewRequests]) {
     for (const p of list ?? []) refs.push(p.repo);
@@ -100,9 +100,9 @@ export function buildRepoPrivacy(ds: GitHubDataset, redact: boolean): RepoPrivac
   const isPrivate = (repo: GhRepoRef | string): boolean => {
     const key = nameOf(repo).toLowerCase();
     if (known.has(key)) return known.get(key)!;
-    if (unknown.has(key)) return true;
-    if (typeof repo !== 'string') return repo.isPrivate || !!repo.privacyUnknown;
-    return false;
+    // Never seen with a known visibility: treat it as private.
+    if (unknown.has(key) || typeof repo === 'string') return true;
+    return repo.isPrivate || !!repo.privacyUnknown;
   };
 
   const allNames = new Set<string>([...known.keys(), ...unknown]);
@@ -131,7 +131,8 @@ export interface ReceiptFactoryOptions {
 export function makeReceiptFactory(opts: ReceiptFactoryOptions): (input: ReceiptInput) => Receipt {
   return (input: ReceiptInput): Receipt => {
     const source = input.source ?? 'github';
-    const hidden = !!input.repo && opts.privacy.redact && opts.privacy.isPrivate(input.repo);
+    const isPrivate = !!input.repo && opts.privacy.isPrivate(input.repo);
+    const hidden = isPrivate && opts.privacy.redact;
     const label = input.label ?? (input.repo ? `${opts.privacy.name(input.repo)}${input.suffix ?? ''}` : 'GitHub');
     const r: Receipt = { source, label };
     if (input.title && !hidden) r.title = safeQuote(input.title, 120);
@@ -142,6 +143,7 @@ export function makeReceiptFactory(opts: ReceiptFactoryOptions): (input: Receipt
     if (input.metric) r.metric = input.metric;
     if (input.at) r.at = input.at;
     if (input.url && !hidden && source === 'github') r.url = input.url;
+    if (isPrivate) r.private = true;
     return r;
   };
 }

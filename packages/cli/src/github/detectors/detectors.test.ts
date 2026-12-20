@@ -1,6 +1,5 @@
 import { strict as assert } from 'assert';
 import { test } from 'node:test';
-import type { GhShellSignals } from '../../analytics/models';
 import {
   daysAgo,
   LOGIN,
@@ -17,9 +16,14 @@ import {
   plusMins,
   plusSecs,
 } from '../__fixtures__/factories';
-import { emptyShellSignals } from '../shellSignals';
-import type { GitHubDataset } from '../types';
+import { buildShellSignals, emptyShellSignals } from '../shellSignals';
+import { CHARGE_AXIS, PERSONAS } from '../../analytics/persona';
+import type { Coverage, GitHubShameId } from '../../analytics/models';
+import { chargeTitle, NO_WITNESSES_TITLE, shareCopy } from './shareCopy';
+import { countSelfReverts } from './prs';
+import type { GhShellSignals, GitHubDataset } from '../types';
 import { DETECTORS, runDetectors } from './registry';
+import { sharedRepos } from './prs';
 import { abandonedNewRepos, ghostTowns } from './repos';
 import { ghostedIssues, rejectedIssues } from './issues';
 import {
@@ -119,7 +123,7 @@ test('ignored-reviews: waiting >= 7 days plus ignoredClosed', () => {
   assert.equal(run(ignoredReviews, { pendingReviewRequests: [pend(6)] }), null);
   const closedOnly = run(ignoredReviews, {
     pendingReviewRequests: [],
-    counts: { prsOpened: 0, prsMerged: 0, prsClosedUnmerged: 0, prsReviewed: 0, issuesOpened: 0, issuesNotPlanned: 0, ignoredClosed: 20, revertPrs: 0, pendingRequests: 0 },
+    counts: { prsOpened: 0, prsMerged: 0, prsClosedUnmerged: 0, prsReviewed: 0, issuesOpened: 0, issuesNotPlanned: 0, ignoredClosed: 20, pendingRequests: 0 },
   })!;
   assert.equal(closedOnly.count, 20);
   assert.equal(closedOnly.severity, 3);
@@ -130,15 +134,54 @@ test('ignored-reviews: waiting >= 7 days plus ignoredClosed', () => {
 const shared = makeRepoRef('acme/api', { owner: 'acme' });
 const solo = makeRepoRef(`${LOGIN}/tool`, { owner: LOGIN });
 
-test('cowboy-merge: self-merge without non-self review in a shared repo; solo repos only in summary', () => {
-  const cowboy = makePr({ repo: shared, mergedBy: LOGIN, createdAt: daysAgo(10), mergedAt: daysAgo(10) });
-  const witnessed = makePr({ repo: shared, mergedBy: LOGIN, reviews: [makeReview({ author: 'bob' })], createdAt: daysAgo(10) });
-  const botOnly = makePr({ repo: shared, mergedBy: LOGIN, reviews: [makeReview({ author: 'coderabbit[bot]' })], createdAt: daysAgo(10) });
-  const soloPr = makePr({ repo: solo, mergedBy: LOGIN, createdAt: daysAgo(10) });
-  const hit = run(cowboyMerge, { authoredPrs: [cowboy, witnessed, botOnly, soloPr] })!;
-  assert.equal(hit.count, 2);
-  assert.match(hit.summary, /Plus \*\*1\*\* in your own repos/);
-  assert.equal(run(cowboyMerge, { authoredPrs: [soloPr, witnessed] }), null);
+const selfMerge = (repo = shared, over: Parameters<typeof makePr>[0] = {}) =>
+  makePr({ repo, mergedBy: LOGIN, createdAt: daysAgo(10), mergedAt: daysAgo(10), ...over });
+/** Evidence that another human works in acme/api: a PR of theirs you reviewed. */
+const humanInApi = makePr({ repo: shared, author: 'bob', reviews: [makeReview()] });
+
+test('shared repos need another human in this dataset; ownership and bots prove nothing', () => {
+  const ctx = makeCtx(makeDataset());
+  const shareOf = (over: Partial<GitHubDataset>) => [...sharedRepos(makeDataset(over), ctx)];
+  assert.deepEqual(shareOf({ reviewedPrs: [humanInApi] }), ['acme/api'], 'author of a PR you reviewed');
+  assert.deepEqual(shareOf({ authoredPrs: [makePr({ repo: shared, reviews: [makeReview({ author: 'carol' })] })] }), ['acme/api'], 'reviewer');
+  assert.deepEqual(shareOf({ issues: [makeIssue({ repo: shared, comments: [{ author: 'dave', createdAt: daysAgo(3) }] })] }), ['acme/api'], 'commenter');
+  assert.deepEqual(shareOf({ pendingReviewRequests: [makePr({ repo: shared, author: 'erin', state: 'OPEN' })] }), ['acme/api']);
+  assert.deepEqual(shareOf({ authoredPrs: [selfMerge()] }), [], 'an org-owned repo with only you in it');
+  assert.deepEqual(shareOf({ reviewedPrs: [makePr({ repo: shared, author: 'dependabot[bot]', authorIsBot: true, reviews: [makeReview({ author: 'renovate[bot]' })] })] }), []);
+  assert.deepEqual(shareOf({ issues: [makeIssue({ repo: shared, comments: [{ author: LOGIN.toUpperCase(), createdAt: daysAgo(3) }] })] }), [], 'you, in any case');
+});
+
+test('cowboy-merge: 3+ unreviewed self-merges in shared repos; severity tiers at 5 and 25', () => {
+  const n = (k: number) => Array.from({ length: k }, () => selfMerge());
+  const at3 = run(cowboyMerge, { authoredPrs: n(3), reviewedPrs: [humanInApi] })!;
+  assert.equal(at3.title, 'Cowboy Merger');
+  assert.equal(at3.count, 3);
+  assert.equal(at3.severity, 1);
+  assert.equal(at3.stat, '3 unreviewed self-merges');
+  assert.equal(run(cowboyMerge, { authoredPrs: n(2), reviewedPrs: [humanInApi] }), null, '2 shared, under 10 total');
+  assert.equal(run(cowboyMerge, { authoredPrs: n(4), reviewedPrs: [humanInApi] })!.severity, 1);
+  assert.equal(run(cowboyMerge, { authoredPrs: n(5), reviewedPrs: [humanInApi] })!.severity, 2);
+  assert.equal(run(cowboyMerge, { authoredPrs: n(24), reviewedPrs: [humanInApi] })!.severity, 2);
+  assert.equal(run(cowboyMerge, { authoredPrs: n(25), reviewedPrs: [humanInApi] })!.severity, 3);
+  // a human review is a witness; a bot review is not
+  const witnessed = selfMerge(shared, { reviews: [makeReview({ author: 'bob' })] });
+  const botOnly = selfMerge(shared, { reviews: [makeReview({ author: 'coderabbit[bot]' })] });
+  const hit = run(cowboyMerge, { authoredPrs: [...n(2), witnessed, botOnly, selfMerge(solo)], reviewedPrs: [humanInApi] })!;
+  assert.equal(hit.count, 3);
+  assert.match(hit.summary, /Plus \*\*1\*\* more where nobody else was around/);
+});
+
+test('cowboy-merge: otherwise "Self-Service" from 10 unreviewed self-merges in total, severity 1', () => {
+  const n = (k: number) => Array.from({ length: k }, () => selfMerge(solo));
+  const hit = run(cowboyMerge, { authoredPrs: n(10) })!;
+  assert.equal(hit.title, 'Self-Service');
+  assert.equal(hit.count, 10);
+  assert.equal(hit.severity, 1);
+  assert.equal(hit.summary, '**10** pull requests merged by their own author, with no review. Self-checkout.');
+  assert.equal(run(cowboyMerge, { authoredPrs: n(9) }), null);
+  assert.equal(run(cowboyMerge, { authoredPrs: n(11) })!.count, 11);
+  // org repo, nobody else in the dataset: still no witnesses, not a cowboy
+  assert.equal(run(cowboyMerge, { authoredPrs: Array.from({ length: 12 }, () => selfMerge()) })!.title, 'Self-Service');
 });
 
 test('merged-red and red-pr-rate', () => {
@@ -191,13 +234,25 @@ test('left-to-die: closed unmerged after >= 30 days', () => {
   assert.equal(run(leftToDie, { authoredPrs: [makePr({ state: 'CLOSED', createdAt: daysAgo(100), closedAt: daysAgo(75) })] }), null);
 });
 
-test('force-pushes: PR force pushes + shell pushes >= 10', () => {
-  const sh: GhShellSignals = { ...emptyShellSignals(), forcePushes: 4 };
-  const hit = run(forcePushes, { authoredPrs: [makePr({ forcePushes: 6 })], shell: sh })!;
+test('force-pushes: PR data only, minimum 10, tiers 50/150; shell adds a receipt, never to the count', () => {
+  const sh: GhShellSignals = { ...emptyShellSignals(), forcePushes: 40 };
+  const fp = (n: number) => makePr({ forcePushes: n });
+  const hit = run(forcePushes, { authoredPrs: [fp(6), fp(4)], shell: sh })!;
   assert.equal(hit.count, 10);
+  assert.equal(hit.severity, 1);
   assert.equal(hit.receipts[0].metric, 'force-pushed 6×');
   assert.equal(hit.receipts[1].source, 'shell');
-  assert.equal(run(forcePushes, { authoredPrs: [makePr({ forcePushes: 9 })] }), null);
+  assert.equal(hit.receipts[1].metric, 'git push --force ×40, dates unknown');
+  assert.equal(hit.receipts[1].at, undefined);
+  assert.equal(run(forcePushes, { authoredPrs: [fp(9)], shell: sh }), null, 'shell never makes up the count');
+  assert.equal(run(forcePushes, { authoredPrs: [fp(11)] })!.count, 11);
+  assert.equal(run(forcePushes, { authoredPrs: [fp(49)] })!.severity, 1);
+  assert.equal(run(forcePushes, { authoredPrs: [fp(50)] })!.severity, 2);
+  assert.equal(run(forcePushes, { authoredPrs: [fp(149)] })!.severity, 2);
+  assert.equal(run(forcePushes, { authoredPrs: [fp(150)] })!.severity, 3);
+  assert.equal(run(forcePushes, { authoredPrs: [makePr({}), makePr({})] }), null, 'unknown force pushes are not zero, and not a charge');
+  const reg = DETECTORS.find((d) => d.id === 'force-pushes')!;
+  assert.deepEqual(reg.needs, ['authoredPrs']);
 });
 
 test('friday-merges: Friday >= 16:00 or weekend, at least 3', () => {
@@ -244,9 +299,9 @@ test('commit-crimes: lazy/desperate/profane subjects; clean history is not flagg
   })!;
   assert.equal(hit.count, 3);
   assert.equal(hit.receipts[0].title, 'please work', 'desperate outranks lazy');
-  assert.match(hit.summary, /"\*\*wip\*\*" ×2/);
-  const noQuotes = run(commitCrimes, { commits: [makeCommit('wip', { at: at(1) }), makeCommit('wip', { at: at(2) })] }, { quotes: false })!;
-  assert.doesNotMatch(noQuotes.summary, /wip/);
+  assert.match(hit.summary, /most repeated one appears \*\*2\*\* times/);
+  assert.doesNotMatch(hit.summary, /wip|please work/i, 'the repeated message stays in the receipts');
+  assert.equal(hit.metric?.value, 75);
   assert.equal(run(commitCrimes, { commits: [makeCommit('Add retry logic', { at: at(1) }), makeCommit('Refactor parser', { at: at(2) })] }), null);
 });
 
@@ -351,4 +406,183 @@ test('receipts for private repos are aliased and stripped under redaction', () =
   assert.equal(hit.receipts[0].title, undefined);
   assert.equal(hit.receipts[0].url, undefined);
   assert.equal(hit.receipts[0].metric, 'open 400 days');
+});
+
+// ---------------------------------------------------------------- section 4 changes
+
+const cov = (complete: boolean): Coverage => ({ read: 40, total: complete ? 40 : 400, monthsRead: 12, monthsTotal: 12, complete });
+const allComplete = { prs: cov(true), commits: cov(true), reviews: cov(true), comments: cov(true) };
+
+test('basis: exact when the list read is complete, else sample with a coverage footnote', () => {
+  const prs = Array.from({ length: 3 }, (_, i) => makePr({ number: 700 + i, headCheckState: 'FAILURE' }));
+  const exact = run(mergedRed, { authoredPrs: prs, coverage: allComplete })!;
+  assert.equal(exact.basis, 'exact');
+  assert.equal(exact.footnote, undefined);
+  const sample = run(mergedRed, { authoredPrs: prs, coverage: { ...allComplete, prs: cov(false) } })!;
+  assert.equal(sample.basis, 'sample');
+  assert.match(sample.footnote ?? '', /40 of 400 pull requests/);
+  // open PRs, repos and shell are exact whatever the coverage says
+  assert.equal(run(stalePrs, { openAuthoredPrs: [makePr({ state: 'OPEN', createdAt: daysAgo(100) })] })!.basis, 'exact');
+  assert.equal(run(ghostTowns, { repos: [makeRepo({ pushedAt: daysAgo(300) })] })!.basis, 'exact');
+  assert.equal(run(adminMerges, { shell: { ...emptyShellSignals(), adminMerges: 2 } })!.basis, 'exact');
+  // several lists: sample if any is incomplete
+  const t = { commits: [makeCommit('fix teh thing', { at: at(1) })], comments: [makeComment('definately', { createdAt: daysAgo(3) })] };
+  assert.equal(run(typos, { ...t, coverage: allComplete })!.basis, 'exact');
+  assert.equal(run(typos, { ...t, coverage: { ...allComplete, comments: cov(false) } })!.basis, 'sample');
+});
+
+test('merged-red: severity tiers at 3 and 10', () => {
+  const red = (k: number) => Array.from({ length: k }, (_, i) => makePr({ number: 800 + i, headCheckState: 'FAILURE' }));
+  assert.equal(run(mergedRed, { authoredPrs: red(1) })!.severity, 1);
+  assert.equal(run(mergedRed, { authoredPrs: red(2) })!.severity, 1);
+  assert.equal(run(mergedRed, { authoredPrs: red(3) })!.severity, 2);
+  assert.equal(run(mergedRed, { authoredPrs: red(9) })!.severity, 2);
+  assert.equal(run(mergedRed, { authoredPrs: red(10) })!.severity, 3);
+});
+
+test('friday-merges: severity by share of own merges (10% -> 2, 25% -> 3), "by your clock"', () => {
+  const fri = (i: number) => makePr({ mergedAt: `2026-12-${String(5 + (i % 2)).padStart(2, '0')}T10:00:00Z`, createdAt: '2026-12-01T10:00:00Z' });
+  const tue = () => makePr({ mergedAt: '2026-12-08T10:00:00Z', createdAt: '2026-12-01T10:00:00Z' });
+  const mix = (risky: number, plain: number) => [...Array.from({ length: risky }, (_, i) => fri(i)), ...Array.from({ length: plain }, tue)];
+  const sev = (risky: number, plain: number) => run(fridayMerges, { authoredPrs: mix(risky, plain) })?.severity ?? null;
+  assert.equal(sev(3, 28), 1, '3/31 = 9.7%');
+  assert.equal(sev(3, 27), 2, '3/30 = 10%');
+  assert.equal(sev(3, 26), 2, '3/29 = 10.3%');
+  assert.equal(sev(3, 10), 2, '3/13 = 23%');
+  assert.equal(sev(3, 9), 3, '3/12 = 25%');
+  assert.equal(sev(3, 8), 3);
+  assert.equal(sev(2, 0), null, 'at least 3');
+  assert.match(run(fridayMerges, { authoredPrs: mix(3, 9) })!.summary, /by your clock/);
+});
+
+test('ignored-reviews: closed requests use the contract line, pluralized', () => {
+  const counts = (ignoredClosed: number) => ({ prsOpened: 0, prsMerged: 0, prsClosedUnmerged: 0, prsReviewed: 0, issuesOpened: 0, issuesNotPlanned: 0, ignoredClosed, pendingRequests: 0 });
+  assert.equal(run(ignoredReviews, { pendingReviewRequests: [], counts: counts(4) })!.summary, '**4** PRs were closed without the review they asked you for.');
+  assert.equal(run(ignoredReviews, { pendingReviewRequests: [], counts: counts(1) })!.summary, '**1** PR was closed without the review it asked you for.');
+});
+
+test('self-revert: commits and Revert "…" PRs, deduped by title; never says it was your own work', () => {
+  const c = makeCommit('Revert "add cache" (#41)\n\nThis reverts commit abc1234def.', { authoredAt: '2026-10-01T10:00:00Z' });
+  const pr = makePr({ title: 'Revert "add cache"', createdAt: daysAgo(80) });
+  const pr2 = makePr({ title: 'Revert "drop index"', createdAt: daysAgo(70) });
+  const hit = run(selfRevert, { commits: [c], authoredPrs: [pr, pr2, makePr({ title: 'Reverting my opinion on tabs' })] })!;
+  assert.equal(hit.title, 'Undo, Undo, Undo');
+  assert.equal(hit.count, 2, 'the commit and the PR of the same title count once');
+  assert.equal(hit.stat, '2 reverts');
+  assert.doesNotMatch(hit.summary, /own|yourself|your work/i);
+  assert.ok(hit.receipts.every((r) => r.metric === 'revert'));
+  assert.equal(run(selfRevert, { commits: [], authoredPrs: [pr] })!.stat, '1 revert');
+  assert.equal(run(selfRevert, { commits: [makeCommit('Reverting my opinion on tabs', { authoredAt: '2026-10-01T10:00:00Z' })] }), null);
+  assert.deepEqual(DETECTORS.find((d) => d.id === 'self-revert')!.anyOf, ['commits', 'authoredPrs']);
+});
+
+test('wrong tally: a revert counts as self only when its quoted title or SHA matches your own PR or commit', () => {
+  const mine = makeCommit('add cache', { authoredAt: '2026-09-30T10:00:00Z', sha: 'abc1234def0000000000000000000000000000ff' });
+  const bySha = makeCommit('Undo the cache\n\nThis reverts commit abc1234def.', { authoredAt: '2026-10-01T10:00:00Z' });
+  const byTitle = makePr({ title: 'Revert "Ship the importer"', createdAt: daysAgo(60) });
+  const shipped = makePr({ title: 'Ship the importer (#12)', createdAt: daysAgo(90) });
+  const someoneElses = makeCommit('Revert "their change"', { authoredAt: '2026-10-02T10:00:00Z' });
+  const ds = makeDataset({ commits: [mine, bySha, someoneElses], authoredPrs: [byTitle, shipped] });
+  assert.equal(selfRevert(ds, makeCtx(ds))!.count, 3);
+  assert.equal(countSelfReverts(ds, makeCtx(ds)), 2);
+});
+
+test('ghost-towns: counts only, no repo named; "at least" when repo pages were left unread', () => {
+  const repos = [makeRepo({ name: `${LOGIN}/old-thing`, pushedAt: daysAgo(611), stars: 3 }), makeRepo({ name: `${LOGIN}/meh`, pushedAt: daysAgo(200) })];
+  const done = run(ghostTowns, { repos, reposComplete: true })!;
+  assert.doesNotMatch(done.summary, /old-thing|meh|octocat/);
+  assert.match(done.summary, /^\*\*2\*\* of your repos have had no push/);
+  assert.match(run(ghostTowns, { repos, reposComplete: false })!.summary, /^At least \*\*2\*\*/);
+});
+
+test('abandoned-new-repos uses the period phrase', () => {
+  const repos = [makeRepo({ createdAt: daysAgo(200), pushedAt: daysAgo(195) })];
+  assert.match(run(abandonedNewRepos, { repos })!.summary, /created in the last 365 days/);
+  const p = { label: '2026', kind: 'year' as const, from: '2026-01-01', to: '2026-12-20', days: 354, clamped: false };
+  assert.match(run(abandonedNewRepos, { repos }, { period: p })!.summary, /created in 2026/);
+  const c = { label: 'Mar–May 2026', kind: 'custom' as const, from: '2026-03-01', to: '2026-05-31', days: 92, clamped: false };
+  const hit = run(abandonedNewRepos, { repos }, { period: c, from: new Date('2026-03-01T00:00:00Z'), to: new Date('2026-12-20T00:00:00Z') });
+  assert.match(hit!.summary, /created in this period/);
+  assert.doesNotMatch(hit!.summary, /year/);
+});
+
+test('commit-crimes drops a 0% metric; fix-spiral names no repo', () => {
+  const many = Array.from({ length: 500 }, (_, i) => makeCommit(`Add feature ${i}`, { at: at(i) }));
+  const hit = run(commitCrimes, { commits: [...many, makeCommit('asdf', { at: at(1) }), makeCommit('wip', { at: at(2) })] })!;
+  assert.equal(hit.metric, undefined);
+  assert.doesNotMatch(hit.summary, /0%/);
+  const repo = makeRepoRef('acme/payments');
+  const spiral = ['fix a', 'fix b', 'fix c'].map((m, i) => makeCommit(m, { repo, authoredAt: plusMins('2026-10-05T03:00:00Z', i * 5) }));
+  const fs = run(fixSpiral, { commits: spiral })!;
+  assert.doesNotMatch(fs.summary, /acme|payments/);
+  assert.ok(!('repo' in (fs.facts ?? {})));
+});
+
+test('ai-coauthor: exact from commit words over the commit total; count is the percentage', () => {
+  const total = (t: number) => ({ ...allComplete, commits: { read: 10, total: t, monthsRead: 12, monthsTotal: 12, complete: false } });
+  const hit = run(aiCoauthor, { commitWords: { claude: 640, copilot: 12 }, coverage: total(1000), commits: [] })!;
+  assert.equal(hit.basis, 'exact');
+  assert.equal(hit.stat, '64% mention Claude');
+  assert.equal(hit.count, 64);
+  assert.equal(hit.summary, "**640** of your **1,000** commits mention **Claude**. You're listed as author out of politeness.");
+  assert.equal(run(aiCoauthor, { commitWords: { claude: 3, copilot: 90 }, coverage: total(100), commits: [] })!.stat, '90% mention Copilot');
+  // threshold 10%: at, under, over
+  assert.equal(run(aiCoauthor, { commitWords: { claude: 100 }, coverage: total(1000), commits: [] })!.count, 10);
+  assert.equal(run(aiCoauthor, { commitWords: { claude: 99 }, coverage: total(1000), commits: [] }), null);
+  assert.equal(run(aiCoauthor, { commitWords: { claude: 101 }, coverage: total(1000), commits: [] })!.count, 10);
+  // more mentions than commits: not a percentage we can state, fall back to trailers
+  assert.equal(run(aiCoauthor, { commitWords: { claude: 2000 }, coverage: total(1000), commits: [] }), null);
+});
+
+test('ai-coauthor fallback: co-author trailers read; shell launches line from 20 claude launches', () => {
+  const ai = (i: number) => makeCommit(`Step ${i}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, { at: at(i) });
+  const human = (i: number) => makeCommit(`Human step ${i}`, { at: at(i) });
+  const commits = [ai(1), ai(2), ai(3), ...Array.from({ length: 7 }, (_, i) => human(i))];
+  const launches = (claude: number, editor?: { name: string; count: number }) => ({ ...emptyShellSignals(), launches: { claude, editor } });
+  const hit = run(aiCoauthor, { commits, shell: launches(20, { name: 'code', count: 9 }) })!;
+  assert.equal(hit.stat, '30% AI co-authored');
+  assert.equal(hit.count, 30);
+  assert.equal(hit.basis, 'sample');
+  assert.match(hit.summary, /Your shell history has \*\*claude\*\* 20 times and \*\*code\*\* 9 times\./);
+  assert.doesNotMatch(run(aiCoauthor, { commits, shell: launches(19, { name: 'code', count: 9 }) })!.summary, /shell history/);
+  assert.doesNotMatch(run(aiCoauthor, { commits, shell: launches(50) })!.summary, /shell history/);
+  assert.match(run(aiCoauthor, { commits, shell: launches(21, { name: 'nvim', count: 1 }) })!.summary, /\*\*nvim\*\* once/);
+});
+
+test('shell detectors say "in your shell history" and carry no dates', () => {
+  const sh = { ...emptyShellSignals(), adminMerges: 3, terminalApprovals: 4, terminalLgtmApprovals: 1, ciWatching: 12 };
+  for (const fn of [adminMerges, terminalApprovals, ciBabysitter]) {
+    const hit = run(fn, { shell: sh })!;
+    assert.match(hit.summary, /in your shell history/);
+    assert.ok(hit.receipts.every((r) => r.at === undefined && r.source === 'shell'));
+  }
+  assert.match(run(adminMerges, { shell: { ...sh, adminMerges: 1 } })!.summary, /\*\*once\*\*/);
+});
+
+test('shell signals count claude launches and the most launched editor', () => {
+  const ev = (command: string) => ({ command, argv: command.split(' '), rawLine: command, shell: 'zsh' as const, timestamp: new Date('2026-11-01T10:00:00Z') });
+  const s = buildShellSignals([ev('claude'), ev('claude --resume'), ev('/usr/local/bin/claude'), ev('code .'), ev('nvim x'), ev('nvim y'), ev('cd x && nvim z'), ev('git status')]);
+  assert.equal(s.launches.claude, 3);
+  assert.deepEqual(s.launches.editor, { name: 'nvim', count: 3 });
+  assert.deepEqual(buildShellSignals([ev('ls')]).launches, { claude: 0 });
+});
+
+test('every id has an axis, a title and a share line; share lines and titles are static', () => {
+  const ids = DETECTORS.map((d) => d.id);
+  assert.equal(ids.length, 30);
+  for (const id of ids) {
+    assert.ok(CHARGE_AXIS[id] && PERSONAS[CHARGE_AXIS[id]], `axis ${id}`);
+    assert.ok(chargeTitle[id], `title ${id}`);
+    assert.ok(shareCopy[id] && !/[{}$]/.test(shareCopy[id]), `share line ${id}`);
+  }
+  assert.deepEqual(Object.keys(shareCopy).sort(), [...ids].sort());
+  assert.deepEqual(Object.keys(chargeTitle).sort(), [...ids].sort());
+  assert.equal(NO_WITNESSES_TITLE, 'Self-Service');
+  assert.equal(shareCopy['cowboy-merge'], 'Approved by the author. Merged by the author.');
+  assert.equal(shareCopy['late-night'], 'Nothing good is committed after 2 AM.');
+  const axes = new Set(Object.values(CHARGE_AXIS));
+  assert.equal(axes.size, 9, 'every persona but clean has a charge');
+  const byAxis = (a: string) => (Object.keys(CHARGE_AXIS) as GitHubShameId[]).filter((id) => CHARGE_AXIS[id] === a).sort();
+  assert.deepEqual(byAxis('outlaw'), ['admin-merges', 'cowboy-merge', 'force-pushes', 'friday-merges']);
+  assert.deepEqual(byAxis('vampire'), ['late-night']);
 });

@@ -1,10 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { redactSecrets, aggregateSecrets } from './secrets';
-import type { CommandEvent } from '../../history/models';
-
-const ev = (command: string): CommandEvent => ({ command, argv: command.split(' '), rawLine: command, shell: 'zsh' });
+import { redactSecrets } from './secrets';
 
 describe('redactSecrets', () => {
   test('redacts known token formats globally', () => {
@@ -48,33 +45,5 @@ describe('redactSecrets', () => {
 
   test('empty input', () => {
     assert.equal(redactSecrets(''), '');
-  });
-});
-
-describe('aggregateSecrets (behaviour unchanged)', () => {
-  test('detects and redacts per type, first match per command, dedupes', () => {
-    const cmds = [
-      'export GITHUB_TOKEN=ghp_' + 'a'.repeat(36),
-      'curl -H "Authorization: Bearer abcdefghijklmnop123" https://x',
-      'curl -u admin:hunter2 https://x',
-      'psql postgres://user:pa55@db:5432/app',
-      'AWS_ACCESS_KEY_ID=AKIAABCDEFGHIJKLMNOP aws s3 ls',
-      'ls -la',
-      'ls -la',
-      'curl -u admin:hunter2 https://x',
-    ];
-    const r = aggregateSecrets(cmds.map(ev));
-    assert.equal(r.totalSecretsFound, 5);
-    assert.deepEqual(
-      r.potentialSecrets.map((p) => [p.type, p.redactedCommand]),
-      [
-        ['Environment Variable', '[REDACTED]'],
-        ['Auth Header', 'curl -H "Authorization: [REDACTED]" https://x'],
-        ['curl Credentials', 'curl [REDACTED] https://x'],
-        ['Database URL', 'psql postgres[REDACTED]db:5432/app'],
-        ['AWS Access Key', 'AWS_ACCESS_KEY_ID=[REDACTED] aws s3 ls'],
-      ],
-    );
-    assert.equal(r.potentialSecrets[0].originalCommand, cmds[0]);
   });
 });

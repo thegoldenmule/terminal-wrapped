@@ -43,10 +43,35 @@ test('classification table for user rows (first match wins)', () => {
     ['prompt with reminder', userRow('fix the bug<system-reminder>x</system-reminder>'), FILE, ['human_prompt']],
     ['image + text', userRow([{ type: 'image', source: {} }, { type: 'text', text: 'look' }]), FILE, ['human_prompt']],
     ['plain prompt', userRow('add tests'), FILE, ['human_prompt']],
+    ['promptSource typed', userRow('add tests', { promptSource: 'typed' }), FILE, ['human_prompt']],
+    ['promptSource queued', userRow('add tests', { promptSource: 'queued' }), FILE, ['human_prompt']],
+    ['promptSource suggestion_accepted', userRow('add tests', { promptSource: 'suggestion_accepted' }), FILE, ['meta']],
+    ['promptSource sdk', userRow('add tests', { promptSource: 'sdk' }), FILE, ['meta']],
+    ['promptSource system', userRow('add tests', { promptSource: 'system' }), FILE, ['meta']],
+    ['side agent note', userRow('Here is a note offered by a side agent: x'), FILE, ['meta']],
+    ['peer session message', userRow('Another Claude session sent a message: x'), FILE, ['meta']],
+    ['system notification', userRow('[SYSTEM NOTIFICATION] x'), FILE, ['meta']],
+    ['agent message', userRow('<agent-message from="x">hi</agent-message> and more'), FILE, ['meta']],
+    ['artifact content', userRow('<artifact-content-authored-by-others/> x'), FILE, ['meta']],
+    ['paste only', userRow('<pasted_content id="1">dump</pasted_content>'), FILE, ['meta']],
+    ['paste + text', userRow('<pasted_content id="1">dump</pasted_content> look at this'), FILE, ['human_prompt']],
   ];
   for (const [name, raw, file, expected] of table) {
     assert.deepEqual(kinds(raw, file), expected, name);
   }
+});
+
+test('pasted content is stripped and flagged; placeholders flag paste and image', () => {
+  const [m] = normalizeEntry(userRow('<pasted_content id="1">SECRET DUMP</pasted_content> is it merged?'), FILE, 1);
+  assert.equal(m.text, 'is it merged?');
+  assert.equal(m.hasPaste, true);
+  const [p] = normalizeEntry(userRow('[Pasted text #1 +20 lines] fix this'), FILE, 2);
+  assert.equal(p.hasPaste, true);
+  assert.equal(p.text, 'fix this');
+  const [i] = normalizeEntry(userRow('[Image #1] what is this'), FILE, 3);
+  assert.equal(i.hasImage, true);
+  const [plain] = normalizeEntry(userRow('add tests'), FILE, 4);
+  assert.equal(plain.hasPaste, undefined);
 });
 
 test('other row types', () => {

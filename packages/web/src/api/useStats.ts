@@ -29,7 +29,7 @@ export function useStats(): UseStatsResult {
         return response.json();
       })
       .then((data: Stats) => {
-        // Dev-only query overrides (?drop=…, ?quotes=0, ?gh=partial, ?score=N, ?claude=empty)
+        // Dev-only query overrides (see lib/devOverrides.ts)
         setStats(import.meta.env.DEV ? applyDevOverrides(data, window.location.search) : data);
       })
       .catch((err) => {

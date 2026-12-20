@@ -1,3 +1,5 @@
+> Superseded by roast-contract.md.
+
 # UI design: Terminal Wrapped, three sources, one story
 
 Scope: `packages/web` only. Types come from `docs/plans/shared-contract.md` (which wins), `claude-spec.md` §2 and `gh-spec.md` §2.2. Mock data: `docs/plans/mock-stats.sample.json`.

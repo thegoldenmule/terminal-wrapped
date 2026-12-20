@@ -121,6 +121,7 @@ function buildSession(sessionId: string, projectKey: string, project: string, cw
         words: m.words ?? 0,
         chars: m.chars ?? m.text.length,
         hasImage: !!m.hasImage,
+        hasPaste: !!m.hasPaste,
         source: m.source ?? 'typed',
         turn: { outputTokens: 0, toolCalls: 0 },
       };

@@ -9,6 +9,8 @@ import { createFixtureRunner, pageFromVars, restSlug } from './fixtureRunner';
 import { classifyGhResult, createGhRunner, detectGh, type ChildProcessLike, type SpawnFn } from './runner';
 import { Semaphore } from './semaphore';
 
+process.env.TZ = 'UTC';
+
 interface FakeCall {
   args: string[];
   stdin: string;
@@ -142,6 +144,22 @@ test('timeout twice -> GhCallError(timeout); 502 retried once', async () => {
   assert.equal(calls.length, 2);
 });
 
+test('REST searches run one at a time and spaced; other calls are not held back', async () => {
+  const starts: { path: string; at: number }[] = [];
+  const { spawnFn: inner } = fakeSpawn([{ code: 0, stdout: '{"total_count":0,"items":[]}' }]);
+  const spawnFn: SpawnFn = (cmd, args, o) => {
+    starts.push({ path: args[3], at: Date.now() });
+    return inner(cmd, args, o);
+  };
+  const r = createGhRunner({ maxCalls: 10, spawnFn, searchIntervalMs: 40 });
+  await Promise.all([r.rest('search/commits', { q: 'a' }), r.rest('search/commits', { q: 'b' }), r.rest('search/issues', { q: 'c' }), r.rest('user')]);
+  const searches = starts.filter((s) => s.path.startsWith('search/')).map((s) => s.at);
+  assert.equal(searches.length, 3);
+  for (let i = 1; i < searches.length; i++) assert.ok(searches[i] - searches[i - 1] >= 38, `gap ${searches[i] - searches[i - 1]}ms`);
+  const user = starts.find((s) => s.path === 'user')!.at;
+  assert.ok(user - starts[0].at < 30, 'a non-search call does not wait for the search pacer');
+});
+
 test('REST call uses -X GET and -f params', async () => {
   const { spawnFn, calls } = fakeSpawn([{ code: 0, stdout: '{"total_count":3,"items":[]}' }]);
   const r = createGhRunner({ maxCalls: 5, spawnFn });
@@ -241,4 +259,146 @@ test('disk cache: 0700 dir, 0600 files, TTL and refresh', async () => {
   now += 13 * 3600 * 1000;
   assert.equal(await cache.get('k'), undefined, 'expired after 12h');
   assert.equal(await createDiskCache({ dir, refresh: true }).get('k'), undefined);
+});
+
+// ---------------------------------------------------------------------------- windowed fetches + 502s
+
+import { createLogger } from '../../util/logger';
+import { emptyDataset } from '../fetch';
+import { createAuthoredPrsFetcher } from '../fetch/authoredPrs';
+import type { FetchCtx } from '../fetch/core';
+import { resolveGitHubRange, sampleWindows } from '../range';
+import type { GhRunner } from '../types';
+import { searchCommitsResponse, searchNodesResponse } from './fixtureRunner';
+
+const RANGE = resolveGitHubRange({}, new Date('2026-12-20T12:00:00Z'));
+
+function prCtx(runner: GhRunner): FetchCtx {
+  return { runner, login: 'octocat', viewer: 'octocat', range: RANGE, deep: false, logger: createLogger(false), ds: emptyDataset('octocat'), warnings: [] };
+}
+
+const prPage = (count: number, start: number, hasNextPage: boolean) =>
+  JSON.stringify({
+    data: {
+      search: {
+        issueCount: 60,
+        pageInfo: { hasNextPage, endCursor: hasNextPage ? `c${start + count}` : null },
+        nodes: Array.from({ length: count }, (_, i) => ({
+          number: start + i + 1,
+          url: `https://github.com/acme/api/pull/${start + i + 1}`,
+          createdAt: '2026-12-10T10:00:00Z',
+          repository: { nameWithOwner: 'acme/api' },
+        })),
+      },
+    },
+  });
+
+test('502 on a PR page: the runner halves `first`, the fetcher pages by pageInfo and stays at 25', async () => {
+  const { spawnFn, calls } = fakeSpawn([
+    { code: 1, stderr: 'gh: Bad Gateway (HTTP 502)\n' },
+    { code: 0, stdout: prPage(25, 0, true) },
+    { code: 0, stdout: prPage(25, 25, true) },
+    { code: 0, stdout: prPage(10, 50, false) },
+  ]);
+  const runner = createGhRunner({ maxCalls: 10, spawnFn, retryDelayMs: 1 });
+  const ctx = prCtx(runner);
+  const lastWindow = sampleWindows(RANGE).slice(-1);
+  const f = createAuthoredPrsFetcher(ctx, lastWindow);
+  while (!f.done) await f.step();
+  const firsts = calls.map((c) => JSON.parse(c.stdin).variables.first);
+  assert.deepEqual(firsts, [50, 25, 25, 25]);
+  assert.deepEqual(
+    calls.map((c) => JSON.parse(c.stdin).variables.after),
+    [null, null, 'c25', 'c50'],
+    'cursor from the returned pageInfo, not an assumed page size',
+  );
+  assert.equal(f.pageSize, 25);
+  assert.equal(ctx.ds.authoredPrs?.length, 60);
+  assert.deepEqual(f.coverage(), { read: 60, total: 60, monthsRead: 1, monthsTotal: 13, complete: true });
+});
+
+test('502 twice: only that window fails, with one warning; rate limits still propagate', async () => {
+  let { spawnFn } = fakeSpawn([
+    { code: 1, stderr: 'gh: Bad Gateway (HTTP 502)\n' },
+    { code: 1, stderr: 'gh: Bad Gateway (HTTP 502)\n' },
+    { code: 0, stdout: prPage(5, 0, false) },
+  ]);
+  let runner = createGhRunner({ maxCalls: 10, spawnFn, retryDelayMs: 1 });
+  let ctx = prCtx(runner);
+  const two = sampleWindows(RANGE).slice(-2);
+  let f = createAuthoredPrsFetcher(ctx, two);
+  while (!f.done) await f.step();
+  assert.equal(f.failed, false);
+  assert.deepEqual(ctx.warnings, ['authoredPrs: 2026-12-01..2026-12-20 not read (HTTP 502)']);
+  assert.equal(ctx.ds.authoredPrs?.length, 5);
+  assert.equal(f.coverage().complete, false);
+  assert.equal(f.coverage().monthsRead, 1);
+
+  ({ spawnFn } = fakeSpawn([{ code: 1, stdout: '{"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded"}]}' }]));
+  runner = createGhRunner({ maxCalls: 10, spawnFn, retryDelayMs: 1 });
+  ctx = prCtx(runner);
+  f = createAuthoredPrsFetcher(ctx, two);
+  await assert.rejects(f.step(), GhRateLimitError);
+});
+
+test('searchable GraphQL fixtures: filter by created range, newest first, page by first with cursor:<offset>', () => {
+  const nodes = [
+    { number: 1, createdAt: '2026-03-02T10:00:00Z' },
+    { number: 2, createdAt: '2026-03-20T10:00:00Z' },
+    { number: 3, createdAt: '2026-03-10T10:00:00Z' },
+    { number: 4, createdAt: '2026-04-01T10:00:00Z' },
+    {},
+  ];
+  type R = { data: { search: { issueCount: number; pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: { number: number }[] } } };
+  const p1 = searchNodesResponse(nodes, { q: 'is:pr author:x created:2026-03-01..2026-03-31 sort:created-desc', first: 2, after: null }) as R;
+  assert.equal(p1.data.search.issueCount, 3);
+  assert.deepEqual(p1.data.search.nodes.map((n) => n.number), [2, 3]);
+  assert.deepEqual(p1.data.search.pageInfo, { hasNextPage: true, endCursor: 'cursor:2' });
+  const p2 = searchNodesResponse(nodes, { q: 'created:2026-03-01..2026-03-31', first: 2, after: 'cursor:2' }) as R;
+  assert.deepEqual(p2.data.search.nodes.map((n) => n.number), [1]);
+  assert.equal(p2.data.search.pageInfo.hasNextPage, false);
+});
+
+test('searchable commit fixtures: author-date range, leading word, per_page/page, month-table totals', () => {
+  const item = (date: string, message: string) => ({ sha: date, commit: { author: { date }, message } });
+  const items = [
+    item('2026-03-02T10:00:00-05:00', 'fix the build'),
+    item('2026-03-05T10:00:00-05:00', 'Prefix handling'),
+    item('2026-03-09T10:00:00-05:00', 'Fix: again'),
+    item('2026-04-02T10:00:00-05:00', 'fix later'),
+  ];
+  type R = { total_count: number; incomplete_results: boolean; items: { sha: string }[] };
+  const all = searchCommitsResponse(items, { q: 'author:x author-date:2026-03-01..2026-03-31 merge:false', per_page: 2, page: 1 }) as R;
+  assert.equal(all.total_count, 3);
+  assert.deepEqual(all.items.map((i) => i.sha), ['2026-03-09T10:00:00-05:00', '2026-03-05T10:00:00-05:00']);
+  const page2 = searchCommitsResponse(items, { q: 'author:x author-date:2026-03-01..2026-03-31', per_page: 2, page: 2 }) as R;
+  assert.equal(page2.items.length, 1);
+  const fix = searchCommitsResponse(items, { q: 'fix author:x author-date:2026-03-01..2026-03-31', per_page: 1 }) as R;
+  assert.equal(fix.total_count, 2, '"Prefix" is not the word fix');
+  const month = (from: string, to: string, commits: number, fix: number) => ({ from, to, commits, restricted: 0, opened: 0, merged: 0, topRepos: [], words: { fix } });
+  const table = [month('2026-03-01', '2026-03-31', 50, 31), month('2026-04-01', '2026-04-30', 20, 10)];
+  const marchFix = searchCommitsResponse(items, { q: 'fix author:x author-date:2026-03-01..2026-03-31', per_page: 1 }, table) as R;
+  assert.equal(marchFix.total_count, 31, 'words counted only inside the dates');
+  const both = searchCommitsResponse(items, { q: 'author:x author-date:2026-03-01..2026-04-30', per_page: 100 }, table) as R;
+  assert.equal(both.total_count, 70);
+  assert.equal(both.items.length, 4);
+  const half = searchCommitsResponse(items, { q: 'fix author:x author-date:2026-04-01..2026-04-15', per_page: 1 }, table) as R;
+  assert.equal(half.total_count, 5, 'a partial month is scaled by its days');
+});
+
+test('the JSON fixtures are up to date with generate.ts', async () => {
+  const { mkdtempSync, readdirSync, readFileSync } = await import('fs');
+  const { tmpdir } = await import('os');
+  const { join } = await import('path');
+  const { generateFixtures } = await import('../__fixtures__/generate');
+  const out = mkdtempSync(join(tmpdir(), 'tw-gh-fixtures-'));
+  generateFixtures(undefined, out);
+  const fix = join(__dirname, '..', '__fixtures__');
+  for (const sub of ['graphql', 'rest']) {
+    const want = readdirSync(join(out, sub)).sort();
+    assert.deepEqual(readdirSync(join(fix, sub)).sort(), want, `${sub}: file list`);
+    for (const f of want) {
+      assert.equal(readFileSync(join(fix, sub, f), 'utf8'), readFileSync(join(out, sub, f), 'utf8'), `${sub}/${f}: run npx tsx src/github/__fixtures__/generate.ts`);
+    }
+  }
 });

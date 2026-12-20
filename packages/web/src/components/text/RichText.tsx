@@ -7,14 +7,14 @@ import { BleepedText } from './BleepedText';
 
 export interface RichTextProps {
   text: string;
-  /** default 'font-semibold text-slate-50' */
+  /** default 'font-black' (inherits the text colour) */
   boldClassName?: string;
   className?: string;
   /** default 'span' */
   as?: 'p' | 'span';
 }
 
-export function RichText({ text, boldClassName = 'font-semibold text-slate-50', className, as = 'span' }: RichTextProps) {
+export function RichText({ text, boldClassName = 'font-black', className, as = 'span' }: RichTextProps) {
   const Tag = as;
   const segments = parseBold(text);
   return (

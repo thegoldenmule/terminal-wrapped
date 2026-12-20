@@ -14,11 +14,13 @@ import {
   normContributionsGql,
   normIssueGql,
   normIssueRestSearch,
+  normMonthlyPrsGql,
+  normMonthsGql,
   normPrGql,
   normPrRestSearch,
   normRepoGql,
 } from './normalize';
-import { resolveGitHubRange, splitWindows } from './range';
+import { periodMonths, resolveGitHubRange } from './range';
 import { buildShellSignals, splitSegments } from './shellSignals';
 
 process.env.TZ = 'UTC';
@@ -28,7 +30,7 @@ const load = (rel: string) => JSON.parse(readFileSync(join(FIX, rel), 'utf8'));
 const sample = buildSampleDataset();
 
 test('normPrGql (authored): core fields, reviews, CI rollup, force pushes, revert xrefs (noise ignored)', () => {
-  const nodes = [...load('graphql/AuthoredPrs.page1.json').data.search.nodes, ...load('graphql/AuthoredPrs.page2.json').data.search.nodes]
+  const nodes = load('graphql/AuthoredPrs.nodes.json')
     .filter((n: { number?: number }) => n.number)
     .map((n: unknown) => normPrGql(n, LOGIN));
   assert.equal(nodes.length, sample.authoredPrs!.length);
@@ -45,6 +47,28 @@ test('normPrGql (authored): core fields, reviews, CI rollup, force pushes, rever
     assert.equal(pr.repo.isPrivate, exp.repo.isPrivate);
   }
   assert.equal(nodes.find((p) => p.number === 140)!.forcePushes, 14);
+});
+
+test('force pushes read filteredCount and ignore totalCount', () => {
+  const base = { number: 1, url: 'u', createdAt: '2026-01-01T00:00:00Z', repository: { nameWithOwner: 'a/b' } };
+  assert.equal(normPrGql({ ...base, forcePushes: { filteredCount: 2, totalCount: 40 } }, LOGIN).forcePushes, 2);
+  assert.equal(normPrGql({ ...base, forcePushes: { filteredCount: 0, totalCount: 40 } }, LOGIN).forcePushes, 0);
+  assert.equal(normPrGql({ ...base, forcePushes: { totalCount: 40 } }, LOGIN).forcePushes, undefined, 'totalCount alone is not trusted');
+  assert.equal(normPrGql(base, LOGIN).forcePushes, undefined);
+  const node = load('graphql/AuthoredPrs.nodes.json').find((n: { number?: number }) => n.number === 140);
+  assert.ok(node.forcePushes.totalCount > node.forcePushes.filteredCount, 'the fixture carries a misleading totalCount');
+});
+
+test('monthly contributions and PR counts from their fixtures match the sample', () => {
+  const months = periodMonths(resolveGitHubRange({}, NOW));
+  const m = normMonthsGql(load('graphql/MonthlyContributions.page1.json').data.user, months);
+  assert.deepEqual(m, sample.months);
+  assert.deepEqual(normMonthlyPrsGql(load('graphql/MonthlyPrCounts.page1.json').data, months.length), sample.monthlyPrs);
+  const user = load('graphql/MonthlyContributions.page1.json').data.user;
+  delete user.m4;
+  assert.equal(normMonthsGql(user, months), null, 'a missing month makes the whole list unknown');
+  assert.equal(normMonthlyPrsGql({ o0: { issueCount: 1 } }, 1), null);
+  assert.equal(normMonthsGql(null, months), null);
 });
 
 test('normPrGql (reviewed): myReviews become reviews by login; request timeline -> reviewRequestedAt', () => {
@@ -97,14 +121,11 @@ test('contributions + repos from Profile', () => {
   const c = normContributionsGql(user.contributionsCollection)!;
   assert.equal(c.total, sample.contributions!.total);
   assert.equal(c.calendar.length, sample.contributions!.calendar.length);
-  assert.equal(c.restricted, 112);
-  assert.deepEqual(
-    c.byRepo.map((r) => [r.name, r.commits, r.prs, r.reviews]).sort(),
-    sample.contributions!.byRepo.map((r) => [r.name, r.commits, r.prs, r.reviews]).sort(),
-  );
+  assert.equal(c.restricted, sample.contributions!.restricted);
+  assert.deepEqual(c.calendar, sample.contributions!.calendar);
   const repo = normRepoGql(user.repositories.nodes[0]);
   assert.equal(repo.name, sample.repos![0].name);
-  assert.equal(repo.languages[0].bytes, 220_000);
+  assert.equal(repo.stars, sample.repos![0].stars);
   assert.equal(normContributionsGql(null), null);
 });
 
@@ -166,21 +187,6 @@ test('REST search items -> partial PRs/issues with unknown visibility; enrichmen
   assert.equal(issue.stateReason, 'NOT_PLANNED');
 });
 
-test('range: rolling 365 days by default, --year clamps to now, long spans clamp contributions', () => {
-  const r = resolveGitHubRange({}, NOW);
-  assert.equal(r.to.getTime(), NOW.getTime());
-  assert.equal(Math.round((r.to.getTime() - r.from.getTime()) / 86_400_000), 365);
-  assert.equal(r.clamped, false);
-  const y = resolveGitHubRange({ year: 2026 }, NOW);
-  assert.equal(y.from.getFullYear(), 2026);
-  assert.equal(y.to.getTime(), NOW.getTime());
-  const long = resolveGitHubRange({ since: new Date('2024-01-01T00:00:00Z') }, NOW);
-  assert.equal(long.clamped, true);
-  assert.ok(long.contribFrom.getTime() > long.from.getTime());
-  assert.equal(splitWindows(r, 4).length, 4);
-  assert.equal(splitWindows({ from: new Date(NOW.getTime() - 5 * 86_400_000), to: NOW }, 4).length, 1);
-});
-
 const ev = (command: string, ts?: string): CommandEvent => ({
   command,
   argv: tokenizeCommand(command),
@@ -214,17 +220,11 @@ test('shell signals from history', () => {
     ],
     resolveGitHubRange({}, NOW),
   );
-  assert.equal(s.ghCommands, 11, 'chained commands count separately');
-  assert.equal(s.topSubcommands[0].cmd, 'gh pr review');
-  assert.equal(s.topSubcommands[0].count, 3);
   assert.equal(s.terminalApprovals, 3);
   assert.equal(s.terminalLgtmApprovals, 2, 'lgtm body and no body count; a real body does not');
   assert.equal(s.adminMerges, 1);
-  assert.equal(s.ciWatching, 3);
-  assert.equal(s.authLogins, 1);
-  assert.equal(s.reposCreated, 1);
+  assert.equal(s.ciWatching, 3, 'chained commands count separately');
   assert.equal(s.forcePushes, 3);
-  assert.equal(s.amends, 1);
   assert.deepEqual(s.commitMessages.map((m) => m.message), ['fix teh build', 'wip', 'please work']);
   assert.deepEqual(splitSegments(['a', 'b;', 'c', '|', 'd']), [['a', 'b'], ['c'], ['d']]);
 });

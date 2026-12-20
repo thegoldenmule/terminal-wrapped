@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  TYPOS, findTypos, findNearMissTypos, boundedDamerauLevenshtein, findDoubledWords,
+  TYPOS, findTypos, findDoubledWords,
   PROFANITY, hasProfanity, findSwears, censorWord, maskProfanity, swearRoot,
   temperScore, isShouting, ACRONYMS, LGTM_RE, isConcession, isSelfCorrection, isYouWereRight,
   cleanProse, wordTokens, typoCandidateTokens,
@@ -37,35 +37,6 @@ describe('typos', () => {
   test('ignores code spans, fenced blocks, URLs and paths', () => {
     const text = 'use `teh` here\n```\nfucntion teh()\n```\nhttps://example.com/teh/recieve ./teh/file src/teh/x';
     assert.deepEqual(findTypos(text), []);
-  });
-
-  test('bounded Damerau-Levenshtein', () => {
-    assert.equal(boundedDamerauLevenshtein('function', 'function'), 0);
-    assert.equal(boundedDamerauLevenshtein('functoin', 'function'), 1); // transposition
-    assert.equal(boundedDamerauLevenshtein('functio', 'function'), 1); // deletion
-    assert.equal(boundedDamerauLevenshtein('fnuctoin', 'function'), 2); // exceeds max=1
-    assert.equal(boundedDamerauLevenshtein('abc', 'abcdef', 1), 2);
-    assert.equal(boundedDamerauLevenshtein('kitten', 'sitting', 3), 3);
-  });
-
-  test('near-miss typos against own vocabulary and common words', () => {
-    const freq = new Map<string, number>([
-      ['rendering', 1], ['renderng', 1], ['functoin', 2], ['adress', 1],
-      ['kubeconfig', 7], ['kubeconfg', 1],
-      ['tries', 1], ['tried', 3], ['codebase', 1], ['workaround', 1], ['redeploying', 1],
-      ['frequent', 3], ['frequant', 3], // freq > 2 -> not a candidate
-    ]);
-    const m = findNearMissTypos(freq);
-    assert.equal(m.get('renderng'), 'rendering');
-    assert.equal(m.get('functoin'), 'function');
-    assert.equal(m.get('adress'), 'address');
-    assert.equal(m.get('kubeconfg'), 'kubeconfig');
-    assert.ok(!m.has('tries'), 'inflection is not a typo');
-    assert.ok(!m.has('codebase'));
-    assert.ok(!m.has('workaround'));
-    assert.ok(!m.has('redeploying'));
-    assert.ok(!m.has('frequant'));
-    assert.ok(!m.has('rendering'));
   });
 
   test('doubled words', () => {

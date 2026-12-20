@@ -1,0 +1,275 @@
+/**
+ * Contract §10 item 5: privacy assertions over the JSON the CLI actually writes for the offline
+ * fixture run (`--no-shell`, so this machine's shell history never enters a test), and over the
+ * default share content built from it by the web's toShareData + layoutCard.
+ */
+import { strict as assert } from 'assert';
+import { execFile } from 'child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { pathToFileURL } from 'url';
+import { after, before, test } from 'node:test';
+import { promisify } from 'util';
+import type { GitHubStats, Stats } from './analytics/models';
+
+const run = promisify(execFile);
+const CLI_ROOT = join(__dirname, '..');
+const WEB_SHARE = join(CLI_ROOT, '..', 'web', 'src', 'share');
+const CLAUDE_FIX = join(__dirname, 'claude', '__fixtures__');
+const GH_FIX = join(__dirname, 'github', '__fixtures__');
+
+// ------------------------------------------------------------ fixture facts
+
+/** Every object in every gh fixture file. */
+function fixtureObjects(): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') {
+      out.push(v as Record<string, unknown>);
+      Object.values(v).forEach(walk);
+    }
+  };
+  for (const sub of ['graphql', 'rest']) {
+    for (const f of readdirSync(join(GH_FIX, sub)).filter((n) => n.endsWith('.json'))) {
+      walk(JSON.parse(readFileSync(join(GH_FIX, sub, f), 'utf8')));
+    }
+  }
+  return out;
+}
+
+interface RepoRef { nameWithOwner?: string; full_name?: string; isPrivate?: boolean; private?: boolean; url?: string; html_url?: string }
+const repoName = (r: RepoRef) => r.nameWithOwner ?? r.full_name;
+const repoPrivate = (r: RepoRef) => r.isPrivate === true || r.private === true;
+
+const OBJECTS = fixtureObjects();
+const REPOS = new Map<string, boolean>();
+const LOGINS = new Set<string>();
+const PRIVATE_TEXT = new Set<string>();
+for (const o of OBJECTS) {
+  const r = o as RepoRef;
+  const name = repoName(r);
+  if (name) REPOS.set(name, (REPOS.get(name) ?? false) || repoPrivate(r));
+  if (typeof o.login === 'string' && !o.login.endsWith('[bot]')) LOGINS.add(o.login);
+}
+for (const o of OBJECTS) {
+  const repo = o.repository as RepoRef | undefined;
+  if (!repo || !repoPrivate(repo)) continue;
+  for (const k of ['title', 'url', 'html_url'] as const) if (typeof o[k] === 'string') PRIVATE_TEXT.add(o[k] as string);
+}
+const PRIVATE_REPOS = [...REPOS].filter(([, p]) => p).map(([n]) => n);
+for (const n of PRIVATE_REPOS) {
+  PRIVATE_TEXT.add(n);
+  PRIVATE_TEXT.add(n.split('/')[1]);
+  PRIVATE_TEXT.add(`github.com/${n}`);
+}
+/** Full names, plus short names distinctive enough to search for ("todo-app-9000", not "api"). */
+const REPO_WORDS = [...REPOS.keys()].flatMap((n) => {
+  const short = n.split('/')[1];
+  return /[-\d]/.test(short) ? [n, short] : [n];
+});
+
+/** Planted in the fixtures; each must never reach the output. */
+const PLANTED_SECRETS = ['ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJ', 'AKIAABCDEFGHIJKLMNOP'];
+const SECRET_PATTERNS = [/ghp_[A-Za-z0-9]{20,}/, /AKIA[A-Z0-9]{16}/];
+const HOME_PATHS = [/\/Users\/[A-Za-z]/, /\/home\/[A-Za-z]/];
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]*[A-Za-z]{2,}/;
+/** Claude fixture project dirs (-tmp-alpha …) and the planted client-like names. */
+const PROJECT_WORDS = readdirSync(join(CLAUDE_FIX, 'projects')).flatMap((d) => d.split('-').filter((w) => w.length >= 3));
+const CLIENT_NAMES = ['globex', 'priya', 'prisma', 'initech', 'jdoe'];
+const FORBIDDEN_KEYS = ['originalCommand', 'commitMessages', 'project', 'sessionId', 'uuid', 'cwd', 'avatarUrl'];
+
+// ------------------------------------------------------------- generation
+
+const runs: Record<'base' | 'noQuotes' | 'redact', Stats> = {} as never;
+let dir = '';
+
+async function generate(name: keyof typeof runs, extra: string[]): Promise<void> {
+  const out = join(dir, `${name}.json`);
+  await run(
+    process.execPath,
+    ['--import', 'tsx', join(__dirname, 'index.ts'), '--no-shell', '--no-gh-cache',
+      '--claude-dir', CLAUDE_FIX, '--gh-fixtures', join(GH_FIX, 'graphql'), ...extra, '--json', out],
+    { cwd: CLI_ROOT, env: { ...process.env, NO_COLOR: '1' } },
+  );
+  runs[name] = JSON.parse(readFileSync(out, 'utf8')) as Stats;
+}
+
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'gw-acceptance-'));
+  await Promise.all([generate('base', []), generate('noQuotes', ['--no-quotes']), generate('redact', ['--gh-redact-private'])]);
+});
+after(() => {
+  if (dir && statSync(dir).isDirectory()) rmSync(dir, { recursive: true, force: true });
+});
+
+const text = (v: unknown) => JSON.stringify(v);
+const has = (hay: string, needle: string) => hay.toLowerCase().includes(needle.toLowerCase());
+
+// ------------------------------------------------------------------ tests
+
+test('the fixture run produced a full case file', () => {
+  const gh = runs.base.github!;
+  assert.ok(gh.story.acts.length >= 4);
+  assert.ok(gh.shame.items.length > 0);
+  assert.ok(runs.base.testimony && runs.base.testimony.sightings.length >= 3);
+  assert.ok(PRIVATE_REPOS.length > 0, 'the fixtures plant at least one private repo');
+  assert.ok(PRIVATE_REPOS.some((n) => has(text(gh), n)), 'without redaction the private repo shows, so the redact test means something');
+});
+
+/**
+ * wrapped-redesign §1: no courtroom words in anything the user sees. "count" and "charge" are banned
+ * only as legal terms, so the plural "charges" stands in for them; the bare words have honest uses.
+ */
+const BANNED = new RegExp(
+  '\\b(' +
+    [
+      'prosecution', 'prosecutors?', 'witness(es)?', 'testimony', 'verdicts?', 'sentenc(e|es|ed|ing)', 'felon(y|ies)',
+      'misdemeanou?rs?', 'charges', 'the people v', 'mugshots?', 'rap sheet', 'exhibits?', 'evidence', 'guilty', 'sealed',
+      'court(room)?s?', 'trials?', 'defendants?', 'alibis?', 'statutes?', 'on the record', 'strike from the record',
+      'case dismissed', 'dockets?', 'booking', 'asked and answered', 'restraining order', 'confessions?', 'rests',
+    ].join('|') +
+    ')\\b',
+  'i',
+);
+/** Identifier values (ids, enums) and user-written text (receipts, quotes) are not our copy. */
+const NOT_COPY = new Set(['id', 'tier', 'kind', 'basis', 'shape', 'type', 'chargeId', 'source', 'receipts', 'quote', 'prompt', 'url']);
+
+function copyStrings(v: unknown, path: string, out: { path: string; text: string }[]): void {
+  if (typeof v === 'string') out.push({ path, text: v });
+  else if (Array.isArray(v)) v.forEach((x, i) => copyStrings(x, `${path}[${i}]`, out));
+  else if (v && typeof v === 'object') {
+    for (const [k, x] of Object.entries(v)) if (!NOT_COPY.has(k)) copyStrings(x, `${path}.${k}`, out);
+  }
+}
+
+test('no courtroom words in stats.json copy or the --help text', async () => {
+  for (const [name, s] of Object.entries(runs)) {
+    const strings: { path: string; text: string }[] = [];
+    copyStrings(s, name, strings);
+    assert.ok(strings.length > 50, `${name}: scanned real copy`);
+    for (const { path, text: t } of strings) assert.doesNotMatch(t, BANNED, path);
+  }
+  const { stdout } = await run(process.execPath, ['--import', 'tsx', join(__dirname, 'index.ts'), '--help'], { cwd: CLI_ROOT });
+  assert.match(stdout, /GitHub Wrapped: your year on GitHub, roasted/);
+  assert.doesNotMatch(stdout, BANNED);
+});
+
+test('no internal keys anywhere', () => {
+  for (const [name, s] of Object.entries(runs)) {
+    const json = text(s);
+    for (const k of FORBIDDEN_KEYS) assert.ok(!json.includes(`"${k}":`), `${name}: key ${k}`);
+  }
+});
+
+test('no planted secret, home path or email address anywhere', () => {
+  for (const [name, s] of Object.entries(runs)) {
+    const json = text(s);
+    for (const secret of PLANTED_SECRETS) assert.ok(!json.includes(secret), `${name}: ${secret.slice(0, 6)}…`);
+    for (const re of [...SECRET_PATTERNS, ...HOME_PATHS, EMAIL]) {
+      const m = json.match(re);
+      assert.equal(m, null, `${name}: ${re} matched ${m?.[0]}`);
+    }
+  }
+});
+
+test('no sighting names a fixture project or a planted client-like name', () => {
+  for (const [name, s] of Object.entries(runs)) {
+    const sightings = text(s.testimony?.sightings ?? []);
+    for (const w of [...PROJECT_WORDS, ...CLIENT_NAMES]) {
+      assert.ok(!new RegExp(`\\b${w}`, 'i').test(sightings), `${name}: sighting mentions ${w}`);
+    }
+  }
+});
+
+test('--no-quotes: no quote key anywhere', () => {
+  assert.equal(runs.noQuotes.meta.quotesIncluded, false);
+  assert.ok(!text(runs.noQuotes).includes('"quote":'));
+  assert.ok(text(runs.base).includes('"quote":'), 'the default run has quotes, so the check means something');
+});
+
+test('--gh-redact-private: no private repo name, title or URL anywhere, story included', () => {
+  const gh = runs.redact.github!;
+  assert.equal(gh.meta.redactedPrivate, true);
+  const json = text(runs.redact);
+  for (const t of PRIVATE_TEXT) assert.ok(!has(json, t), `private text leaked: ${t}`);
+  for (const t of PRIVATE_TEXT) assert.ok(!has(text(gh.story), t), `story: ${t}`);
+});
+
+/**
+ * Repo names, logins, and every receipt title and quote in this run. Quotes under 8 characters
+ * ("LGTM") are stock phrases, not user text a title could leak, so they are skipped.
+ */
+function forbiddenInShareCopy(gh: GitHubStats): string[] {
+  const receiptText = gh.shame.items.flatMap((i) => i.receipts.flatMap((r) => [r.title, r.quote]))
+    .filter((t): t is string => !!t && t.length >= 8);
+  return [...REPO_WORDS, ...LOGINS, gh.meta.login, ...receiptText];
+}
+
+test('every charge: title, stat and shareLine hold no repo name, login, receipt title or quote', () => {
+  for (const [name, s] of Object.entries(runs)) {
+    const gh = s.github!;
+    const bad = forbiddenInShareCopy(gh);
+    for (const item of gh.shame.items) {
+      for (const field of [item.title, item.stat, item.shareLine]) {
+        for (const b of bad) {
+          const re = new RegExp(`\\b${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+          assert.ok(!re.test(field), `${name}/${item.id}: "${field}" contains ${b}`);
+        }
+      }
+    }
+  }
+});
+
+// ---------------------------------------------------------------- share
+
+type ShareModule = typeof import('../../web/src/share/data');
+type LayoutModule = typeof import('../../web/src/share/layout');
+
+const measure = (t: string, font: { size: number }) => t.length * font.size * 0.6;
+const MONTH = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b/;
+const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/;
+const YEAR = /\b(19|20)\d{2}\b/;
+
+test('default share content (all three cards and the copied text): no private details, no dates outside the period line', async () => {
+  const data: ShareModule = await import(pathToFileURL(join(WEB_SHARE, 'data.ts')).href);
+  const layout: LayoutModule = await import(pathToFileURL(join(WEB_SHARE, 'layout.ts')).href);
+  for (const [name, s] of Object.entries(runs)) {
+    const gh = s.github!;
+    const share = data.toShareData(gh);
+    assert.equal(share.handle, undefined);
+    assert.equal(share.quote, undefined);
+    const specs = [
+      { card: 'summary' as const },
+      { card: 'story' as const },
+      ...gh.shame.items.map((i) => ({ card: 'offense' as const, chargeId: i.id })),
+    ];
+    const bad = forbiddenInShareCopy(gh);
+    for (const spec of specs) {
+      const texts: string[] = [];
+      const collect = (ops: readonly { kind: string; text?: string; ops?: unknown[] }[]) => {
+        for (const op of ops) {
+          if (op.kind === 'text' && op.text) texts.push(op.text);
+          if (op.kind === 'group') collect(op.ops as never);
+        }
+      };
+      collect(layout.layoutCard(spec, share, measure) as never);
+      texts.push(data.shareText(spec, share));
+      const label = `${name}/${spec.card}${'chargeId' in spec ? `/${spec.chargeId}` : ''}`;
+      const all = texts.join('\n');
+      assert.ok(all.includes(share.dates), `${label}: the exact dates travel with the label`);
+      for (const b of bad) {
+        const re = new RegExp(`\\b${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+        assert.ok(!re.test(all), `${label}: contains ${b}`);
+      }
+      for (const re of [...SECRET_PATTERNS, ...HOME_PATHS, EMAIL]) assert.equal(all.match(re), null, `${label}: ${re}`);
+      // Only the period line may carry a date: drop it and the label, then look for any other.
+      const rest = all.split(share.dates).join(' ').split(share.label).join(' ');
+      for (const re of [MONTH, ISO_DATE, YEAR]) {
+        const m = rest.match(re);
+        assert.equal(m, null, `${label}: date outside the period line: ${m?.[0]}`);
+      }
+    }
+  }
+});

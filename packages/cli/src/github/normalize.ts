@@ -9,6 +9,7 @@ import type {
   GhCommit,
   GhContributions,
   GhIssue,
+  GhMonth,
   GhPullRequest,
   GhRepo,
   GhRepoRef,
@@ -29,6 +30,7 @@ export function isBotLogin(login: string | undefined, typename?: string): boolea
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const numOrUndef = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.length > 0 ? v : undefined);
 
 export function ownerOf(nameWithOwner: string): string {
@@ -162,7 +164,8 @@ export function normPrGql(n: Any, login: string): GhPullRequest {
     reviews,
     reviewCount: Math.max(num(n?.reviews?.totalCount), reviews.length),
     headCheckState: checkState(head?.commit?.statusCheckRollup?.state),
-    forcePushes: n?.forcePushes ? num(n.forcePushes.totalCount) : undefined,
+    // filteredCount only: totalCount ignores itemTypes and counts every timeline event.
+    forcePushes: numOrUndef(n?.forcePushes?.filteredCount),
     reviewRequestedAt,
     readyForReviewAt,
     revertedBy: normXrefs(n),
@@ -182,9 +185,6 @@ export function normRepoGql(n: Any): GhRepo {
     description: str(n?.description) ? cleanText(n.description) : undefined,
     language: str(n?.primaryLanguage?.name),
     languageColor: str(n?.primaryLanguage?.color),
-    languages: (n?.languages?.edges ?? [])
-      .filter((e: Any) => e?.node?.name)
-      .map((e: Any) => ({ name: e.node.name, color: str(e.node.color), bytes: num(e.size) })),
     openIssues: num(n?.openIssues?.totalCount),
     openPrs: num(n?.openPrs?.totalCount),
   };
@@ -199,36 +199,6 @@ export function normContributionsGql(cc: Any): GhContributions | null {
       calendar.push({ date: d.date, count: num(d.contributionCount), weekday: num(d.weekday) });
     }
   }
-  const byRepo = new Map<string, GhContributions['byRepo'][number]>();
-  const add = (list: Any[], field: 'commits' | 'prs' | 'reviews') => {
-    for (const e of list ?? []) {
-      const r = e?.repository;
-      if (!r?.nameWithOwner) continue;
-      const key = r.nameWithOwner as string;
-      let row = byRepo.get(key);
-      if (!row) {
-        row = {
-          name: key,
-          url: str(r.url) ?? `https://github.com/${key}`,
-          isPrivate: !!r.isPrivate,
-          language: str(r.primaryLanguage?.name),
-          languageColor: str(r.primaryLanguage?.color),
-          commits: 0,
-          prs: 0,
-          reviews: 0,
-        };
-        byRepo.set(key, row);
-      } else {
-        row.isPrivate = row.isPrivate || !!r.isPrivate;
-        row.language = row.language ?? str(r.primaryLanguage?.name);
-        row.languageColor = row.languageColor ?? str(r.primaryLanguage?.color);
-      }
-      row[field] += num(e?.contributions?.totalCount);
-    }
-  };
-  add(cc.commitContributionsByRepository, 'commits');
-  add(cc.pullRequestContributionsByRepository, 'prs');
-  add(cc.pullRequestReviewContributionsByRepository, 'reviews');
   return {
     total: num(cc.contributionCalendar?.totalContributions),
     commits: num(cc.totalCommitContributions),
@@ -239,8 +209,47 @@ export function normContributionsGql(cc: Any): GhContributions | null {
     reposWithCommits: num(cc.totalRepositoriesWithContributedCommits),
     reposCreated: num(cc.totalRepositoryContributions),
     calendar,
-    byRepo: [...byRepo.values()],
   };
+}
+
+/**
+ * MonthlyContributions (aliases m0..) -> GhMonth[], in the order of `months`.
+ * Null when any month is missing: a partial year would be stated as exact.
+ */
+export function normMonthsGql(user: Any, months: { fromYmd: string; toYmd: string; full: boolean }[]): GhMonth[] | null {
+  if (!user || typeof user !== 'object' || !months.length) return null;
+  const out: GhMonth[] = [];
+  for (let i = 0; i < months.length; i++) {
+    const m = user[`m${i}`];
+    if (!m || typeof m !== 'object' || typeof m.totalCommitContributions !== 'number') return null;
+    const topRepos = (Array.isArray(m.commitContributionsByRepository) ? m.commitContributionsByRepository : [])
+      .filter((r: Any) => r && str(r.repository?.nameWithOwner))
+      .map((r: Any) => ({ name: r.repository.nameWithOwner as string, isPrivate: !!r.repository.isPrivate, commits: num(r.contributions?.totalCount) }))
+      .sort((a: { commits: number; name: string }, b: { commits: number; name: string }) => b.commits - a.commits || a.name.localeCompare(b.name))
+      .slice(0, 5);
+    out.push({
+      from: months[i].fromYmd,
+      to: months[i].toYmd,
+      full: months[i].full,
+      commits: num(m.totalCommitContributions),
+      restricted: num(m.restrictedContributionsCount),
+      topRepos,
+    });
+  }
+  return out;
+}
+
+/** MonthlyPrCounts (aliases o0/g0..) -> [{opened, merged}]. Null when any count is missing. */
+export function normMonthlyPrsGql(data: Any, n: number): { opened: number; merged: number }[] | null {
+  if (!data || typeof data !== 'object' || n <= 0) return null;
+  const out: { opened: number; merged: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const o = data[`o${i}`]?.issueCount;
+    const g = data[`g${i}`]?.issueCount;
+    if (typeof o !== 'number' || typeof g !== 'number') return null;
+    out.push({ opened: o, merged: g });
+  }
+  return out;
 }
 
 const ISSUE_REASONS = new Set(['COMPLETED', 'NOT_PLANNED', 'DUPLICATE', 'REOPENED']);
@@ -419,7 +428,6 @@ export function normRepoRest(r: Any): GhRepo {
     stars: num(r?.stargazers_count),
     description: str(r?.description) ? cleanText(r.description) : undefined,
     language: str(r?.language),
-    languages: str(r?.language) ? [{ name: r.language, bytes: 1 }] : [],
     // REST open_issues_count includes PRs.
     openIssues: num(r?.open_issues_count),
     openPrs: 0,

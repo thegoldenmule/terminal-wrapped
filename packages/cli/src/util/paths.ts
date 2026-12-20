@@ -1,5 +1,5 @@
 /**
- * Path resolution utilities for Terminal Wrapped CLI
+ * Path resolution utilities for the GitHub Wrapped CLI
  */
 
 import { homedir, tmpdir } from 'os';
@@ -65,16 +65,4 @@ export function getWebBuildPath(): string {
   const distDir = dirname(__dirname); // packages/cli/dist
   const cliRoot = dirname(distDir);   // packages/cli
   return join(cliRoot, 'assets', 'web-build');
-}
-
-/**
- * Get suggested history file paths for error messages
- */
-export function getSuggestedHistoryPaths(): string[] {
-  const home = homedir();
-  return [
-    `zsh:  ${join(home, '.zsh_history')}`,
-    `bash: ${join(home, '.bash_history')}`,
-    `fish: ${join(home, '.local', 'share', 'fish', 'fish_history')}`,
-  ];
 }

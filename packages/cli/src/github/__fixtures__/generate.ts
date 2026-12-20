@@ -1,17 +1,18 @@
 /**
  * Regenerates the JSON fixtures from sampleDataset.ts:
- *   dataset.sample.json, graphql/<Op>.page<N>.json, rest/*.json
+ *   dataset.sample.json, graphql/<Op>.page<N>.json, graphql/AuthoredPrs.nodes.json (searchable),
+ *   graphql/now.json, graphql/months.json (the per-month year the sample is cut from, so fixture
+ *   answers respect --since/--until), rest/user.json and rest/searchCommits.nodes.json (searchable)
  *
  *   cd packages/cli && npx tsx src/github/__fixtures__/generate.ts
  *
  * The GraphQL pages are hand-shaped to match queries.ts (an "inverse normalize"). A maintainer can
  * replace them with real redacted captures (`gh api graphql --input q.json`) at any time.
- * github-stats.sample.json is written by the e2e test helper `writeStatsSample` (see bottom).
  */
-import { mkdirSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import type { GhComment, GhCommit, GhContributions, GhIssue, GhPullRequest, GhRepo, GitHubDataset } from '../types';
-import { buildSampleDataset } from './sampleDataset';
+import { buildSampleDataset, NOW } from './sampleDataset';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -68,7 +69,8 @@ function authoredNode(pr: GhPullRequest): any {
       nodes: pr.reviews.map((r) => ({ author: { login: r.author, __typename: 'User' }, state: r.state, submittedAt: r.submittedAt, comments: { totalCount: r.inlineComments } })),
     },
     commits: { nodes: [{ commit: { oid: 'f'.repeat(40), statusCheckRollup: pr.headCheckState ? { state: pr.headCheckState } : null } }] },
-    forcePushes: { totalCount: pr.forcePushes ?? 0 },
+    // totalCount ignores itemTypes (it counts every timeline event); only filteredCount is real.
+    forcePushes: { filteredCount: pr.forcePushes ?? 0, totalCount: (pr.forcePushes ?? 0) * 9 + 31 },
   };
 }
 
@@ -114,7 +116,6 @@ function repoNode(r: GhRepo): any {
     stargazerCount: r.stars,
     description: r.description ?? null,
     primaryLanguage: r.language ? { name: r.language, color: r.languageColor ?? null } : null,
-    languages: { edges: r.languages.map((l) => ({ size: l.bytes, node: { name: l.name, color: l.color ?? null } })) },
     openIssues: { totalCount: r.openIssues },
     openPrs: { totalCount: r.openPrs },
   };
@@ -125,12 +126,6 @@ function contributionsNode(c: GhContributions): any {
   for (let i = 0; i < c.calendar.length; i += 7) {
     weeks.push({ contributionDays: c.calendar.slice(i, i + 7).map((d) => ({ date: d.date, weekday: d.weekday, contributionCount: d.count })) });
   }
-  const repo = (r: GhContributions['byRepo'][number]) => ({
-    nameWithOwner: r.name,
-    url: r.url,
-    isPrivate: r.isPrivate,
-    primaryLanguage: r.language ? { name: r.language, color: r.languageColor ?? null } : null,
-  });
   return {
     totalCommitContributions: c.commits,
     totalIssueContributions: c.issues,
@@ -140,9 +135,6 @@ function contributionsNode(c: GhContributions): any {
     totalRepositoryContributions: c.reposCreated,
     restrictedContributionsCount: c.restricted,
     contributionCalendar: { totalContributions: c.total, weeks },
-    commitContributionsByRepository: c.byRepo.filter((r) => r.commits).map((r) => ({ contributions: { totalCount: r.commits }, repository: repo(r) })),
-    pullRequestContributionsByRepository: c.byRepo.filter((r) => r.prs).map((r) => ({ contributions: { totalCount: r.prs }, repository: repo(r) })),
-    pullRequestReviewContributionsByRepository: c.byRepo.filter((r) => r.reviews).map((r) => ({ contributions: { totalCount: r.reviews }, repository: repo(r) })),
   };
 }
 
@@ -202,6 +194,9 @@ export function generateFixtures(ds: GitHubDataset = buildSampleDataset(), outDi
 
   w(outDir, 'dataset.sample.json', ds);
 
+  // sets the clock for --gh-fixtures runs
+  w(gql, 'now.json', { now: NOW.toISOString() });
+
   const repos = ds.repos ?? [];
   const p1 = page(repos, 4, 1);
   w(gql, 'Profile.page1.json', {
@@ -209,9 +204,6 @@ export function generateFixtures(ds: GitHubDataset = buildSampleDataset(), outDi
       rateLimit: rl(1),
       user: {
         login: ds.login,
-        name: ds.name ?? null,
-        avatarUrl: ds.avatarUrl ?? null,
-        createdAt: ds.accountCreatedAt ?? null,
         contributionsCollection: contributionsNode(ds.contributions!),
         repositories: { totalCount: repos.length, pageInfo: p1.pageInfo, nodes: p1.slice.map(repoNode) },
       },
@@ -227,17 +219,47 @@ export function generateFixtures(ds: GitHubDataset = buildSampleDataset(), outDi
     data: { rateLimit: rl(9), ...Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, { issueCount: v }])) },
   });
 
-  for (const [op, list, mk, size] of [
-    ['AuthoredPrs', ds.authoredPrs ?? [], (p: GhPullRequest) => authoredNode(p), 10],
-    ['ReviewedPrs', ds.reviewedPrs ?? [], (p: GhPullRequest) => reviewedNode(p, ds.login), 10],
-  ] as const) {
-    const pages = Math.max(1, Math.ceil(list.length / size));
-    for (let n = 1; n <= pages; n++) {
-      const pg = page(list as GhPullRequest[], size, n);
-      w(gql, `${op}.page${n}.json`, {
-        data: { rateLimit: rl(3), search: { issueCount: list.length, pageInfo: pg.pageInfo, nodes: [...pg.slice.map((p) => mk(p)), ...(n === 1 ? [{}] : [])] } },
-      });
-    }
+  // Months and monthly PR counts: one alias per story month, oldest first.
+  const months = ds.months ?? [];
+  w(gql, 'MonthlyContributions.page1.json', {
+    data: {
+      rateLimit: rl(13),
+      user: Object.fromEntries(
+        months.map((m, i) => [
+          `m${i}`,
+          {
+            totalCommitContributions: m.commits,
+            restrictedContributionsCount: m.restricted,
+            commitContributionsByRepository: m.topRepos.map((r) => ({
+              contributions: { totalCount: r.commits },
+              repository: { nameWithOwner: r.name, isPrivate: r.isPrivate },
+            })),
+          },
+        ]),
+      ),
+    },
+  });
+  w(gql, 'MonthlyPrCounts.page1.json', {
+    data: {
+      rateLimit: rl(26),
+      ...Object.fromEntries((ds.monthlyPrs ?? []).flatMap((m, i) => [[`o${i}`, { issueCount: m.opened }], [`g${i}`, { issueCount: m.merged }]])),
+    },
+  });
+
+  // Authored PRs are searchable (filtered by created:A..B, paged by first); stale page files go.
+  for (const f of readdirSync(gql)) if (/^AuthoredPrs\.page\d+\.json$/.test(f)) rmSync(join(gql, f));
+  w(gql, 'AuthoredPrs.nodes.json', (ds.authoredPrs ?? []).map(authoredNode));
+
+  const reviewed = ds.reviewedPrs ?? [];
+  const reviewedPages = Math.max(1, Math.ceil(reviewed.length / 10));
+  for (let n = 1; n <= reviewedPages; n++) {
+    const pg = page(reviewed, 10, n);
+    w(gql, `ReviewedPrs.page${n}.json`, {
+      data: {
+        rateLimit: rl(3),
+        search: { issueCount: reviewed.length, pageInfo: pg.pageInfo, nodes: [...pg.slice.map((p) => reviewedNode(p, ds.login)), ...(n === 1 ? [{}] : [])] },
+      },
+    });
   }
 
   w(gql, 'OpenLists.page1.json', {
@@ -275,13 +297,39 @@ export function generateFixtures(ds: GitHubDataset = buildSampleDataset(), outDi
     ],
   });
 
-  w(rest, 'user.json', { login: ds.login, name: ds.name ?? null, avatar_url: ds.avatarUrl ?? null, created_at: ds.accountCreatedAt ?? null });
-  const commits = ds.commits ?? [];
-  const q = Math.ceil(commits.length / 4);
-  for (let i = 0; i < 4; i++) {
-    const items = commits.slice(i * q, (i + 1) * q).map(commitItem);
-    w(rest, `searchCommits.${i + 1}.json`, { total_count: Math.round((ds.totalsReported?.commits ?? commits.length) / 4), incomplete_results: false, items });
+  w(rest, 'user.json', { login: ds.login });
+  // Commits are searchable (author-date range, leading word, per_page/page); stale page files go.
+  for (const f of existsSync(rest) ? readdirSync(rest) : []) if (/^searchCommits\.\d+\.json$/.test(f)) rmSync(join(rest, f));
+  w(rest, 'searchCommits.nodes.json', (ds.commits ?? []).map(commitItem));
+  if (existsSync(join(rest, 'searchCommits.totals.json'))) rmSync(join(rest, 'searchCommits.totals.json'));
+
+  // The bigger year the sample is cut from, per month: period-aware fixture answers read it.
+  const words = Object.entries(ds.commitWords ?? {}) as [string, number][];
+  const perMonthWords = months.map(() => ({}) as Record<string, number>);
+  const totalCommits = months.reduce((s, m) => s + m.commits, 0);
+  for (const [word, n] of words) {
+    // largest remainder: month shares of the year total, summing exactly to n
+    const raw = months.map((m) => (totalCommits ? (n * m.commits) / totalCommits : 0));
+    const out = raw.map(Math.floor);
+    const order = raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    const short = n - out.reduce((s, x) => s + x, 0);
+    for (let k = 0; k < short; k++) out[order[k % order.length][1]]++;
+    out.forEach((c, i) => (perMonthWords[i][word] = c));
   }
+  w(
+    gql,
+    'months.json',
+    months.map((m, i) => ({
+      from: m.from,
+      to: m.to,
+      commits: m.commits,
+      restricted: m.restricted,
+      opened: ds.monthlyPrs?.[i]?.opened ?? 0,
+      merged: ds.monthlyPrs?.[i]?.merged ?? 0,
+      topRepos: m.topRepos,
+      words: perMonthWords[i],
+    })),
+  );
 }
 
 if (require.main === module) {

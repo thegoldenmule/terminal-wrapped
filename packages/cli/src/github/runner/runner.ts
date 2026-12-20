@@ -48,6 +48,11 @@ export interface GhRunnerOptions {
   spawnFn?: SpawnFn;
   /** delay before a retry (default 1000ms) */
   retryDelayMs?: number;
+  /**
+   * REST search calls run one at a time, at least this far apart (default 2100ms: under the
+   * 30-per-minute search limit, and no concurrent searches, which trip GitHub's secondary limit).
+   */
+  searchIntervalMs?: number;
   ghBinary?: string;
 }
 
@@ -222,6 +227,25 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
   const cache: GhCache | null = opts.cacheImpl ?? (opts.cache ? createDiskCache({ dir: opts.cacheDir, refresh: opts.refresh }) : null);
   const host = process.env.GH_HOST || 'github.com';
   const retryDelay = opts.retryDelayMs ?? 1000;
+  const searchInterval = opts.searchIntervalMs ?? 2100;
+  let searchChain: Promise<void> = Promise.resolve();
+  let lastSearchStart = -Infinity;
+
+  /** Serialize REST searches and space their starts. */
+  async function paced<T>(fn: () => Promise<T>): Promise<T> {
+    const prev = searchChain;
+    let release!: () => void;
+    searchChain = new Promise<void>((r) => (release = r));
+    await prev;
+    try {
+      const wait = lastSearchStart + searchInterval - Date.now();
+      if (wait > 0) await sleep(wait);
+      lastSearchStart = Date.now();
+      return await fn();
+    } finally {
+      release();
+    }
+  }
   let login = '';
   let callsMade = 0;
   let cacheHits = 0;
@@ -230,13 +254,16 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
   async function call(kind: 'graphql' | 'rest', args: string[], input: string | undefined, label: string) {
     if (!budget.tryTake()) throw new GhBudgetExhausted();
     callsMade++;
-    const t0 = Date.now();
-    const raw = await sem.run(() =>
-      execGh(spawnFn, bin, args, {
-        input,
-        timeoutMs: kind === 'graphql' ? opts.graphqlTimeoutMs ?? 45_000 : opts.restTimeoutMs ?? 30_000,
-      }),
-    );
+    let t0 = Date.now();
+    const exec = () =>
+      sem.run(() => {
+        t0 = Date.now();
+        return execGh(spawnFn, bin, args, {
+          input,
+          timeoutMs: kind === 'graphql' ? opts.graphqlTimeoutMs ?? 45_000 : opts.restTimeoutMs ?? 30_000,
+        });
+      });
+    const raw = kind === 'rest' && /^search\//.test(label.replace(/^\//, '')) ? await paced(exec) : await exec();
     try {
       const res = classifyGhResult(raw, kind);
       const rl = (res.body as { data?: { rateLimit?: GhRateLimitInfo } })?.data?.rateLimit;

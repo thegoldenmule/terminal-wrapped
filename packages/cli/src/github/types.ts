@@ -2,9 +2,7 @@
  * GitHub source: normalized dataset types + runner contract.
  * Detectors depend on these types only, never on raw API shapes.
  */
-import type { GhShellSignals, GitHubShameId, Receipt, ShameItem } from '../analytics/models';
-
-export type { GhShellSignals } from '../analytics/models';
+import type { GitHubShameId, GitHubStats, Period, Receipt, ShameItem } from '../analytics/models';
 
 // ----------------------------------------------------------------------------
 // Runner
@@ -131,7 +129,6 @@ export interface GhRepo {
   description?: string;
   language?: string;
   languageColor?: string;
-  languages: { name: string; color?: string; bytes: number }[];
   openIssues: number;
   openPrs: number;
 }
@@ -183,16 +180,6 @@ export interface GhContributions {
   reposWithCommits: number;
   reposCreated: number;
   calendar: { date: string; count: number; weekday: number }[];
-  byRepo: {
-    name: string;
-    url: string;
-    isPrivate: boolean;
-    language?: string;
-    languageColor?: string;
-    commits: number;
-    prs: number;
-    reviews: number;
-  }[];
 }
 
 export interface GhCounts {
@@ -203,15 +190,39 @@ export interface GhCounts {
   issuesOpened: number;
   issuesNotPlanned: number;
   ignoredClosed: number;
-  revertPrs: number;
   pendingRequests: number;
+}
+
+/** One calendar month, cut to the period. Dates are local YYYY-MM-DD, inclusive. */
+export interface GhMonth {
+  from: string;
+  to: string;
+  /** false when the period covers only part of this calendar month */
+  full: boolean;
+  commits: number;
+  restricted: number;
+  /** <= 5, most commits first */
+  topRepos: { name: string; isPrivate: boolean; commits: number }[];
+}
+
+/** Words counted over every commit in the period (exact, via commit search totals). */
+export type CommitWord = 'claude' | 'copilot' | 'fix' | 'revert' | 'wip';
+
+/** Offline gh/git signals from shell history. Never emitted. */
+export interface GhShellSignals {
+  terminalApprovals: number;
+  terminalLgtmApprovals: number;
+  adminMerges: number;
+  ciWatching: number;
+  forcePushes: number;
+  /** from git commit -m "..." (max 500), redacted; fallback text only */
+  commitMessages: { message: string; at?: string }[];
+  /** editor = the most launched one */
+  launches: { claude: number; editor?: { name: string; count: number } };
 }
 
 export interface GitHubDataset {
   login: string;
-  name?: string;
-  avatarUrl?: string;
-  accountCreatedAt?: string;
   contributions: GhContributions | null;
   repos: GhRepo[] | null;
   counts: GhCounts | null;
@@ -223,6 +234,13 @@ export interface GitHubDataset {
   comments: GhComment[] | null;
   commits: GhCommit[] | null;
   shell: GhShellSignals | null;
+  months: GhMonth[] | null;
+  /** same order as months */
+  monthlyPrs: { opened: number; merged: number }[] | null;
+  commitWords: Partial<Record<CommitWord, number>> | null;
+  coverage: GitHubStats['meta']['coverage'];
+  /** false when repository pages were left unread */
+  reposComplete: boolean;
   /** totals reported by search (issueCount / total_count) for sampled lists */
   totalsReported?: {
     authoredPrs?: number;
@@ -256,6 +274,7 @@ export interface DetectorContext {
   login: string;
   from: Date;
   to: Date;
+  period: Period;
   now: Date;
   deep: boolean;
   /** false under --no-quotes: detectors must not put user text in summaries */
@@ -267,11 +286,11 @@ export interface DetectorContext {
   isPrivate(repo: GhRepoRef | string): boolean;
 }
 
-/** A detector result: a ShameItem plus template facts for highlights (stripped before output). */
-export interface GhShameResult extends ShameItem {
-  id: GitHubShameId;
+/** A detector result. rankShame adds the omitted fields and strips `facts`. */
+export type ShameDraft = Omit<ShameItem, 'shareLine' | 'contribution' | 'rank' | 'tier'> & {
+  /** internal; stripped before output */
   facts?: Record<string, string | number>;
-}
+};
 
 export interface DetectorDef {
   id: GitHubShameId;
@@ -280,5 +299,5 @@ export interface DetectorDef {
   /** at least one must be non-null */
   anyOf?: (keyof GitHubDataset)[];
   tier: 'default' | 'deep';
-  run(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null;
+  run(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null;
 }

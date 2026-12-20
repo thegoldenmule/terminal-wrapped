@@ -1,23 +1,38 @@
 /** Issue detectors: rejected-issues, ghosted-issues. */
 import { inRange } from '../range';
-import type { DetectorContext, GhShameResult, GitHubDataset } from '../types';
-import { daysBetween, fmt, plural } from '../util';
+import type { Basis } from '../../analytics/models';
+import type { DetectorContext, ShameDraft, GitHubDataset } from '../types';
+import { coverageNote, daysBetween, fmt, plural } from '../util';
 import { makeItem } from './common';
+import { chargeTitle } from './shareCopy';
 
-export function rejectedIssues(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+/** The issue list has no window coverage: it is exact when GitHub reported no more issues than were read. */
+function issueBasis(ds: GitHubDataset): { basis: Basis; footnote?: string } {
+  const read = ds.issues?.length ?? 0;
+  const total = ds.totalsReported?.issues;
+  if (total === undefined || total <= read) return { basis: 'exact' };
+  const footnote = coverageNote({ read, total, monthsRead: 0, monthsTotal: 0, complete: false }, 'issues');
+  return footnote ? { basis: 'sample', footnote } : { basis: 'sample' };
+}
+
+export function rejectedIssues(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const list = (ds.issues ?? []).filter(
     (i) => (i.stateReason === 'NOT_PLANNED' || i.stateReason === 'DUPLICATE') && (inRange(i.closedAt, ctx) || inRange(i.createdAt, ctx)),
   );
-  const count = Math.max(list.length, ds.counts?.issuesNotPlanned ?? 0);
+  const exactCount = ds.counts?.issuesNotPlanned ?? 0;
+  const count = Math.max(list.length, exactCount);
   if (!count) return null;
+  // The search count is exact for the period; the list only adds duplicates it does not cover.
+  const basis = exactCount >= list.length && ds.counts ? { basis: 'exact' as const } : issueBasis(ds);
   const dupes = list.filter((i) => i.stateReason === 'DUPLICATE').length;
   return makeItem({
     id: 'rejected-issues',
-    title: 'Not Planned',
+    title: chargeTitle['rejected-issues'],
     stat: plural(count, 'issue') + ' rejected',
-    summary: `**${fmt(count)}** of your issues were closed as "not planned"${dupes ? ` or duplicates (**${fmt(dupes)}** already existed)` : ''}. Thanks for your feedback.`,
+    summary: `**${fmt(count)}** of your issues ${count === 1 ? 'was' : 'were'} closed as "not planned"${dupes ? ` or as duplicates (**${fmt(dupes)}** already existed)` : ''}. Thanks for your feedback.`,
     count,
     severity: count >= 10 ? 3 : count >= 4 ? 2 : 1,
+    ...basis,
     receipts: list
       .sort((a, b) => (b.closedAt ?? '').localeCompare(a.closedAt ?? ''))
       .map((i) =>
@@ -34,7 +49,7 @@ export function rejectedIssues(ds: GitHubDataset, ctx: DetectorContext): GhShame
   });
 }
 
-export function ghostedIssues(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+export function ghostedIssues(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const me = ctx.login.toLowerCase();
   const hits = (ds.issues ?? [])
     .filter((i) => i.state === 'OPEN' && daysBetween(i.createdAt, ctx.now) >= 30)
@@ -48,11 +63,12 @@ export function ghostedIssues(ds: GitHubDataset, ctx: DetectorContext): GhShameR
   if (!hits.length) return null;
   return makeItem({
     id: 'ghosted-issues',
-    title: 'Ghosted',
+    title: chargeTitle['ghosted-issues'],
     stat: plural(hits.length, 'issue') + ' ghosted',
-    summary: `You opened **${fmt(hits.length)}** issues, people replied, and you never came back. They replied. You didn't.`,
+    summary: `**${fmt(hits.length)}** of your open issues got a reply from someone else, and none from you since. The thread is still open. So is the question.`,
     count: hits.length,
     severity: hits.length >= 10 ? 3 : hits.length >= 5 ? 2 : 1,
+    ...issueBasis(ds),
     receipts: hits.map((x) =>
       ctx.receipt({
         repo: x.i.repo,

@@ -1,4 +1,5 @@
-/** Small helpers shared by aggregate, detectors and highlights. */
+/** Small helpers shared by the detectors and the story. */
+import type { Coverage } from '../analytics/models';
 import { isBotLogin } from './normalize';
 import type { GhPullRequest, GhReview } from './types';
 
@@ -107,4 +108,24 @@ export function bump<K>(m: Map<K, number>, k: K, by = 1): void {
 
 export function pct(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0;
+}
+
+/** "commits" -> "commit", "pull requests" -> "pull request" (plural nouns only). */
+function singular(noun: string): string {
+  return noun.endsWith('s') ? noun.slice(0, -1) : noun;
+}
+
+const nounFor = (n: number, noun: string) => (n === 1 ? singular(noun) : noun);
+
+/**
+ * The only source of basis wording: says what was read when a list is incomplete,
+ * undefined when it is complete. `noun` is plural ("commits", "pull requests").
+ *   total known:   "From 800 of 12,471 commits, read in batches from 12 of 12 months."
+ *   total unknown: "From the 800 commits GitHub returned."
+ */
+export function coverageNote(cov: Coverage, noun: string): string | undefined {
+  if (cov.complete) return undefined;
+  if (cov.total === null) return `From the ${fmt(cov.read)} ${nounFor(cov.read, noun)} GitHub returned.`;
+  const months = cov.monthsTotal > 0 ? `, read in batches from ${fmt(cov.monthsRead)} of ${plural(cov.monthsTotal, 'month')}` : '';
+  return `From ${fmt(cov.read)} of ${fmt(cov.total)} ${nounFor(cov.total, noun)}${months}.`;
 }

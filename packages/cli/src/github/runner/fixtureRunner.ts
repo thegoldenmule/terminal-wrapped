@@ -3,14 +3,26 @@
  * Used by tests and `--gh-fixtures <dir>`. Counts calls against the budget like the real runner.
  *
  * Directory layout:
+ *   <dir>/<Op>.nodes.json          searchable: an array of search nodes. Filtered by `created:A..B`
+ *                                  in $q, newest first, paged by $first with cursor "cursor:<offset>"
  *   <dir>/<Op>.page<N>.json        GraphQL response bodies ({data, errors?}); N from the cursor
  *                                  (cursors in fixtures end with the next page number, e.g. "cursor:2")
+ *   <dir>/rest/searchCommits.nodes.json
+ *                                  searchable search/commits items: filtered by `author-date:A..B`,
+ *                                  then by any leading word in q, paged by per_page/page
+ *   <dir>/months.json              optional per-month table (FixtureMonth[]) of the bigger year the
+ *                                  sample is cut from. When present, every period-dependent answer
+ *                                  respects the requested dates: Profile totals and calendar, Counts,
+ *                                  MonthlyContributions, MonthlyPrCounts, and search/commits
+ *                                  total_count (commits and commit words). Partial months are
+ *                                  scaled by the days they overlap.
  *   <dir>/rest/<slug>.<n>.json     REST bodies; slug = camelCased path ("search/commits" -> "searchCommits"),
  *   <dir>/rest/<slug>.json         n = 1-based call count for that slug (falls back to the un-numbered file)
  *   (<dir>/../rest/ is also searched)
  */
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { formatLocalDate } from '../../util/dateRange';
 import type { Logger } from '../../util/logger';
 import type { CallBudgetLike, GhRateLimitInfo, GhRunner } from '../types';
 import { CallBudget } from './budget';
@@ -28,6 +40,12 @@ export interface FixtureMap {
   graphql?: Record<string, GqlFixture>;
   /** REST path (exact, or prefix ending in '*') -> body or function */
   rest?: Record<string, RestFixture>;
+  /** searchable GraphQL ops: op name -> search nodes (see <Op>.nodes.json) */
+  nodes?: Record<string, unknown[]>;
+  /** searchable search/commits items (see rest/searchCommits.nodes.json) */
+  commitNodes?: unknown[];
+  /** per-month table for period-aware answers (see <dir>/months.json) */
+  months?: FixtureMonth[];
   /** op name or REST path -> injected failure */
   fail?: Record<string, FixtureFailure>;
   version?: string;
@@ -51,6 +69,162 @@ export function pageFromVars(vars: Record<string, unknown>): number {
     if (m) return Number(m[1]);
   }
   return 1;
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const FIXTURE_RATE = { cost: 1, remaining: 4900, resetAt: '2026-12-20T13:00:00Z' };
+
+/** A search response over `nodes`, as GitHub would page it. */
+export function searchNodesResponse(nodes: unknown[], vars: Record<string, unknown>): unknown {
+  const q = String(vars.q ?? '');
+  const m = /\bcreated:(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})/.exec(q);
+  const day = (iso: string) => formatLocalDate(new Date(iso));
+  const list = (nodes as any[])
+    .filter((n) => n && typeof n === 'object' && typeof n.createdAt === 'string')
+    .filter((n) => !m || (day(n.createdAt) >= m[1] && day(n.createdAt) <= m[2]))
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const cursor = typeof vars.after === 'string' ? /cursor:(\d+)/.exec(vars.after) : null;
+  const offset = cursor ? Number(cursor[1]) : 0;
+  const first = Math.max(1, Number(vars.first) || 25);
+  const hasNextPage = offset + first < list.length;
+  return {
+    data: {
+      rateLimit: FIXTURE_RATE,
+      search: {
+        issueCount: list.length,
+        pageInfo: { hasNextPage, endCursor: hasNextPage ? `cursor:${offset + first}` : null },
+        nodes: list.slice(offset, offset + first),
+      },
+    },
+  };
+}
+
+/** One month (or the period's piece of it) of the year a fixture sample is cut from. */
+export interface FixtureMonth {
+  /** local YYYY-MM-DD, inclusive */
+  from: string;
+  to: string;
+  commits: number;
+  restricted: number;
+  opened: number;
+  merged: number;
+  topRepos: { name: string; isPrivate: boolean; commits: number }[];
+  /** commits in this month mentioning each word */
+  words: Record<string, number>;
+}
+
+const dayNum = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000;
+
+/** Share of month m that lies inside a..b (0..1). */
+function overlap(m: { from: string; to: string }, a: string, b: string): number {
+  const s = Math.max(dayNum(m.from), dayNum(a));
+  const e = Math.min(dayNum(m.to), dayNum(b));
+  return e < s ? 0 : (e - s + 1) / (dayNum(m.to) - dayNum(m.from) + 1);
+}
+
+/** Sum of `get` over the table, restricted to a..b (partial months scaled by days). */
+export function sumMonths(months: FixtureMonth[], a: string, b: string, get: (m: FixtureMonth) => number): number {
+  return Math.round(months.reduce((s, m) => s + get(m) * overlap(m, a, b), 0));
+}
+
+/** Share of the whole table's span that lies inside a..b. */
+function spanShare(months: FixtureMonth[], a: string, b: string): number {
+  if (!months.length) return 1;
+  return overlap({ from: months[0].from, to: months[months.length - 1].to }, a, b);
+}
+
+const RANGE_RE = /(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})/;
+const localDay = (iso: unknown) => formatLocalDate(new Date(String(iso)));
+
+/** Make a GraphQL fixture body answer for the requested dates. Unknown ops pass through. */
+export function periodAware(op: string, body: unknown, vars: Record<string, unknown>, months: FixtureMonth[]): unknown {
+  if (op === 'MonthlyContributions') {
+    const user: Record<string, unknown> = {};
+    for (let i = 0; typeof vars[`f${i}`] === 'string'; i++) {
+      const a = localDay(vars[`f${i}`]);
+      const b = localDay(vars[`t${i}`]);
+      const best = [...months].sort((x, y) => overlap(y, a, b) - overlap(x, a, b))[0];
+      const share = best ? overlap(best, a, b) : 0;
+      user[`m${i}`] = {
+        totalCommitContributions: sumMonths(months, a, b, (m) => m.commits),
+        restrictedContributionsCount: sumMonths(months, a, b, (m) => m.restricted),
+        commitContributionsByRepository: (share ? best.topRepos : [])
+          .map((r) => ({ contributions: { totalCount: Math.round(r.commits * share) }, repository: { nameWithOwner: r.name, isPrivate: r.isPrivate } }))
+          .filter((r) => r.contributions.totalCount > 0),
+      };
+    }
+    return { data: { rateLimit: FIXTURE_RATE, user } };
+  }
+  if (op === 'MonthlyPrCounts') {
+    const data: Record<string, unknown> = { rateLimit: FIXTURE_RATE };
+    for (const [k, q] of Object.entries(vars)) {
+      const r = RANGE_RE.exec(String(q));
+      if (!r) continue;
+      data[k] = { issueCount: sumMonths(months, r[1], r[2], (m) => (k.startsWith('g') ? m.merged : m.opened)) };
+    }
+    return { data };
+  }
+  const out = JSON.parse(JSON.stringify(body ?? null));
+  if (op === 'Profile' && out?.data?.user?.contributionsCollection && typeof vars.from === 'string') {
+    const a = localDay(vars.from);
+    const b = localDay(vars.to);
+    const share = spanShare(months, a, b);
+    const cc = out.data.user.contributionsCollection;
+    const cal = cc.contributionCalendar ?? { weeks: [] };
+    cal.weeks = (cal.weeks ?? [])
+      .map((w: any) => ({ ...w, contributionDays: (w.contributionDays ?? []).filter((d: any) => d.date >= a && d.date <= b) }))
+      .filter((w: any) => w.contributionDays.length);
+    cal.totalContributions = cal.weeks.reduce((s: number, w: any) => s + w.contributionDays.reduce((t: number, d: any) => t + (d.contributionCount ?? 0), 0), 0);
+    cc.contributionCalendar = cal;
+    cc.totalCommitContributions = sumMonths(months, a, b, (m) => m.commits);
+    cc.restrictedContributionsCount = sumMonths(months, a, b, (m) => m.restricted);
+    cc.totalPullRequestContributions = sumMonths(months, a, b, (m) => m.opened);
+    for (const k of ['totalPullRequestReviewContributions', 'totalIssueContributions', 'totalRepositoriesWithContributedCommits', 'totalRepositoryContributions']) {
+      if (typeof cc[k] === 'number') cc[k] = Math.round(cc[k] * share);
+    }
+    return out;
+  }
+  if (op === 'Counts' && out?.data) {
+    const r = RANGE_RE.exec(String(vars.prsOpened ?? ''));
+    if (!r) return out;
+    const share = spanShare(months, r[1], r[2]);
+    out.data.prsOpened = { issueCount: sumMonths(months, r[1], r[2], (m) => m.opened) };
+    out.data.prsMerged = { issueCount: sumMonths(months, r[1], r[2], (m) => m.merged) };
+    for (const k of ['prsClosedUnmerged', 'issuesOpened', 'issuesNotPlanned', 'ignoredClosed']) {
+      if (typeof out.data[k]?.issueCount === 'number') out.data[k] = { issueCount: Math.round(out.data[k].issueCount * share) };
+    }
+    return out;
+  }
+  return body;
+}
+
+/** A search/commits response over `items`: author-date range, then leading words, newest first. */
+export function searchCommitsResponse(items: unknown[], params: Record<string, string | number>, months?: FixtureMonth[]): unknown {
+  const q = String(params.q ?? '');
+  const m = /\bauthor-date:(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})/.exec(q);
+  const words: string[] = [];
+  for (const tok of q.split(/\s+/).filter(Boolean)) {
+    if (tok.includes(':')) break;
+    words.push(tok.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+  }
+  const date = (it: any): string => String(it?.commit?.author?.date ?? '');
+  const list = (items as any[])
+    .filter((it) => it && date(it))
+    .filter((it) => !m || (date(it).slice(0, 10) >= m[1] && date(it).slice(0, 10) <= m[2]))
+    .filter((it) => words.every((w) => !w || new RegExp(`\\b${w}\\b`, 'i').test(String(it?.commit?.message ?? ''))))
+    .sort((a, b) => Date.parse(date(b)) - Date.parse(date(a)));
+  const perPage = Math.max(1, Number(params.per_page) || 30);
+  const page = Math.max(1, Number(params.page) || 1);
+  // The sample is a slice of a bigger year: report that year's total for the same dates.
+  let hint = 0;
+  if (months?.length && words.length <= 1) {
+    const a = m ? m[1] : months[0].from;
+    const b = m ? m[2] : months[months.length - 1].to;
+    hint = sumMonths(months, a, b, (mo) => (words.length ? mo.words[words[0]] ?? 0 : mo.commits));
+  }
+  const total = Math.max(list.length, hint);
+  return { total_count: total, incomplete_results: false, items: list.slice((page - 1) * perPage, page * perPage) };
 }
 
 function failure(kind: FixtureFailure, what: string): Error {
@@ -91,6 +265,15 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
     return JSON.parse(readFileSync(file, 'utf8'));
   };
 
+  let monthsCache: FixtureMonth[] | null | undefined;
+  const monthTable = (): FixtureMonth[] | undefined => {
+    if (monthsCache === undefined) {
+      const t = dir ? readJson(join(dir, 'months.json')) : map.months;
+      monthsCache = Array.isArray(t) ? (t as FixtureMonth[]) : null;
+    }
+    return monthsCache ?? undefined;
+  };
+
   /** Run a fixture body through the real classifier so partial-error handling matches production. */
   const asResult = (body: unknown, kind: 'graphql' | 'rest') => {
     const hasErrors = !!(body && typeof body === 'object' && Array.isArray((body as { errors?: unknown }).errors));
@@ -124,7 +307,10 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
       take(op);
       const page = pageFromVars(variables);
       let body: unknown;
-      if (dir) {
+      const searchable = dir ? readJson(join(dir, `${op}.nodes.json`)) : map.nodes?.[op];
+      if (Array.isArray(searchable)) {
+        body = searchNodesResponse(searchable, variables);
+      } else if (dir) {
         body = readJson(join(dir, `${op}.page${page}.json`));
       } else {
         const f = map.graphql?.[op];
@@ -132,6 +318,8 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
         else if (Array.isArray(f)) body = f[page - 1];
         else body = f;
       }
+      const months = monthTable();
+      if (months && ['Profile', 'Counts', 'MonthlyContributions', 'MonthlyPrCounts'].includes(op)) body = periodAware(op, body, variables, months);
       if (body === undefined) throw new GhCallError('not-found', `no fixture for GraphQL ${op} page ${page}`, 404);
       const res = asResult(body, 'graphql');
       const rl = (res.body as { data?: { rateLimit?: GhRateLimitInfo } })?.data?.rateLimit;
@@ -147,7 +335,15 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
       const n = (restCounts.get(slug) ?? 0) + 1;
       restCounts.set(slug, n);
       let body: unknown;
-      if (dir) {
+      const commitNodes =
+        clean === 'search/commits'
+          ? dir
+            ? [join(dir, 'rest'), join(dir, '..', 'rest')].map((b) => readJson(join(b, 'searchCommits.nodes.json'))).find(Array.isArray)
+            : map.commitNodes
+          : undefined;
+      if (Array.isArray(commitNodes)) {
+        body = searchCommitsResponse(commitNodes, params, monthTable());
+      } else if (dir) {
         for (const base of [join(dir, 'rest'), join(dir, '..', 'rest')]) {
           body = readJson(join(base, `${slug}.${n}.json`)) ?? readJson(join(base, `${slug}.json`));
           if (body !== undefined) break;

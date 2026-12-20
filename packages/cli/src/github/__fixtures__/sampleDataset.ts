@@ -1,10 +1,9 @@
 /**
  * A full normalized dataset that triggers every GitHub detector at least once.
- * `dataset.sample.json` is generated from this (see scripts in the github tests) and drives the
- * end-to-end buildGitHubStats test and the sample stats for the web team.
+ * `dataset.sample.json` and the GraphQL/REST fixtures are generated from this (see generate.ts).
+ * The calendar, months and totals are derived from one table, so they always agree.
  */
-import type { GhShellSignals } from '../../analytics/models';
-import type { GhCommit, GhContributions, GhPullRequest, GitHubDataset } from '../types';
+import type { GhCommit, GhContributions, GhMonth, GhPullRequest, GhShellSignals, GitHubDataset } from '../types';
 import {
   daysAgo,
   LOGIN,
@@ -172,7 +171,7 @@ function authoredPrs(): GhPullRequest[] {
     );
   });
   // solo self-merge in own repo (cowboy summary only)
-  out.push(makePr({ repo: TOOL, number: 12, title: 'Solo change', createdAt: daysAgo(40), mergedAt: daysAgo(40), mergedBy: LOGIN, headCheckState: 'SUCCESS' }));
+  out.push(makePr({ repo: TOOL, number: 12, title: 'Solo change', createdAt: daysAgo(40), mergedAt: plusSecs(daysAgo(40), 19), mergedBy: LOGIN, headCheckState: 'SUCCESS' }));
   // merged red #2 (reviewed by someone, so not cowboy)
   out.push(
     makePr({
@@ -278,12 +277,13 @@ function commits(): GhCommit[] {
     makeCommit('try again', { repo: API, sha: 'b1b2c3d000000000000000000000000000000004', ...t('2026-10-05T03:43:00.000-04:00') }),
     // late night
     makeCommit('Add retry metrics', { repo: API, sha: 'c1b2c3d000000000000000000000000000000001', ...t('2026-09-12T03:47:00.000-07:00') }),
-    // self revert
+    // self revert (quotes the subject and SHA of the commit below it)
     makeCommit('Revert "add cache"\n\nThis reverts commit 1234567890abcdef1234567890abcdef12345678.', {
       repo: TOOL,
       sha: 'd1b2c3d000000000000000000000000000000001',
       ...t('2026-08-20T15:00:00.000-05:00'),
     }),
+    makeCommit('add cache', { repo: TOOL, sha: '1234567890abcdef1234567890abcdef12345678', ...t('2026-08-19T11:00:00.000-05:00') }),
   ];
   // AI co-authored commits
   for (let i = 0; i < 6; i++) {
@@ -308,67 +308,106 @@ function commits(): GhCommit[] {
   return list.sort((a, b) => Date.parse(b.authoredAt) - Date.parse(a.authoredAt));
 }
 
-function contributions(): GhContributions {
-  const calendar: GhContributions['calendar'] = [];
-  for (let d = 365; d >= 0; d--) {
-    const date = daysAgo(d).slice(0, 10);
+const COMPANY = API.name;
+const SITE = WEB.name;
+const SIDE = TOOL.name;
+const HIDDEN = SECRET.name;
+
+/**
+ * One row per calendar month of the period. `pace` is the weekday baseline of the calendar;
+ * `repos` is most-committed first. `reviews` covers reviews, issues and new repos.
+ */
+const YEAR: { month: string; pace: number; restricted: number; opened: number; merged: number; reviews: number; repos: string[] }[] = [
+  { month: '2025-12', pace: 1, restricted: 2, opened: 0, merged: 0, reviews: 1, repos: [SIDE, COMPANY] },
+  { month: '2026-01', pace: 2, restricted: 6, opened: 1, merged: 0, reviews: 3, repos: [SIDE, COMPANY, HIDDEN] },
+  { month: '2026-02', pace: 2, restricted: 3, opened: 0, merged: 0, reviews: 2, repos: [HIDDEN, SIDE] },
+  { month: '2026-03', pace: 3, restricted: 10, opened: 1, merged: 1, reviews: 5, repos: [COMPANY, SIDE, SITE] },
+  { month: '2026-04', pace: 4, restricted: 14, opened: 2, merged: 1, reviews: 4, repos: [COMPANY, SITE] },
+  { month: '2026-05', pace: 3, restricted: 8, opened: 1, merged: 0, reviews: 4, repos: [SIDE, COMPANY] },
+  { month: '2026-06', pace: 2, restricted: 7, opened: 2, merged: 2, reviews: 4, repos: [SITE, SIDE, COMPANY] },
+  { month: '2026-07', pace: 0, restricted: 1, opened: 1, merged: 1, reviews: 1, repos: [SIDE] },
+  { month: '2026-08', pace: 3, restricted: 9, opened: 3, merged: 2, reviews: 4, repos: [COMPANY, SIDE] },
+  { month: '2026-09', pace: 5, restricted: 16, opened: 1, merged: 1, reviews: 5, repos: [COMPANY, SITE, HIDDEN] },
+  { month: '2026-10', pace: 6, restricted: 17, opened: 3, merged: 2, reviews: 5, repos: [COMPANY, SITE, SIDE] },
+  { month: '2026-11', pace: 5, restricted: 12, opened: 4, merged: 5, reviews: 5, repos: [SITE, COMPANY] },
+  { month: '2026-12', pace: 4, restricted: 7, opened: 2, merged: 2, reviews: 2, repos: [SIDE, COMPANY, HIDDEN] },
+];
+/** A quiet fortnight in February, strictly between two active days. */
+const SILENCE = { from: '2026-02-05', to: '2026-02-19' };
+const PEAK_DAY = '2026-09-11';
+
+const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
+
+function calendar(): GhContributions['calendar'] {
+  return Array.from({ length: 365 }, (_, i) => {
+    const date = daysAgo(364 - i).slice(0, 10);
     const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
-    // a 12-day streak ending 30 days ago, a sprinkling elsewhere, nothing in the last 2 days
-    let count = 0;
-    if (d >= 30 && d < 42) count = 3 + (d % 4);
-    else if (d > 2 && d % 3 === 0) count = 1 + (d % 5);
-    if (d === 100) count = 31;
-    calendar.push({ date, count, weekday });
-  }
+    const day = Number(date.slice(8));
+    const { pace } = YEAR.find((m) => date.startsWith(m.month))!;
+    const weekend = weekday === 0 || weekday === 6;
+    let count = weekend ? (day % 5 === 0 ? 1 : 0) : pace + (day % 4);
+    if (pace === 0) count = [8, 21, 30].includes(day) ? 4 : 0;
+    if (date >= SILENCE.from && date <= SILENCE.to) count = 0;
+    if (date === PEAK_DAY) count = 41;
+    return { date, count, weekday };
+  });
+}
+
+/** Contributions = commits + restricted + PRs opened + reviews, per month. */
+function months(): GhMonth[] {
+  const days = calendar();
+  return YEAR.map((m) => {
+    const own = days.filter((d) => d.date.startsWith(m.month));
+    const commits = sum(own.map((d) => d.count)) - m.restricted - m.opened - m.reviews;
+    const isPrivate = (name: string) => name === HIDDEN;
+    const shares = m.repos.length === 1 ? [1] : [0.6, 0.25, 0.1];
+    return {
+      from: own[0].date,
+      to: own[own.length - 1].date,
+      full: own[0].date.endsWith('-01') && m.month !== '2026-12',
+      commits,
+      restricted: m.restricted,
+      topRepos: m.repos.map((name, i) => ({ name, isPrivate: isPrivate(name), commits: Math.round(commits * shares[i]) })),
+    };
+  });
+}
+
+function contributions(): GhContributions {
+  const days = calendar();
+  const ms = months();
   return {
-    total: calendar.reduce((s, x) => s + x.count, 0),
-    commits: 640,
-    prs: 21,
+    total: sum(days.map((d) => d.count)),
+    commits: sum(ms.map((m) => m.commits)),
+    prs: sum(YEAR.map((m) => m.opened)),
     reviews: 38,
     issues: 5,
-    restricted: 112,
-    reposWithCommits: 6,
+    restricted: sum(YEAR.map((m) => m.restricted)),
+    reposWithCommits: 4,
     reposCreated: 2,
-    calendar,
-    byRepo: [
-      { name: TOOL.name, url: `https://github.com/${TOOL.name}`, isPrivate: false, language: 'TypeScript', languageColor: '#3178c6', commits: 310, prs: 7, reviews: 0 },
-      { name: API.name, url: `https://github.com/${API.name}`, isPrivate: false, language: 'TypeScript', languageColor: '#3178c6', commits: 180, prs: 8, reviews: 20 },
-      { name: WEB.name, url: `https://github.com/${WEB.name}`, isPrivate: false, language: 'JavaScript', languageColor: '#f1e05a', commits: 90, prs: 3, reviews: 18 },
-      { name: SECRET.name, url: `https://github.com/${SECRET.name}`, isPrivate: true, language: 'Go', languageColor: '#00ADD8', commits: 60, prs: 1, reviews: 0 },
-    ],
+    calendar: days,
   };
 }
 
 function shell(): GhShellSignals {
   return {
-    ghCommands: 214,
-    topSubcommands: [
-      { cmd: 'gh pr create', count: 41 },
-      { cmd: 'gh pr checkout', count: 33 },
-      { cmd: 'gh run watch', count: 18 },
-      { cmd: 'gh pr review', count: 9 },
-      { cmd: 'gh pr merge', count: 7 },
-    ],
     terminalApprovals: 9,
     terminalLgtmApprovals: 6,
     adminMerges: 4,
     ciWatching: 27,
-    authLogins: 3,
-    reposCreated: 2,
     forcePushes: 11,
-    amends: 37,
     commitMessages: [{ message: 'asdf', at: '2026-11-01T10:00:00.000Z' }],
+    launches: { claude: 212, editor: { name: 'code', count: 9 } },
   };
 }
 
 /** @param opts.plantToken include a fake ghp_ token in a comment (tests only; never written to JSON fixtures) */
 export function buildSampleDataset(opts: { plantToken?: boolean } = {}): GitHubDataset {
   const repos = [
-    makeRepo({ name: TOOL.name, pushedAt: daysAgo(2), createdAt: daysAgo(800), stars: 40, languages: [{ name: 'TypeScript', color: '#3178c6', bytes: 220_000 }, { name: 'Shell', color: '#89e051', bytes: 4_000 }] }),
-    makeRepo({ name: SECRET.name, isPrivate: true, pushedAt: daysAgo(14), createdAt: daysAgo(500), language: 'Go', languageColor: '#00ADD8', languages: [{ name: 'Go', color: '#00ADD8', bytes: 90_000 }] }),
-    makeRepo({ name: `${LOGIN}/dotfiles-legacy`, pushedAt: daysAgo(611), createdAt: daysAgo(2000), stars: 12, openIssues: 3, description: 'My old dotfiles', language: 'Shell', languageColor: '#89e051', languages: [{ name: 'Shell', color: '#89e051', bytes: 12_000 }] }),
-    makeRepo({ name: `${LOGIN}/half-baked-game`, pushedAt: daysAgo(200), createdAt: daysAgo(700), language: 'Rust', languageColor: '#dea584', languages: [{ name: 'Rust', color: '#dea584', bytes: 30_000 }] }),
-    makeRepo({ name: `${LOGIN}/todo-app-9000`, pushedAt: '2026-03-03T18:00:00Z', createdAt: '2026-03-01T09:00:00Z', description: 'The last todo app I will ever write', languages: [{ name: 'TypeScript', color: '#3178c6', bytes: 3_000 }] }),
+    makeRepo({ name: TOOL.name, pushedAt: daysAgo(2), createdAt: daysAgo(800), stars: 40 }),
+    makeRepo({ name: SECRET.name, isPrivate: true, pushedAt: daysAgo(14), createdAt: daysAgo(500), language: 'Go', languageColor: '#00ADD8' }),
+    makeRepo({ name: `${LOGIN}/dotfiles-legacy`, pushedAt: daysAgo(811), createdAt: daysAgo(2000), stars: 12, openIssues: 3, description: 'My old dotfiles', language: 'Shell', languageColor: '#89e051' }),
+    makeRepo({ name: `${LOGIN}/half-baked-game`, pushedAt: daysAgo(200), createdAt: daysAgo(700), language: 'Rust', languageColor: '#dea584' }),
+    makeRepo({ name: `${LOGIN}/todo-app-9000`, pushedAt: '2026-03-03T18:00:00Z', createdAt: '2026-03-01T09:00:00Z', description: 'The last todo app I will ever write' }),
     makeRepo({ name: `${LOGIN}/fork-of-thing`, isFork: true, pushedAt: daysAgo(900) }),
   ];
 
@@ -393,33 +432,45 @@ export function buildSampleDataset(opts: { plantToken?: boolean } = {}): GitHubD
     makeComment('Thanks, merging now.', { repo: TOOL, number: 12, title: 'Solo change', isPr: true, createdAt: daysAgo(40) }),
   ];
 
+  const contrib = contributions();
+  const ownPrs = authoredPrs();
+  const reviewed = reviewedPrs();
+  const ownCommits = commits();
+  const monthsTotal = YEAR.length;
+
   return {
     login: LOGIN,
-    name: 'The Octocat',
-    avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
-    accountCreatedAt: '2011-01-25T18:44:36Z',
-    contributions: contributions(),
+    contributions: contrib,
     repos,
     counts: {
-      prsOpened: 21,
-      prsMerged: 17,
+      prsOpened: contrib.prs,
+      prsMerged: sum(YEAR.map((m) => m.merged)),
       prsClosedUnmerged: 2,
       prsReviewed: 38,
       issuesOpened: 5,
       issuesNotPlanned: 2,
       ignoredClosed: 6,
-      revertPrs: 2,
       pendingRequests: 2,
     },
-    authoredPrs: authoredPrs(),
-    reviewedPrs: reviewedPrs(),
+    authoredPrs: ownPrs,
+    reviewedPrs: reviewed,
     openAuthoredPrs: openAuthored,
     pendingReviewRequests: pending,
     issues,
     comments,
-    commits: commits(),
+    commits: ownCommits,
     shell: shell(),
-    totalsReported: { authoredPrs: 21, reviewedPrs: 38, commits: 2931, openAuthoredPrs: 2, pendingReviewRequests: 2, issues: 5 },
+    months: months(),
+    monthlyPrs: YEAR.map(({ opened, merged }) => ({ opened, merged })),
+    commitWords: { claude: 640, copilot: 12, fix: 148, revert: 9, wip: 41 },
+    coverage: {
+      prs: { read: ownPrs.length, total: contrib.prs, monthsRead: monthsTotal, monthsTotal, complete: false },
+      commits: { read: ownCommits.length, total: contrib.commits, monthsRead: monthsTotal, monthsTotal, complete: false },
+      reviews: { read: reviewed.length, total: contrib.reviews, monthsRead: monthsTotal, monthsTotal, complete: false },
+      comments: { read: comments.length, total: comments.length, monthsRead: monthsTotal, monthsTotal, complete: true },
+    },
+    reposComplete: true,
+    totalsReported: { authoredPrs: contrib.prs, reviewedPrs: contrib.reviews, commits: contrib.commits, openAuthoredPrs: 2, pendingReviewRequests: 2, issues: 5 },
   };
 }
 

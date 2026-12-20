@@ -4,18 +4,11 @@
 
 import { BleepedText } from './BleepedText';
 
-export interface QuoteTextProps {
-  text: string;
-  className?: string;
-  /** light = on sticky notes */
-  tone?: 'dark' | 'light';
-}
-
-export function QuoteText({ text, className = '', tone = 'dark' }: QuoteTextProps) {
+export function QuoteText({ text, className = '' }: { text: string; className?: string }) {
   return (
     <span className={`font-mono ${className}`}>
       {'\u201C'}
-      <BleepedText text={text} tone={tone} />
+      <BleepedText text={text} />
       {'\u201D'}
     </span>
   );

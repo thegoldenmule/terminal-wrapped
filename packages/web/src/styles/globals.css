@@ -1,5 +1,27 @@
+/* Ink theme defaults (src/lib/palette.ts THEMES.ink); slides override these per colour. */
+:root {
+  --bg: #0c0c10;
+  --fg: #f6f6f1;
+  --muted: #b4b4bf;
+  --shape: rgba(198, 244, 50, 0.13);
+  --accent: #c6f432;
+  --panel: rgba(255, 255, 255, 0.07);
+  --line: rgba(246, 246, 241, 0.22);
+  --cell: #25252e;
+  --heat: #c6f432;
+  color-scheme: dark;
+}
+
 body {
-  @apply bg-slate-950 text-slate-50;
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.focus-ring:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -9,5 +31,6 @@ body {
 }
 
 ::selection {
-  background: rgb(168 85 247 / 0.35);
+  background: var(--fg);
+  color: var(--bg);
 }

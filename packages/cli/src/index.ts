@@ -1,27 +1,25 @@
 import { Command, Option } from 'commander';
-import { runTerminalWrapped } from './cli';
+import { runGitHubWrapped } from './cli';
 
 const program = new Command();
 
 program
   .name('terminal-wrapped')
-  .description(
-    'Generate a Spotify-Wrapped-style summary of your terminal history, Claude Code sessions and GitHub activity',
-  )
-  .argument('[historyPath]', 'Path to shell history file (optional; auto-detected from $SHELL)')
-  .option('--year <number>', 'Filter all sources to a calendar year', (v) => parseInt(v, 10))
+  .description('GitHub Wrapped: your year on GitHub, roasted')
+  .argument('[historyPath]', 'Shell history file, used only for jokes about your gh and git habits (default: auto-detected from $SHELL)')
+  .option('--year <number>', 'Wrap a calendar year (default: the last 365 days)', (v) => parseInt(v, 10))
   .option('--since <date>', 'Include activity on or after this date (YYYY-MM-DD)')
   .option('--until <date>', 'Include activity on or before this date (YYYY-MM-DD)')
   .option('--limit <number>', 'Max number of shell history commands to parse', '50000')
   .option('--port <number>', 'Port to serve the UI on', '3000')
   .option('--no-open', 'Do not open the browser automatically')
   .option('--verbose', 'Enable verbose logging')
-  .option('--json <path>', 'Write stats as JSON instead of starting the UI')
+  .option('--json <path>', 'Write the results as JSON instead of starting the UI')
   // sources
-  .option('--no-shell', 'Skip shell history')
-  .option('--no-claude', 'Skip Claude Code transcripts')
+  .option('--no-shell', 'Skip shell history (feeds the admin-merge, terminal-approval and CI-watching roasts)')
+  .option('--no-claude', 'Skip Claude Code transcripts (feeds the Claude sightings, your funniest prompts)')
   .option('--claude-dir <path>', 'Claude config dir (contains projects/) or the projects dir itself')
-  .option('--no-gh', 'Skip GitHub analysis (default: auto-detect gh + auth)')
+  .option('--no-gh', 'Skip GitHub, which leaves only the Claude sightings')
   .option('--gh-user <login>', "Analyze another user's public activity (default: authenticated user)")
   .option('--gh-max-calls <n>', 'Max GitHub API calls', '60')
   .option('--gh-deep', 'Enable expensive GitHub detectors (review-thread replies, per-commit CI)')
@@ -31,7 +29,7 @@ program
   .addOption(new Option('--gh-fixtures <dir>', 'Use recorded gh fixtures instead of calling gh (dev)').hideHelp())
   .option('--no-quotes', 'Omit every quoted snippet (prompts, comments, commit messages) from the output')
   .action(async (historyPath, options) => {
-    await runTerminalWrapped(historyPath, options);
+    await runGitHubWrapped(historyPath, options);
   });
 
 program.parseAsync(process.argv).catch((err) => {

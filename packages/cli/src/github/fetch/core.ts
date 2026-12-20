@@ -1,4 +1,5 @@
 /** Shared fetcher plumbing: the Fetcher contract + a generic cursor-paged fetcher. */
+import type { Coverage } from '../../analytics/models';
 import type { Logger } from '../../util/logger';
 import type { GhRange } from '../range';
 import type { GhRunner, GitHubDataset } from '../types';
@@ -31,8 +32,14 @@ export interface Fetcher {
   ok: boolean;
   /** performs one API call */
   step(): Promise<void>;
-  /** extra calls still worth making (0 when done) */
+  /** extra calls still worth making (0 when done), breadth included */
   estimateRemaining(): number;
+  /** calls that would give unread windows (or the oldest repos) their first page */
+  breadthRemaining?(): number;
+  /** what this fetcher's list covers (lists with a coverage slot only) */
+  coverage?(): Coverage;
+  /** makes REST search calls (their own, stricter rate limit) */
+  restSearch?: boolean;
   /** short progress token for the summary line, e.g. "reviews 200/312 ✓" */
   progress(): string;
 }

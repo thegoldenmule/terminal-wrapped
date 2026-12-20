@@ -1,10 +1,10 @@
 /**
  * Offline gh/git signals from shell history (free: no API calls).
  */
-import type { GhShellSignals } from '../analytics/models';
 import type { CommandEvent } from '../history/models';
 import { LGTM_RE } from '../analytics/text';
 import { cleanText } from './privacy';
+import type { GhShellSignals } from './types';
 
 const SEPARATORS = new Set(['&&', '||', ';', '|', '&']);
 const MAX_MESSAGES = 500;
@@ -72,23 +72,24 @@ function positional(seg: string[], from: number, n: number): string[] {
 
 export function emptyShellSignals(): GhShellSignals {
   return {
-    ghCommands: 0,
-    topSubcommands: [],
     terminalApprovals: 0,
     terminalLgtmApprovals: 0,
     adminMerges: 0,
     ciWatching: 0,
-    authLogins: 0,
-    reposCreated: 0,
     forcePushes: 0,
-    amends: 0,
     commitMessages: [],
+    launches: { claude: 0 },
   };
 }
 
+/** Editors whose launches are counted; the most launched one is reported. */
+export const EDITORS = new Set(['code', 'cursor', 'windsurf', 'zed', 'subl', 'vim', 'nvim', 'vi', 'emacs', 'nano', 'hx', 'helix', 'micro', 'idea', 'webstorm', 'goland', 'pycharm', 'fleet']);
+
+const basename = (cmd: string) => cmd.slice(cmd.lastIndexOf('/') + 1);
+
 export function buildShellSignals(events: CommandEvent[], range?: { from: Date; to: Date }): GhShellSignals {
   const s = emptyShellSignals();
-  const subs = new Map<string, number>();
+  const editors = new Map<string, number>();
   for (const ev of events) {
     if (range && ev.timestamp) {
       const t = ev.timestamp.getTime();
@@ -97,12 +98,11 @@ export function buildShellSignals(events: CommandEvent[], range?: { from: Date; 
     const argv = ev.argv?.length ? ev.argv : ev.command.split(/\s+/);
     for (const seg of splitSegments(argv)) {
       const cmd = seg[0];
+      const bin = basename(cmd);
+      if (bin === 'claude') s.launches.claude++;
+      else if (EDITORS.has(bin)) editors.set(bin, (editors.get(bin) ?? 0) + 1);
       if (cmd === 'gh') {
-        s.ghCommands++;
-        const pos = positional(seg, 1, 2);
-        const key = ['gh', ...pos].join(' ');
-        if (pos.length) subs.set(key, (subs.get(key) ?? 0) + 1);
-        const [group, action] = pos;
+        const [group, action] = positional(seg, 1, 2);
         if (group === 'pr' && action === 'review' && has(seg, '--approve', '-a')) {
           s.terminalApprovals++;
           const body = flagValue(seg, ['-b'], ['--body']);
@@ -111,8 +111,6 @@ export function buildShellSignals(events: CommandEvent[], range?: { from: Date; 
         if (group === 'pr' && action === 'merge' && has(seg, '--admin')) s.adminMerges++;
         if (group === 'run' && (action === 'watch' || action === 'rerun')) s.ciWatching++;
         if (group === 'pr' && action === 'checks' && has(seg, '--watch')) s.ciWatching++;
-        if (group === 'auth' && action === 'login') s.authLogins++;
-        if (group === 'repo' && action === 'create') s.reposCreated++;
       } else if (cmd === 'git') {
         // skip global options like -C dir / -c k=v
         let i = 1;
@@ -123,7 +121,6 @@ export function buildShellSignals(events: CommandEvent[], range?: { from: Date; 
           s.forcePushes++;
         }
         if (sub === 'commit') {
-          if (has(rest, '--amend')) s.amends++;
           const msg = flagValue(rest, ['-m'], ['--message']);
           if (msg && s.commitMessages.length < MAX_MESSAGES) {
             s.commitMessages.push({ message: cleanText(msg), at: ev.timestamp?.toISOString() });
@@ -132,9 +129,7 @@ export function buildShellSignals(events: CommandEvent[], range?: { from: Date; 
       }
     }
   }
-  s.topSubcommands = [...subs.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 8)
-    .map(([cmd, count]) => ({ cmd, count }));
+  const top = [...editors.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  if (top) s.launches.editor = { name: top[0], count: top[1] };
   return s;
 }

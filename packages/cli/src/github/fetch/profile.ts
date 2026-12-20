@@ -1,8 +1,8 @@
-/** Profile op: user + contributionsCollection + repos page 1; Repos op for extra pages. */
+/** Profile op: user + contributionsCollection + repos page 1; Repos op for extra (older) pages. */
 import { normContributionsGql, normRepoGql } from '../normalize';
 import { PROFILE_QUERY, REPOS_QUERY } from '../queries';
-import type { GhRepo } from '../types';
-import { addWarnings, fmtN, makePagedFetcher, makeSingleFetcher, type Fetcher, type FetchCtx } from './core';
+import { endOfDay } from '../range';
+import { addWarnings, fmtN, makeSingleFetcher, type Fetcher, type FetchCtx } from './core';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -12,77 +12,78 @@ export interface ProfileState {
   reposTotal?: number;
 }
 
+/** Day-granular contribution window: local midnight .. end of the last local day. */
+export function profileVars(ctx: Pick<FetchCtx, 'login' | 'range'>): Record<string, unknown> {
+  return {
+    login: ctx.login,
+    from: ctx.range.from.toISOString(),
+    to: endOfDay(ctx.range.to).toISOString(),
+    after: null,
+  };
+}
+
 export function createProfileFetcher(ctx: FetchCtx, state: ProfileState): Fetcher {
   return makeSingleFetcher({
     id: 'profile',
     label: 'profile',
     priority: 1,
     async run() {
-      const { data, warnings } = await ctx.runner.graphql<any>('Profile', PROFILE_QUERY, {
-        login: ctx.login,
-        from: ctx.range.contribFrom.toISOString(),
-        to: ctx.range.to.toISOString(),
-        after: null,
-      });
+      const { data, warnings } = await ctx.runner.graphql<any>('Profile', PROFILE_QUERY, profileVars(ctx));
       addWarnings(ctx, warnings);
       const u = data?.user;
       if (!u) throw new Error(`GitHub user ${ctx.login} not found`);
-      ctx.ds.name = u.name ?? undefined;
-      ctx.ds.avatarUrl = u.avatarUrl ?? undefined;
-      ctx.ds.accountCreatedAt = u.createdAt ?? undefined;
       ctx.ds.contributions = normContributionsGql(u.contributionsCollection);
       const conn = u.repositories;
       if (conn) {
         ctx.ds.repos = (conn.nodes ?? []).filter(Boolean).map(normRepoGql);
         state.reposCursor = conn.pageInfo?.endCursor ?? null;
-        state.reposHasNext = !!conn.pageInfo?.hasNextPage;
+        state.reposHasNext = !!conn.pageInfo?.hasNextPage && !!state.reposCursor;
         state.reposTotal = conn.totalCount;
       }
     },
   });
 }
 
-/** Extra repository pages (cap 300 repos). Starts from the Profile cursor. */
+/**
+ * Extra repository pages, from the Profile cursor. Repos are ordered by last push, so these hold
+ * the oldest repos: breadth, not depth. Max 2 calls.
+ */
 export function createReposFetcher(ctx: FetchCtx, state: ProfileState): Fetcher {
-  let first = true;
-  const f = makePagedFetcher<GhRepo>({
+  const MAX = 2;
+  const f: Fetcher = {
     id: 'repos',
-    label: 'repos',
-    priority: 9,
+    priority: 3,
     minCalls: 0,
-    maxCalls: 2,
-    pageSize: 100,
-    cap: 200,
-    async fetchPage(after) {
-      const { data, warnings } = await ctx.runner.graphql<any>('Repos', REPOS_QUERY, {
-        login: ctx.login,
-        after: first ? state.reposCursor : after,
-      });
-      first = false;
+    maxCalls: MAX,
+    calls: 0,
+    done: false,
+    failed: false,
+    ok: false,
+    async step() {
+      if (!state.reposHasNext || f.calls >= MAX) {
+        f.done = true;
+        return;
+      }
+      f.calls++;
+      const { data, warnings } = await ctx.runner.graphql<any>('Repos', REPOS_QUERY, { login: ctx.login, after: state.reposCursor });
       addWarnings(ctx, warnings);
+      f.ok = true;
+      f.failed = false;
       const conn = data?.user?.repositories;
-      return {
-        items: (conn?.nodes ?? []).filter(Boolean).map(normRepoGql),
-        hasNext: !!conn?.pageInfo?.hasNextPage,
-        endCursor: conn?.pageInfo?.endCursor ?? null,
-        total: state.reposTotal !== undefined ? Math.max(0, state.reposTotal - 100) : undefined,
-      };
+      const items = (conn?.nodes ?? []).filter(Boolean).map(normRepoGql);
+      const seen = new Set(items.map((r: { name: string }) => r.name));
+      ctx.ds.repos = [...(ctx.ds.repos ?? []).filter((r) => !seen.has(r.name)), ...items];
+      state.reposCursor = conn?.pageInfo?.endCursor ?? null;
+      state.reposHasNext = !!conn?.pageInfo?.hasNextPage && !!state.reposCursor;
+      if (!state.reposHasNext || f.calls >= MAX) f.done = true;
     },
-    commit(items) {
-      const base = (ctx.ds.repos ?? []).filter((r) => !items.some((i) => i.name === r.name));
-      ctx.ds.repos = [...base, ...items];
+    estimateRemaining() {
+      if (f.done || !state.reposHasNext) return 0;
+      const left = state.reposTotal !== undefined ? Math.ceil(Math.max(0, state.reposTotal - (ctx.ds.repos?.length ?? 0)) / 100) : MAX;
+      return Math.max(0, Math.min(Math.max(1, left), MAX - f.calls));
     },
-  });
-  const est = f.estimateRemaining.bind(f);
-  f.estimateRemaining = () => (state.reposHasNext ? est() : 0);
-  const step = f.step.bind(f);
-  f.step = async () => {
-    if (!state.reposHasNext) {
-      f.done = true;
-      return;
-    }
-    await step();
+    breadthRemaining: () => f.estimateRemaining(),
+    progress: () => (f.ok ? `repos ${fmtN(ctx.ds.repos?.length ?? 0)} ✓` : 'repos –'),
   };
-  f.progress = () => (f.ok ? `repos ${fmtN(ctx.ds.repos?.length ?? 0)} ✓` : 'repos –');
   return f;
 }

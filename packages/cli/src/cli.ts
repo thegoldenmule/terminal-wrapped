@@ -1,25 +1,22 @@
 /**
- * Main CLI implementation for Terminal Wrapped
+ * Main CLI implementation for GitHub Wrapped
  */
 
 import { resolve } from 'path';
 import { writeFile } from 'fs/promises';
-import { existsSync } from 'fs';
 import open from 'open';
 
-import { parseHistory, filterEventsByDate } from './history/parser';
-import type { CommandEvent } from './history/models';
-import { calculateStats } from './analytics';
-import { mergeSourceStats } from './analytics/merge';
-import type { ClaudeStats, GitHubStats } from './analytics/models';
-import { loadClaudeStats } from './claude';
+import type { Stats } from './analytics/models';
+import { loadTestimony } from './claude';
 import { collectGitHubStats } from './github';
-import { startServer } from './server/server';
+import { parseHistory } from './history/parser';
+import type { CommandEvent } from './history/models';
 import { copyWebBuildToDir } from './scaffolding/copyWebBuild';
+import { startServer } from './server/server';
+import { parseDateInput, resolveDateRange, type DateFilters } from './util/dateRange';
 import { createLogger, type Logger } from './util/logger';
-import { detectDefaultHistoryPath, createTempDir, getSuggestedHistoryPaths } from './util/paths';
-import { HistoryFileNotFoundError } from './util/errors';
-import { resolveDateRange, parseDateInput, type DateFilters } from './util/dateRange';
+import { createTempDir, detectDefaultHistoryPath } from './util/paths';
+import { VERSION } from './version';
 
 export interface CLIOptions {
   /** Filter to a specific year (all sources) */
@@ -65,46 +62,26 @@ export interface CLIOptions {
   quotes: boolean;
 }
 
-interface ShellResult {
-  /** All parsed events (unfiltered by date) */
-  events: CommandEvent[];
-  /** Events within the requested date range */
-  filtered: CommandEvent[];
-  /** Why shell produced nothing (shown only if every source comes up empty) */
-  problem?: { error?: unknown; message?: string };
-}
-
 /**
  * Main entry point for the CLI
  */
-export async function runTerminalWrapped(
-  historyPath: string | undefined,
-  rawOptions: CLIOptions
-): Promise<void> {
+export async function runGitHubWrapped(historyPath: string | undefined, rawOptions: CLIOptions): Promise<void> {
   const options = withDefaults(rawOptions);
   const logger = createLogger(options.verbose);
 
   try {
-    const dateFilters = parseDateFilters(options, logger);
-    const otherSourcesEnabled = options.claude || options.gh;
+    const filters = parseDateFilters(options, logger);
 
-    // 1. Shell history (optional)
-    const shell: ShellResult = options.shell
-      ? await loadShell(historyPath, options, dateFilters, logger, otherSourcesEnabled)
-      : { events: [], filtered: [] };
+    // 1. Shell history only feeds GitHub jokes, so it is never required.
+    const shellEvents = options.shell ? await loadShellEvents(historyPath, options, logger) : [];
 
-    // 2. Claude + GitHub, concurrently; a failure in one only warns
-    const range = resolveDateRange(dateFilters);
-    const [claude, github] = await Promise.all([
-      options.claude
-        ? safely<ClaudeStats>('Claude Code', logger, () =>
-            loadClaudeStats({ claudeDir: options.claudeDir, range, quotes: options.quotes, logger }))
-        : Promise.resolve(undefined),
+    // 2. GitHub and testimony, concurrently; a failure in one only warns
+    const [github, testimony] = await Promise.all([
       options.gh
-        ? safely<GitHubStats>('GitHub', logger, () =>
+        ? safely('GitHub', logger, () =>
             collectGitHubStats({
               login: options.ghUser,
-              filters: dateFilters,
+              filters,
               maxCalls: parseInt(options.ghMaxCalls, 10) || 60,
               deep: !!options.ghDeep,
               refresh: !!options.ghRefresh,
@@ -113,45 +90,44 @@ export async function runTerminalWrapped(
               fixturesDir: options.ghFixtures ? resolve(options.ghFixtures) : undefined,
               quotes: options.quotes,
               logger,
-              shellEvents: shell.events,
+              shellEvents,
             }))
-        : Promise.resolve(undefined),
+        : undefined,
+      options.claude
+        ? safely('Claude Code', logger, () =>
+            loadTestimony({
+              claudeDir: options.claudeDir,
+              range: resolveDateRange(filters),
+              quotes: options.quotes,
+              logger,
+            }))
+        : undefined,
     ]);
 
-    // 3. Nothing at all? Explain and fail.
-    if (shell.filtered.length === 0 && !claude && !github) {
-      reportNothingFound(shell, options, logger);
+    // 3. Assemble
+    const stats = assembleStats({ github, testimony, shellUsed: shellEvents.length > 0, quotes: options.quotes });
+    if (testimony && !stats.testimony) {
+      logger.log(`Claude sightings skipped: these transcripts are yours, not @${github?.meta.login}'s.`);
+    }
+    if (!stats.github && !stats.testimony) {
+      logger.error("GitHub Wrapped needs GitHub. Install gh and run 'gh auth login'.");
       process.exit(1);
       return;
     }
 
-    if (shell.filtered.length === 0 && (claude || github)) {
-      const names = [claude && 'Claude', github && 'GitHub'].filter(Boolean).join('/');
-      logger.log(`No shell history found; showing ${names} stats only.`);
-    }
-
-    // 4. Calculate + merge
-    logger.verbose('Calculating statistics...');
-    const stats = mergeSourceStats(
-      calculateStats(shell.filtered, { ...dateFilters, preFiltered: true }),
-      { claude, github },
-    );
-    stats.meta.quotesIncluded = options.quotes;
-    logger.verbose(`Generated stats with ${stats.topCommands.length} top commands`);
-
-    // 5. Handle --json flag
+    // 4. Handle --json flag
     if (options.json) {
       const jsonPath = resolve(options.json);
       await writeFile(jsonPath, JSON.stringify(stats, null, 2));
-      logger.log(`Stats written to: ${jsonPath}`);
-      if (stats.github) {
+      logger.log(`Results written to: ${jsonPath}`);
+      if (stats.github && !stats.github.meta.redactedPrivate) {
         logger.log('Note: output contains private repository names/titles; use --gh-redact-private before sharing.');
       }
       return;
     }
 
-    // 6. Set up and serve the web UI
-    logger.log('Starting Terminal Wrapped UI...');
+    // 5. Set up and serve the web UI
+    logger.log('Starting GitHub Wrapped...');
 
     // Create temp directory
     const tempDir = await createTempDir();
@@ -170,7 +146,8 @@ export async function runTerminalWrapped(
     const port = parseInt(options.port, 10) || 3000;
     const { url, close } = await startServer({ dir: tempDir, port });
 
-    logger.log(`\n✨ Terminal Wrapped is ready!`);
+    const label = stats.github?.meta.period.label;
+    logger.log(`\n✨ GitHub Wrapped ${label ? `${label} ` : ''}is ready!`);
     logger.log(`   ${url}\n`);
 
     // Open browser
@@ -198,9 +175,29 @@ export async function runTerminalWrapped(
     await new Promise(() => {});
 
   } catch (error) {
-    handleError(error, logger);
+    logger.error(error instanceof Error ? error.message : String(error));
+    if (error instanceof Error && error.stack && process.env.DEBUG) console.error(error.stack);
     process.exit(1);
   }
+}
+
+/** Testimony belongs to the person at the keyboard, so it is dropped when GitHub shows someone else. */
+export function assembleStats(
+  src: Pick<Stats, 'github' | 'testimony'> & { shellUsed: boolean; quotes: boolean },
+): Stats {
+  const { github } = src;
+  const testimony = github && !github.meta.isViewer ? undefined : src.testimony;
+  return {
+    meta: {
+      generatedAt: new Date().toISOString(),
+      version: VERSION,
+      // shell history only contributes through the viewer's own GitHub charges
+      sources: { shell: src.shellUsed && !!github?.meta.isViewer, claude: !!testimony, github: !!github },
+      quotesIncluded: src.quotes,
+    },
+    ...(github ? { github } : {}),
+    ...(testimony ? { testimony } : {}),
+  };
 }
 
 /** Fill defaults for programmatic callers that omit the newer boolean flags. */
@@ -231,122 +228,26 @@ async function safely<T>(name: string, logger: Logger, fn: () => Promise<T | und
   }
 }
 
-/**
- * Parse shell history. An explicit missing path throws HistoryFileNotFoundError.
- * Auto-detect failures, missing/empty files and parse errors are recorded as a
- * `problem` (and only warned about when another source could still produce data).
- */
-async function loadShell(
+/** All parsed shell events. Never throws; a failure is verbose-only unless the user named the file. */
+async function loadShellEvents(
   historyPath: string | undefined,
   options: CLIOptions,
-  dateFilters: DateFilters,
   logger: Logger,
-  otherSourcesEnabled: boolean,
-): Promise<ShellResult> {
-  const empty = (problem: ShellResult['problem']): ShellResult => {
-    const msg = problem?.message ?? (problem?.error instanceof Error ? problem.error.message : undefined);
-    // Only worth mentioning now if another source may still produce data; the full
-    // explanation is printed later if every source comes up empty.
-    if (otherSourcesEnabled && msg) logger.verbose(`Shell history skipped: ${msg.split('\n')[0]}`);
-    return { events: [], filtered: [], problem };
-  };
-
-  let resolvedPath: string;
-  if (historyPath) {
-    resolvedPath = resolve(historyPath);
-    if (!existsSync(resolvedPath)) {
-      throw new HistoryFileNotFoundError(resolvedPath);
-    }
-  } else {
-    const detected = safeDetectHistoryPath();
-    if (!detected) {
-      return empty({ error: autoDetectError() });
-    }
-    logger.verbose(`Auto-detected history file: ${detected}`);
-    if (!existsSync(detected)) {
-      return empty({ error: new HistoryFileNotFoundError(detected) });
-    }
-    resolvedPath = detected;
-  }
-
-  logger.log(`Reading history from: ${resolvedPath}`);
-
-  const limit = parseInt(options.limit, 10) || 50000;
-  logger.verbose(`Parsing history with limit: ${limit}`);
-
-  let events: CommandEvent[];
+): Promise<CommandEvent[]> {
   try {
-    events = await parseHistory(resolvedPath, { limit });
+    const path = historyPath ? resolve(historyPath) : detectDefaultHistoryPath();
+    if (!path) {
+      logger.verbose('Shell history skipped: could not detect a history file');
+      return [];
+    }
+    const events = await parseHistory(path, { limit: parseInt(options.limit, 10) || 50000 });
+    logger.verbose(`Parsed ${events.length} shell commands from ${path}`);
+    return events;
   } catch (error) {
-    if (!otherSourcesEnabled) throw error;
-    return empty({ error });
-  }
-  logger.verbose(`Parsed ${events.length} commands`);
-
-  if (events.length === 0) {
-    return empty({
-      message: 'No commands found in history file. The history file may be empty or in an unrecognized format.',
-    });
-  }
-
-  const filtered = filterEventsByDate(events, dateFilters);
-  logger.verbose(`After date filtering: ${filtered.length} commands`);
-  if (filtered.length === 0) {
-    const r = empty({ message: 'No commands match the specified date filters.' });
-    return { ...r, events };
-  }
-
-  return { events, filtered };
-}
-
-function safeDetectHistoryPath(): string | null {
-  try {
-    return detectDefaultHistoryPath();
-  } catch {
-    return null;
-  }
-}
-
-function autoDetectError(): Error {
-  const suggestions = safeSuggestions();
-  return new Error(
-    `Could not auto-detect history file.\n\n` +
-    `Please specify the path explicitly:\n` +
-    `  terminal-wrapped /path/to/your/history\n\n` +
-    `Common history file locations:\n` +
-    suggestions.map(s => `  ${s}`).join('\n')
-  );
-}
-
-function safeSuggestions(): string[] {
-  try {
-    return getSuggestedHistoryPaths();
-  } catch {
+    const report = historyPath ? logger.warn : logger.verbose;
+    report(`Shell history skipped: ${error instanceof Error ? error.message : String(error)}`);
     return [];
   }
-}
-
-/** Every enabled source came up empty: print the most helpful explanation. */
-function reportNothingFound(shell: ShellResult, options: CLIOptions, logger: Logger): void {
-  const problem = shell.problem;
-  if (options.shell && problem?.error) {
-    handleError(problem.error, logger);
-  } else if (options.shell && problem?.message) {
-    logger.warn(problem.message);
-  } else if (!options.shell) {
-    logger.error('No data found: shell history is disabled (--no-shell).');
-  } else {
-    logger.warn('No commands found in history file.');
-  }
-
-  const disabled: string[] = [];
-  if (!options.claude) disabled.push('--no-claude');
-  if (!options.gh) disabled.push('--no-gh');
-  const missing: string[] = [];
-  if (options.claude) missing.push('no Claude Code transcripts were found (try --claude-dir)');
-  if (options.gh) missing.push('GitHub was unavailable (is `gh` installed and authenticated?)');
-  if (missing.length > 0) logger.log(`Also: ${missing.join('; ')}.`);
-  if (disabled.length > 0) logger.log(`Disabled sources: ${disabled.join(', ')}.`);
 }
 
 /**
@@ -370,30 +271,4 @@ function parseDateFilters(options: CLIOptions, logger: Logger): DateFilters {
   }
 
   return result;
-}
-
-/**
- * Handle errors with user-friendly messages
- */
-function handleError(error: unknown, logger: Logger): void {
-  if (error instanceof HistoryFileNotFoundError) {
-    logger.error(error.message);
-    logger.log('\nTip: Try specifying the path explicitly:');
-    logger.log('  terminal-wrapped /path/to/your/history\n');
-    logger.log('Common history file locations:');
-    for (const suggestion of getSuggestedHistoryPaths()) {
-      logger.log(`  ${suggestion}`);
-    }
-    return;
-  }
-
-  if (error instanceof Error) {
-    logger.error(error.message);
-    if (error.stack && process.env.DEBUG) {
-      console.error(error.stack);
-    }
-    return;
-  }
-
-  logger.error(String(error));
 }

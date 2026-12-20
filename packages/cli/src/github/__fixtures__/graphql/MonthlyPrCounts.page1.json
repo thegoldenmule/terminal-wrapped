@@ -1,0 +1,87 @@
+{
+  "data": {
+    "rateLimit": {
+      "cost": 26,
+      "remaining": 4900,
+      "resetAt": "2026-12-20T13:00:00Z"
+    },
+    "o0": {
+      "issueCount": 0
+    },
+    "g0": {
+      "issueCount": 0
+    },
+    "o1": {
+      "issueCount": 1
+    },
+    "g1": {
+      "issueCount": 0
+    },
+    "o2": {
+      "issueCount": 0
+    },
+    "g2": {
+      "issueCount": 0
+    },
+    "o3": {
+      "issueCount": 1
+    },
+    "g3": {
+      "issueCount": 1
+    },
+    "o4": {
+      "issueCount": 2
+    },
+    "g4": {
+      "issueCount": 1
+    },
+    "o5": {
+      "issueCount": 1
+    },
+    "g5": {
+      "issueCount": 0
+    },
+    "o6": {
+      "issueCount": 2
+    },
+    "g6": {
+      "issueCount": 2
+    },
+    "o7": {
+      "issueCount": 1
+    },
+    "g7": {
+      "issueCount": 1
+    },
+    "o8": {
+      "issueCount": 3
+    },
+    "g8": {
+      "issueCount": 2
+    },
+    "o9": {
+      "issueCount": 1
+    },
+    "g9": {
+      "issueCount": 1
+    },
+    "o10": {
+      "issueCount": 3
+    },
+    "g10": {
+      "issueCount": 2
+    },
+    "o11": {
+      "issueCount": 4
+    },
+    "g11": {
+      "issueCount": 5
+    },
+    "o12": {
+      "issueCount": 2
+    },
+    "g12": {
+      "issueCount": 2
+    }
+  }
+}

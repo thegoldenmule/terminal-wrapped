@@ -3,19 +3,22 @@
  *
  * Profile runs first (it decides GraphQL vs REST mode). Pass 1 then runs every fetcher's
  * minCalls in priority order (concurrently, through the runner's semaphore); fetchers whose
- * minimum doesn't fit the remaining budget are skipped. Pass 2 hands the leftover budget to
- * fetchers that still have pages, allocated in priority order. A rate limit anywhere aborts
- * both passes and marks the result partial.
+ * minimum doesn't fit the remaining budget are skipped. Pass 2 (breadth) gives the leftover
+ * budget, by priority, to calls that reach unread windows or the oldest repos. Pass 3 (depth)
+ * gives what is left to fetchers that still have pages. A rate limit anywhere aborts every
+ * pass and marks the result partial.
  */
+import type { Coverage } from '../../analytics/models';
 import type { Logger } from '../../util/logger';
-import type { GhRange } from '../range';
+import { groupWindows, periodMonths, sampleWindows, type GhRange } from '../range';
 import { GhBudgetExhausted, GhRateLimitError, GhUnavailableError } from '../runner/errors';
 import type { GhRunner, GitHubDataset } from '../types';
 import { createAuthoredPrsFetcher } from './authoredPrs';
 import { createCommentsFetcher } from './comments';
-import { createCommitsFetcher } from './commits';
+import { createCommitsFetcher, createCommitWordsFetcher } from './commits';
 import type { Fetcher, FetchCtx } from './core';
 import { createCountsFetcher } from './counts';
+import { createMonthlyPrsFetcher, createMonthsFetcher } from './monthly';
 import { createIssuesFetcher } from './issues';
 import { createOpenListsFetcher } from './openLists';
 import { createProfileFetcher, createReposFetcher, type ProfileState } from './profile';
@@ -29,8 +32,6 @@ export interface FetchOptions {
   range: GhRange;
   deep: boolean;
   logger: Logger;
-  /** profile info from `gh api user`, used when GraphQL is unavailable */
-  viewerProfile?: { name?: string; avatarUrl?: string; createdAt?: string };
 }
 
 export interface FetchResult {
@@ -41,6 +42,10 @@ export interface FetchResult {
   warnings: string[];
   /** "profile ✓  counts ✓  reviews 200/312 ✓ ..." */
   progress: string;
+}
+
+function unreadCoverage(): Coverage {
+  return { read: 0, total: null, monthsRead: 0, monthsTotal: 0, complete: false };
 }
 
 export function emptyDataset(login: string): GitHubDataset {
@@ -57,10 +62,20 @@ export function emptyDataset(login: string): GitHubDataset {
     comments: null,
     commits: null,
     shell: null,
+    months: null,
+    monthlyPrs: null,
+    commitWords: null,
+    // fetchDataset fills coverage and reposComplete in finish().
+    coverage: { prs: unreadCoverage(), commits: unreadCoverage(), reviews: unreadCoverage(), comments: unreadCoverage() },
+    reposComplete: false,
   };
 }
 
 interface RunState {
+  /** GraphQL mode: a REST search hit a rate limit; only REST-search fetchers stop */
+  searchBlocked?: boolean;
+  /** 'graphql' when REST searches are a side channel that may stop on their own */
+  mode?: 'graphql' | 'rest';
   aborted: boolean;
   partial: boolean;
   budgetGone: boolean;
@@ -72,6 +87,15 @@ interface RunState {
 function handleError(f: Fetcher, e: unknown, st: RunState, logger: Logger): void {
   if (e instanceof GhBudgetExhausted) {
     st.budgetGone = true;
+    return;
+  }
+  if (e instanceof GhRateLimitError && f.restSearch && st.mode === 'graphql') {
+    // REST search has its own (stricter) limits; GraphQL can carry on without it.
+    st.searchBlocked = true;
+    st.partial = true;
+    const msg = 'search rate limited: commit results are partial';
+    if (!st.warnings.includes(msg)) st.warnings.push(msg);
+    logger.verbose(`GitHub: ${f.id} hit a search rate limit; stopping REST searches`);
     return;
   }
   if (e instanceof GhRateLimitError) {
@@ -96,7 +120,7 @@ function handleError(f: Fetcher, e: unknown, st: RunState, logger: Logger): void
 
 async function runSteps(f: Fetcher, n: number, st: RunState, logger: Logger): Promise<void> {
   for (let i = 0; i < n; i++) {
-    if (st.aborted || st.budgetGone || f.done || f.failed) return;
+    if (st.aborted || st.budgetGone || f.done || f.failed || (f.restSearch && st.searchBlocked)) return;
     try {
       await f.step();
       st.steps++;
@@ -104,6 +128,34 @@ async function runSteps(f: Fetcher, n: number, st: RunState, logger: Logger): Pr
       handleError(f, e, st, logger);
       return;
     }
+  }
+}
+
+/** Hand the remaining budget to fetchers in priority order, `want(f)` calls each, until nothing moves. */
+async function allocate(
+  sorted: Fetcher[],
+  skipped: Set<string>,
+  want: (f: Fetcher) => number,
+  runner: GhRunner,
+  st: RunState,
+  logger: Logger,
+): Promise<void> {
+  for (let round = 0; round < 100; round++) {
+    if (st.aborted || st.budgetGone) return;
+    let left = runner.budget.remaining();
+    if (left <= 0) return;
+    const jobs: Promise<void>[] = [];
+    for (const f of sorted) {
+      if (skipped.has(f.id) || f.done || f.failed || (f.restSearch && st.searchBlocked)) continue;
+      const alloc = Math.min(want(f), left);
+      if (alloc <= 0) continue;
+      left -= alloc;
+      jobs.push(runSteps(f, alloc, st, logger));
+    }
+    if (!jobs.length) return;
+    const before = st.steps;
+    await Promise.all(jobs);
+    if (st.steps === before) return;
   }
 }
 
@@ -125,24 +177,10 @@ export async function runPasses(fetchers: Fetcher[], runner: GhRunner, st: RunSt
   }
   await Promise.all(pass1.map((f) => runSteps(f, f.minCalls, st, logger)));
 
-  // Pass 2: leftover budget to fetchers with more pages, allocated in priority order.
-  for (let round = 0; round < 50; round++) {
-    if (st.aborted || st.budgetGone) break;
-    let left = runner.budget.remaining();
-    if (left <= 0) break;
-    const jobs: Promise<void>[] = [];
-    for (const f of sorted) {
-      if (skipped.has(f.id) || f.done || f.failed) continue;
-      const alloc = Math.min(f.estimateRemaining(), left);
-      if (alloc <= 0) continue;
-      left -= alloc;
-      jobs.push(runSteps(f, alloc, st, logger));
-    }
-    if (!jobs.length) break;
-    const before = st.steps;
-    await Promise.all(jobs);
-    if (st.steps === before) break;
-  }
+  // Pass 2 (breadth): first pages for unread windows, the oldest repos, the other commit words.
+  await allocate(sorted, skipped, (f) => f.breadthRemaining?.() ?? 0, runner, st, logger);
+  // Pass 3 (depth): further pages, by priority.
+  await allocate(sorted, skipped, (f) => f.estimateRemaining(), runner, st, logger);
 
   for (const f of sorted) {
     if (!f.ok && !f.failed && (skipped.has(f.id) || f.estimateRemaining() > 0 || f.minCalls > 0)) skipped.add(f.id);
@@ -191,18 +229,23 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
     st.warnings.push(`low GitHub API quota (${rl.remaining} left); budget reduced`);
   }
 
+  const months = periodMonths(opts.range);
   let fetchers: Fetcher[];
   const finalizers: (() => void)[] = [];
+  st.mode = mode;
   if (mode === 'graphql') {
     fetchers = [
       createCountsFetcher(ctx),
-      createReviewedPrsFetcher(ctx),
-      createAuthoredPrsFetcher(ctx),
+      createMonthsFetcher(ctx, months),
+      createMonthlyPrsFetcher(ctx, months),
       createOpenListsFetcher(ctx),
+      createReposFetcher(ctx, profileState),
+      createAuthoredPrsFetcher(ctx),
       createCommitsFetcher(ctx),
+      createReviewedPrsFetcher(ctx),
+      createCommitWordsFetcher(ctx),
       createIssuesFetcher(ctx),
       createCommentsFetcher(ctx),
-      createReposFetcher(ctx, profileState),
     ];
     if (opts.deep) {
       const threads = createThreadsFetcher(ctx);
@@ -210,12 +253,7 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
       finalizers.push(() => threads.finalize());
     }
   } else {
-    if (opts.viewerProfile && opts.login.toLowerCase() === opts.viewer.toLowerCase()) {
-      ds.name = opts.viewerProfile.name;
-      ds.avatarUrl = opts.viewerProfile.avatarUrl;
-      ds.accountCreatedAt = opts.viewerProfile.createdAt;
-    }
-    fetchers = createRestFetchers(ctx);
+    fetchers = createRestFetchers(ctx, groupWindows(sampleWindows(opts.range), 4), profileState);
     finalizers.push(() => resolveRestPrivacy(ds));
   }
 
@@ -231,7 +269,13 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
 
   function finish(all: Fetcher[] = [profile]): FetchResult {
     if (st.budgetGone) st.partial = st.partial || all.some((f) => !f.done && f.ok);
-    const order = ['profile', 'repos', 'counts', 'reviewedPrs', 'authoredPrs', 'openLists', 'commits', 'issues', 'comments'];
+    // Coverage for the four sampled lists; incomplete coverage alone does not set `partial`.
+    const monthsTotal = periodMonths(opts.range).length;
+    const unread = (): Coverage => ({ read: 0, total: null, monthsRead: 0, monthsTotal, complete: false });
+    const cov = (id: string): Coverage => all.find((f) => f.id === id)?.coverage?.() ?? unread();
+    ds.coverage = { prs: cov('authoredPrs'), commits: cov('commits'), reviews: cov('reviewedPrs'), comments: cov('comments') };
+    ds.reposComplete = ds.repos !== null && !profileState.reposHasNext;
+    const order = ['profile', 'repos', 'counts', 'months', 'monthlyPrs', 'openLists', 'authoredPrs', 'commits', 'reviewedPrs', 'commitWords', 'issues', 'comments'];
     const shown = all
       .filter((f) => !(mode === 'rest' && f.id === 'profile'))
       .filter((f) => order.includes(f.id) || f.ok)

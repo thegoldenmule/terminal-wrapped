@@ -27,17 +27,6 @@
               "name": "TypeScript",
               "color": "#3178c6"
             },
-            "languages": {
-              "edges": [
-                {
-                  "size": 3000,
-                  "node": {
-                    "name": "TypeScript",
-                    "color": "#3178c6"
-                  }
-                }
-              ]
-            },
             "openIssues": {
               "totalCount": 0
             },
@@ -58,17 +47,6 @@
             "primaryLanguage": {
               "name": "TypeScript",
               "color": "#3178c6"
-            },
-            "languages": {
-              "edges": [
-                {
-                  "size": 10000,
-                  "node": {
-                    "name": "TypeScript",
-                    "color": "#3178c6"
-                  }
-                }
-              ]
             },
             "openIssues": {
               "totalCount": 0

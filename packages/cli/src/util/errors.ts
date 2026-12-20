@@ -1,5 +1,5 @@
 /**
- * Custom error types for Terminal Wrapped CLI
+ * Custom error types for the GitHub Wrapped CLI
  */
 
 export class HistoryFileNotFoundError extends Error {

@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { contrast, cycleTheme, CYCLE, over, THEMES, type ThemeName } from './palette.ts';
+
+const names = Object.keys(THEMES) as ThemeName[];
+
+test('text is at least 4.5:1 on every background, with and without the shape and the panel', () => {
+  for (const name of names) {
+    const t = THEMES[name];
+    const grounds = { bg: t.bg, shape: over(t.shape, t.bg), panel: over(t.panel, t.bg), cell: t.cell };
+    for (const [ground, colour] of Object.entries(grounds)) {
+      const fg = contrast(t.fg, colour);
+      assert.ok(fg >= 4.5, `${name} fg on ${ground}: ${fg.toFixed(2)}`);
+      if (ground === 'cell') continue;
+      const muted = contrast(t.muted, colour);
+      assert.ok(muted >= 4.5, `${name} muted on ${ground}: ${muted.toFixed(2)}`);
+    }
+  }
+});
+
+test('calendar heat is visible against empty days', () => {
+  for (const name of names) {
+    const t = THEMES[name];
+    assert.ok(contrast(t.heat, t.cell) >= 3, `${name} heat on cell: ${contrast(t.heat, t.cell).toFixed(2)}`);
+  }
+});
+
+test('the cycle is deterministic and never repeats a neighbour', () => {
+  assert.equal(cycleTheme(0), CYCLE[0]);
+  assert.equal(cycleTheme(CYCLE.length), CYCLE[0]);
+  assert.equal(cycleTheme(-1), CYCLE[CYCLE.length - 1]);
+  for (let i = 0; i < 20; i++) assert.notEqual(cycleTheme(i), cycleTheme(i + 1));
+  assert.ok(!CYCLE.includes('ink'));
+});
+
+test('contrast sanity', () => {
+  assert.equal(Math.round(contrast('#000000', '#ffffff')), 21);
+  assert.equal(over('rgba(0, 0, 0, 0.5)', '#ffffff'), '#808080');
+});

@@ -10,7 +10,7 @@ export interface Logger {
 }
 
 export function createLogger(verboseEnabled: boolean): Logger {
-  const prefix = '[terminal-wrapped]';
+  const prefix = '[github-wrapped]';
 
   return {
     log: (...args: unknown[]) => {

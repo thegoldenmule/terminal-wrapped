@@ -1,3 +1,5 @@
+> Superseded by roast-contract.md.
+
 # Spec: Claude Code transcript analysis for Terminal Wrapped
 
 Repo facts this spec relies on:

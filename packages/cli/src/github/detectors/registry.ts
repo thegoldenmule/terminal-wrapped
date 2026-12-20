@@ -1,6 +1,6 @@
 /** Detector registry + runner (per-detector try/catch: one broken detector never breaks the run). */
 import type { Logger } from '../../util/logger';
-import type { DetectorContext, DetectorDef, GhShameResult, GitHubDataset } from '../types';
+import type { DetectorContext, DetectorDef, ShameDraft, GitHubDataset } from '../types';
 import { adminMerges, ciBabysitter, terminalApprovals } from './shell';
 import { ghostedIssues, rejectedIssues } from './issues';
 import {
@@ -39,11 +39,11 @@ export const DETECTORS: DetectorDef[] = [
   D('red-pr-rate', redPrRate, ['authoredPrs']),
   D('changes-requested', changesRequested, ['authoredPrs']),
   D('reverted', reverted, ['authoredPrs']),
-  D('self-revert', selfRevert, [], ['commits', 'counts']),
+  D('self-revert', selfRevert, [], ['commits', 'authoredPrs']),
   D('stale-prs', stalePrs, ['openAuthoredPrs']),
   D('draft-forever', draftForever, ['openAuthoredPrs']),
   D('left-to-die', leftToDie, ['authoredPrs']),
-  D('force-pushes', forcePushes, [], ['authoredPrs', 'shell']),
+  D('force-pushes', forcePushes, ['authoredPrs']),
   D('friday-merges', fridayMerges, ['authoredPrs']),
   D('ghost-towns', ghostTowns, ['repos']),
   D('abandoned-new-repos', abandonedNewRepos, ['repos']),
@@ -52,7 +52,7 @@ export const DETECTORS: DetectorDef[] = [
   D('typos', typos, [], ['commits', 'authoredPrs', 'issues', 'comments', 'reviewedPrs', 'shell']),
   D('temper', temper, [], ['comments', 'reviewedPrs', 'commits', 'shell']),
   D('concessions', concessions, ['comments']),
-  D('ai-coauthor', aiCoauthor, ['commits']),
+  D('ai-coauthor', aiCoauthor, [], ['commits', 'commitWords']),
   D('late-night', lateNight, ['commits']),
   D('rejected-issues', rejectedIssues, [], ['issues', 'counts']),
   D('ghosted-issues', ghostedIssues, ['issues']),
@@ -62,7 +62,7 @@ export const DETECTORS: DetectorDef[] = [
 ];
 
 export interface RunDetectorsResult {
-  items: GhShameResult[];
+  items: ShameDraft[];
   /** detector ids that threw */
   skipped: string[];
   /** detector ids that didn't run for lack of data */
@@ -74,7 +74,7 @@ export function runDetectors(
   ctx: DetectorContext,
   opts: { logger?: Logger; detectors?: DetectorDef[] } = {},
 ): RunDetectorsResult {
-  const items: GhShameResult[] = [];
+  const items: ShameDraft[] = [];
   const skipped: string[] = [];
   const missingData: string[] = [];
   for (const d of opts.detectors ?? DETECTORS) {

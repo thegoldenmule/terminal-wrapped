@@ -16,7 +16,7 @@ export function createOpenListsFetcher(ctx: FetchCtx): Fetcher {
   return makeSingleFetcher({
     id: 'openLists',
     label: 'open',
-    priority: 5,
+    priority: 3,
     async run() {
       const { data, warnings } = await ctx.runner.graphql<any>('OpenLists', OPEN_LISTS_QUERY, openListQueries(ctx.login));
       addWarnings(ctx, warnings);

@@ -1,3 +1,5 @@
+> Superseded by roast-contract.md.
+
 # Shared contract: reconciling the Claude and gh specs
 
 The detailed specs are `claude-spec.md` and `gh-spec.md`. **Where they conflict with this file, this file wins.**
