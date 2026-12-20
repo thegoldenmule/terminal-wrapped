@@ -61,7 +61,7 @@ export function BylineSlide({ item, login, onShare, headingId }: { item: ShameIt
       <Reveal pop>
         <div className="mx-auto max-w-2xl rounded-[2rem] border-4 border-fg p-2 sm:p-3">
           <div className="rounded-[1.4rem] border-2 border-line bg-panel px-5 py-7 text-center sm:px-10 sm:py-10">
-            <p aria-hidden="true" className="text-xs font-black uppercase tracking-[0.3em] text-muted sm:text-sm">
+            <p aria-hidden="true" className="text-xs font-black uppercase tracking-[0.14em] text-muted sm:text-sm sm:tracking-[0.3em]">
               ★ {COPY.plaqueEyebrow} ★
             </p>
             <SlideHeading id={headingId} className="mt-4 font-black leading-[0.9] tracking-tighter text-[clamp(3.5rem,min(17vw,15vh),8.5rem)]">
