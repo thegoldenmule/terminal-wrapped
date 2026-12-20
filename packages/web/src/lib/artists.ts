@@ -1,6 +1,7 @@
 /**
  * Top Artists: the monthly favourite repos (story.months[].topRepo) as a music chart, ranked by
- * months at No. 1, each with a caption from its months count and run. Page only, never on cards.
+ * months at No. 1, each with a caption from its months count and run. See everything only, never
+ * on cards.
  * Pure; type imports only (runs under node --test).
  */
 
@@ -21,11 +22,6 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 function monthName(ymd: string): string {
   const m = Number(ymd.slice(5, 7));
   return MONTHS[m - 1] ?? ymd;
-}
-
-/** "5 favourites. Commitment issues." */
-export function artistsHeading(k: number): string {
-  return `${k} favourites. Commitment issues.`;
 }
 
 /**

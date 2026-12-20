@@ -42,13 +42,13 @@ function withItems(items: ShameItem[]): GitHubStats {
 
 test('full mock: the deck order of the spec', () => {
   const k = kinds(mock);
-  const order = ['intro', 'episodes', 'day', 'announcement', 'artists', 'byline', 'said-did', 'offense-theme', 'reveal', 'share'];
+  const order = ['intro', 'episodes', 'announcement', 'byline', 'said-did', 'offense-theme', 'reveal', 'share'];
   const firsts = order.map((kind) => k.indexOf(kind as Slide['kind']));
   assert.ok(firsts.every((i) => i >= 0), `every kind present: ${k.join(',')}`);
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 5);
   assert.ok(k.length >= 13 && k.length <= 16, `13–16 slides, got ${k.length}`);
-  for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona']) {
+  for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona', 'day', 'artists']) {
     assert.ok(!(k as string[]).includes(cut), cut);
   }
 });
@@ -220,7 +220,7 @@ const month = (label: string, from: string, topRepo?: string): StoryMonth => ({
   ...(topRepo ? { topRepo } : {}),
 });
 
-test('top artists: ranked by months at No. 1, captions from count and run, needs 2 leaders', () => {
+test('top artists (See everything): ranked by months at No. 1, captions from count and run, needs 2 leaders', () => {
   const months = [
     month('Jan 2026', '2026-01-01', 'a/one'),
     month('Feb 2026', '2026-02-01', 'a/one'),
@@ -242,8 +242,6 @@ test('top artists: ranked by months at No. 1, captions from count and run, needs
     ],
   );
   assert.equal(topArtists([month('Jan 2026', '2026-01-01', 'a/one'), month('Feb 2026', '2026-02-01', 'a/one')]), null);
-  const m = deck(mock).find((s) => s.kind === 'artists');
-  assert.ok(m && m.kind === 'artists' && m.heading === '4 favourites. Commitment issues.');
 });
 
 test('busiest days hold at least half of all contributions', () => {
@@ -286,7 +284,6 @@ test('REST fallback: no calendar marks, episodes still opens', () => {
   const rest = applyDevOverrides(mock, '?gh=rest');
   const k = kinds(rest);
   assert.equal(k[1], 'episodes');
-  assert.ok(!k.includes('artists'));
   assert.equal(storyMarks(rest.github!).marks.length, 0);
 });
 
@@ -296,6 +293,13 @@ test('See everything marks skip the silence and quiet-month beats', () => {
   assert.ok(byBeat.has('peak-vs-month'));
 });
 
+test('The Day and Top Artists are gone from every deck', () => {
+  for (const q of ['', '?charges=0', '?drop=claude', '?viewer=0', '?quotes=0', '?gh=partial', '?gh=rest', '?quiet=1']) {
+    const k = kinds(applyDevOverrides(mock, q)) as string[];
+    assert.ok(!k.includes('day') && !k.includes('artists'), `${q}: ${k.join(',')}`);
+  }
+});
+
 test('slideNumberOf', () => {
   const slides = deck(mock);
   assert.equal(slideNumberOf(slides, 'intro'), 1);
@@ -303,7 +307,7 @@ test('slideNumberOf', () => {
   assert.equal(slideNumberOf(slides, 'connect'), null);
 });
 
-test('top artists: two rows in the same case get different captions', () => {
+test('top artists (See everything): two rows in the same case get different captions', () => {
   const months = ['01', '02', '03', '04', '05', '06'].map((m, i) => month(`M${m}`, `2026-${m}-01`, i < 3 ? 'a/one' : 'a/two'));
   const captions = topArtists(months)!.rows.map((r) => r.caption);
   assert.equal(new Set(captions).size, captions.length, captions.join(' / '));

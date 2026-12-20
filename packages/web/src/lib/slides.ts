@@ -3,7 +3,7 @@
  * (runs under node --test).
  *
  * Order (a slide appears only when its data exists):
- *   cold open → Episodes → The Day → The Announcement → Top Artists → The Byline →
+ *   cold open → Episodes → The Announcement → The Byline →
  *   up to 3 Claude slides (one may be said-vs-did) → themed offense slides (or Suspiciously Clean)
  *   → The Reveal → Share.
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
@@ -12,13 +12,12 @@
  * share are always ink.
  */
 
-import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
+import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
-import { artistsHeading, topArtists, type ArtistRow } from './artists.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
-import { BYLINE_ID, fullBeats, themeGroups, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
+import { BYLINE_ID, themeGroups, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
 
 interface Base {
   /** stable across renders; the React key and the slide's DOM marker */
@@ -42,9 +41,7 @@ export type Slide = Base &
     | { kind: 'intro' }
     | { kind: 'connect' }
     | { kind: 'episodes' }
-    | { kind: 'day'; beat: StoryBeat }
     | { kind: 'announcement'; post: Announcement }
-    | { kind: 'artists'; rows: ArtistRow[] }
     | { kind: 'byline'; item: ShameItem }
     | ({ kind: 'sighting' } & ClaudeSlideBase)
     | ({ kind: 'said-did'; item: ShameItem } & ClaudeSlideBase)
@@ -95,21 +92,12 @@ export function buildSlides({ github, testimony, hidden }: DeckInput): Slide[] {
   }
 
   const { story, shame } = github;
-  const beats = fullBeats(github);
   const items = new Map(shame.items.map((i) => [i.id, i]));
 
   slides.push({ key: 'episodes', kind: 'episodes', theme: nextTheme(), heading: story.opening.headline });
 
-  const peak = beats.get('peak-vs-month');
-  if (peak) slides.push({ key: 'day', kind: 'day', theme: nextTheme(), heading: peak.headline, beat: peak });
-
   const post = announcement(github);
   if (post) slides.push({ key: 'announcement', kind: 'announcement', theme: nextTheme(), heading: plainText(post.text), post });
-
-  const artists = topArtists(story.months);
-  if (artists) {
-    slides.push({ key: 'artists', kind: 'artists', theme: nextTheme(), heading: artistsHeading(artists.distinct), rows: artists.rows });
-  }
 
   const byline = items.get(BYLINE_ID);
   if (byline) slides.push({ key: 'byline', kind: 'byline', theme: nextTheme(), heading: byline.shareLine, item: byline });

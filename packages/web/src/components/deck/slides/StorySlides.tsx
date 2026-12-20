@@ -1,13 +1,12 @@
 /**
  * The opening run: cold open, "Nothing to make fun of yet" (no GitHub), Episodes (the opening
- * headline over the calendar, busiest days lit), The Day, The Announcement and Top Artists.
- * Story text comes from the CLI; the post and the chart captions are the page's own.
+ * headline over the calendar, busiest days lit) and The Announcement.
+ * Story text comes from the CLI; the post is the page's own.
  */
 
 import { useMemo } from 'react';
-import type { GitHubStats, StoryBeat } from '../../../api/types';
+import type { GitHubStats } from '../../../api/types';
 import type { Announcement } from '../../../lib/announcement';
-import type { ArtistRow } from '../../../lib/artists';
 import { busiestDays } from '../../../lib/calendar';
 import { splitHeadline } from '../../../lib/charges';
 import { COPY, notViewerLine } from '../../../lib/copy';
@@ -21,7 +20,7 @@ import { Eyebrow, Reveal, SlideHeading } from '../parts';
 import { DISPLAY, LEAD, PRIMARY } from '../styles';
 
 /** A headline that starts with a number gets the big count-up; anything else is display type. */
-function BigHeadline({ id, text, star = false, size = 'lg' }: { id: string; text: string; star?: boolean; size?: 'lg' | 'md' }) {
+function BigHeadline({ id, text, star = false }: { id: string; text: string; star?: boolean }) {
   const { lead, rest } = splitHeadline(text);
   const mark = star ? (
     <span aria-hidden="true" className="align-top text-[0.4em] text-muted">
@@ -38,10 +37,7 @@ function BigHeadline({ id, text, star = false, size = 'lg' }: { id: string; text
       </Reveal>
     );
   }
-  const big =
-    size === 'lg'
-      ? 'text-[clamp(3.5rem,min(18vw,17vh),9rem)]'
-      : 'text-[clamp(3rem,min(14vw,13vh),7rem)]';
+  const big = 'text-[clamp(3.5rem,min(18vw,17vh),9rem)]';
   return (
     <SlideHeading id={id} className="mt-5">
       <span className="sr-only">{text}</span>
@@ -158,25 +154,6 @@ export function EpisodesSlide({ github, headingId }: { github: GitHubStats; head
   );
 }
 
-export function DaySlide({ beat, headingId }: { beat: StoryBeat; headingId: string }) {
-  const sampled = beat.basis === 'sample' && !!beat.footnote;
-  return (
-    <div className="min-w-0">
-      <BigHeadline id={headingId} text={beat.headline} star={sampled} size="md" />
-      {beat.body && (
-        <Reveal>
-          <RichText as="p" text={beat.body} className={`mt-6 ${LEAD}`} />
-        </Reveal>
-      )}
-      {beat.footnote && (
-        <Reveal>
-          <Footnote text={beat.footnote} marker={sampled} className="mt-5" />
-        </Reveal>
-      )}
-    </div>
-  );
-}
-
 export function AnnouncementSlide({
   post,
   login,
@@ -217,43 +194,6 @@ export function AnnouncementSlide({
           {post.caption}
         </Reveal>
       )}
-    </div>
-  );
-}
-
-export function ArtistsSlide({ rows, heading, headingId }: { rows: ArtistRow[]; heading: string; headingId: string }) {
-  return (
-    <div className="min-w-0">
-      <Reveal>
-        <Eyebrow>Your top artists</Eyebrow>
-      </Reveal>
-      <Reveal>
-        <SlideHeading id={headingId} className="mt-4 font-black leading-[0.95] tracking-tight text-[clamp(2rem,min(7vw,7vh),4rem)]">
-          {heading}
-        </SlideHeading>
-      </Reveal>
-      <Reveal className="mt-6">
-        <ol className="space-y-1.5">
-          {rows.map((r) => (
-            <li key={r.repo} className="flex min-w-0 items-center gap-4 rounded-2xl bg-panel px-4 py-2">
-              <span className="w-10 shrink-0 text-3xl font-black tabular-nums sm:text-4xl">{r.rank}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-mono text-base font-black sm:text-lg" title={r.repo}>
-                  {r.repo}
-                </span>
-                <span className="block text-sm font-semibold text-muted sm:text-base">
-                  <span className="tabular-nums">
-                    {r.months} {pluralize(r.months, 'month')} at No. 1
-                  </span>
-                  <span aria-hidden="true"> · </span>
-                  <span className="sr-only">. </span>
-                  {r.caption}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </Reveal>
     </div>
   );
 }

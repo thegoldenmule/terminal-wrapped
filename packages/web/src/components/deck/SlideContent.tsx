@@ -6,7 +6,7 @@ import type { ShareSelection } from '../../share/types';
 import { ClaudeHiddenSlide, SaidDidSlide, SightingSlide } from './slides/ClaudeSlides';
 import { RevealSlide, ShareSlide } from './slides/EndSlides';
 import { BylineSlide, CleanSlide, ThemeSlide } from './slides/OffenseSlides';
-import { AnnouncementSlide, ArtistsSlide, ConnectSlide, DaySlide, EpisodesSlide, IntroSlide } from './slides/StorySlides';
+import { AnnouncementSlide, ConnectSlide, EpisodesSlide, IntroSlide } from './slides/StorySlides';
 
 export interface SlideContext {
   github?: GitHubStats;
@@ -50,12 +50,8 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
   switch (slide.kind) {
     case 'episodes':
       return <EpisodesSlide github={github} headingId={headingId} />;
-    case 'day':
-      return <DaySlide beat={slide.beat} headingId={headingId} />;
     case 'announcement':
       return <AnnouncementSlide post={slide.post} login={github.meta.login} headingId={headingId} />;
-    case 'artists':
-      return <ArtistsSlide rows={slide.rows} heading={slide.heading} headingId={headingId} />;
     case 'byline':
       return <BylineSlide item={slide.item} onShare={() => ctx.onShareOffense(slide.item.id)} headingId={headingId} />;
     case 'offense-theme':
