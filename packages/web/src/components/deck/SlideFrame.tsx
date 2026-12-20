@@ -78,7 +78,7 @@ export function SlideFrame({ slideKey, theme, headingId, index, dir, wide = fals
           variants={content}
           initial={reduce ? false : 'hidden'}
           animate="show"
-          className={`mx-auto flex min-h-full w-full flex-col justify-center px-6 pb-24 pt-24 sm:px-10 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
+          className={`mx-auto flex min-h-full w-full flex-col justify-center px-6 pb-[4.5rem] pt-20 sm:px-10 sm:pb-24 sm:pt-24 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
         >
           {children}
         </motion.div>

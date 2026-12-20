@@ -6,19 +6,41 @@
  */
 
 import type { ShameItem } from '../../../api/types';
-import { chargeAnchorId } from '../../../lib/charges';
+import { chargeAnchorId, splitStat } from '../../../lib/charges';
 import { COPY } from '../../../lib/copy';
 import type { AlsoLine, OffenseThemeDef } from '../../../lib/themes';
 import { Footnote } from '../../evidence/Footnote';
 import { ReceiptItem } from '../../evidence/ReceiptItem';
+import { CountUpText } from '../../motion/CountUp';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
 import { DISPLAY, LEAD, PRIMARY, SECONDARY, TITLE } from '../styles';
 
-function BragButton({ item, onShare }: { item: ShameItem; onShare(): void }) {
+const COMPACT = 'px-4 py-2 text-sm sm:px-6 sm:py-3 sm:text-base';
+
+/** The theme's punchline: the stat's number big, its words beside it. */
+function HeroStat({ stat, sampled }: { stat: string; sampled: boolean }) {
+  const { lead, rest } = splitStat(stat);
+  if (!lead) return <StatFigure stat={stat} sampled={sampled} size="xl" />;
   return (
-    <button type="button" onClick={onShare} aria-label={`Share: ${item.title}`} className={PRIMARY}>
+    <p className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+      <span className="font-black leading-[0.9] tracking-tighter tabular-nums text-[clamp(3.5rem,min(16vw,12vh),6.5rem)]">
+        <CountUpText text={lead} />
+        {sampled && (
+          <span aria-hidden="true" className="align-top text-[0.5em] text-muted">
+            *
+          </span>
+        )}
+      </span>
+      {rest && <span className="min-w-0 break-words text-xl font-extrabold sm:text-3xl">{rest}</span>}
+    </p>
+  );
+}
+
+function BragButton({ item, onShare, compact = false }: { item: ShameItem; onShare(): void; compact?: boolean }) {
+  return (
+    <button type="button" onClick={onShare} aria-label={`Share: ${item.title}`} className={`${PRIMARY} ${compact ? COMPACT : ''}`}>
       {COPY.brag} <span aria-hidden="true">→</span>
     </button>
   );
@@ -107,13 +129,13 @@ export function ThemeSlide({
             {hero.shareLine}
           </SlideHeading>
         </Reveal>
-        <Reveal className="mt-5">
-          <StatFigure stat={hero.stat} sampled={sampled} size="xl" />
+        <Reveal className="mt-4 sm:mt-5">
+          <HeroStat stat={hero.stat} sampled={sampled} />
         </Reveal>
       </div>
       <div className="min-w-0">
         {example && (
-          <Reveal className="rounded-2xl bg-panel p-4 sm:p-5">
+          <Reveal className="rounded-2xl bg-panel p-3 sm:p-5">
             <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.forExample}</p>
             <ReceiptItem receipt={example} size="lg" />
           </Reveal>
@@ -133,9 +155,9 @@ export function ThemeSlide({
             <Footnote text={COPY.sampleNote} marker className="mt-4" />
           </Reveal>
         )}
-        <Reveal className="mt-6 flex flex-wrap gap-3">
-          <BragButton item={hero} onShare={onShare} />
-          <a href={`#${chargeAnchorId(hero.id)}`} className={SECONDARY}>
+        <Reveal className="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
+          <BragButton item={hero} onShare={onShare} compact />
+          <a href={`#${chargeAnchorId(hero.id)}`} className={`${SECONDARY} ${COMPACT}`}>
             The paper trail
           </a>
         </Reveal>

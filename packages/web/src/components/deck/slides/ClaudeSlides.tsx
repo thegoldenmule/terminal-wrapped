@@ -13,6 +13,7 @@ import { splitStat } from '../../../lib/charges';
 import { claudeEyebrow, COPY } from '../../../lib/copy';
 import { formatMonthDay } from '../../../lib/period';
 import type { ClaudeSlideBase } from '../../../lib/slides';
+import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
 import { BleepedText } from '../../text/BleepedText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
@@ -212,7 +213,12 @@ export function SaidDidSlide(props: ClaudeSlideProps & { item: ShameItem }) {
           </p>
         </Reveal>
       </div>
-      <Reveal className="mt-5 flex flex-wrap items-center gap-3">
+      {sampled && (
+        <Reveal>
+          <Footnote text={COPY.sampleNote} marker className="mt-2" />
+        </Reveal>
+      )}
+      <Reveal className="mt-4 flex flex-wrap items-center gap-3">
         <p className="text-lg font-bold">
           <span className="font-black">Claude: </span>
           {sighting.caption}
