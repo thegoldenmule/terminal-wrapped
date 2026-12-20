@@ -5,25 +5,13 @@
 import { motion } from 'motion/react';
 import type { Highlight, QuirkyStats } from '../../api/types';
 import { StaggeredList, StaggeredItem } from '../motion/StaggeredList';
+import { iconFor } from '../../lib/icons';
+import { RichText } from '../text/RichText';
 
 export interface HighlightsSectionProps {
   highlights: Highlight[];
   quirky: QuirkyStats;
 }
-
-const iconMap: Record<string, string> = {
-  star: '⭐',
-  moon: '🌙',
-  sun: '☀️',
-  flame: '🔥',
-  'git-branch': '🌿',
-  box: '📦',
-  shield: '🛡️',
-  'check-circle': '✅',
-  layers: '📚',
-  zap: '⚡',
-  alert: '⚠️',
-};
 
 export function HighlightsSection({
   highlights,
@@ -38,19 +26,18 @@ export function HighlightsSection({
             <StaggeredItem key={highlight.id}>
               <div className="bg-slate-800/30 backdrop-blur-md border border-slate-700/50 rounded-xl p-6 h-full">
                 <div className="flex items-start gap-3">
-                  <span className="text-2xl">
-                    {iconMap[highlight.iconKey || ''] || '✨'}
+                  <span className="text-2xl" aria-hidden="true">
+                    {iconFor(highlight.iconKey)}
                   </span>
                   <div>
                     <h3 className="font-semibold text-slate-200">
                       {highlight.title}
                     </h3>
-                    <p
+                    <RichText
+                      as="p"
                       className="text-sm text-slate-400 mt-1"
-                      dangerouslySetInnerHTML={{
-                        __html: highlight.description
-                          .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-primary">$1</strong>'),
-                      }}
+                      text={highlight.description}
+                      boldClassName="text-primary font-semibold"
                     />
                   </div>
                 </div>
@@ -72,7 +59,7 @@ export function HighlightsSection({
           <p className="text-2xl font-bold text-slate-200 mt-2">
             {quirky.sudoCount.toLocaleString()}
           </p>
-          <p className="text-xs text-slate-500">sudo commands</p>
+          <p className="text-xs text-slate-400">sudo commands</p>
         </motion.div>
 
         <motion.div
@@ -86,7 +73,7 @@ export function HighlightsSection({
           <p className="text-2xl font-bold text-slate-200 mt-2">
             {quirky.aliasLikeCount.toLocaleString()}
           </p>
-          <p className="text-xs text-slate-500">alias-like</p>
+          <p className="text-xs text-slate-400">alias-like</p>
         </motion.div>
 
         <motion.div
@@ -100,7 +87,7 @@ export function HighlightsSection({
           <p className="text-2xl font-bold text-slate-200 mt-2">
             {quirky.destructiveCount.toLocaleString()}
           </p>
-          <p className="text-xs text-slate-500">destructive</p>
+          <p className="text-xs text-slate-400">destructive</p>
         </motion.div>
       </div>
     </div>

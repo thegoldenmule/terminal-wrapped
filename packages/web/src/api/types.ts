@@ -25,6 +25,8 @@ export interface StatsMeta {
   };
   /** Which data sources produced data in this run */
   sources: StatsSources;
+  /** false under --no-quotes (Receipt.quote omitted everywhere). Undefined = true. */
+  quotesIncluded?: boolean;
 }
 
 export interface TopCommand {
@@ -128,6 +130,8 @@ export interface Highlight {
   description: string;
   /** Optional icon key for the UI */
   iconKey?: string;
+  /** Source that produced this highlight (set in mergeSourceStats) */
+  source?: SourceId;
 }
 
 export interface Stats {

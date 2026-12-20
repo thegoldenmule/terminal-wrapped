@@ -1,3 +1,13 @@
 body {
   @apply bg-slate-950 text-slate-50;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+::selection {
+  background: rgb(168 85 247 / 0.35);
+}

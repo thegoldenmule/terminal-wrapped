@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Stats } from './types';
+import { applyDevOverrides } from '../lib/devOverrides';
 
 export interface UseStatsResult {
   stats: Stats | null;
@@ -28,7 +29,8 @@ export function useStats(): UseStatsResult {
         return response.json();
       })
       .then((data: Stats) => {
-        setStats(data);
+        // Dev-only query overrides (?drop=…, ?quotes=0, ?gh=partial, ?score=N, ?claude=empty)
+        setStats(import.meta.env.DEV ? applyDevOverrides(data, window.location.search) : data);
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : String(err));

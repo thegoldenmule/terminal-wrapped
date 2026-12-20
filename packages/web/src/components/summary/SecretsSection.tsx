@@ -58,7 +58,7 @@ export function SecretsSection({ secrets }: SecretsSectionProps) {
   }
 
   // Pick a random shame message
-  const shameMessage = SHAME_MESSAGES[Math.floor(Math.random() * SHAME_MESSAGES.length)];
+  const shameMessage = SHAME_MESSAGES[totalSecretsFound % SHAME_MESSAGES.length];
 
   // Get type-specific roast
   const primaryType = secretTypes[0]?.type;
