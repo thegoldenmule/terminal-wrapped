@@ -15,6 +15,7 @@ import {
   type ShareData,
 } from './data.ts';
 import { CARD_COPY, CARD_SIZES, cardSize, fitText, lowlightEyebrow, layoutCard, MARGIN, opBounds, wrapLines, type Box, type DrawOp, type Font, type Measure } from './layout.ts';
+import { SHARE_COPY } from './copy.ts';
 import { quoteOptions } from './quotes.ts';
 import { contrast, PERSONA_THEME, THEMES, themeFor } from './theme.ts';
 
@@ -510,8 +511,14 @@ test('voice: no "roast" and no trial words on any card or in the copied text', (
 test('voice: the card chrome is in voice, and the fixed words pass the word checks', () => {
   const fixed = [
     ...Object.values(CARD_COPY), CLEAN_LINE, SAMPLE_NOTE, lowlightEyebrow(1, 18), lowlightEyebrow(4, 18),
-    'Choose your exposure', 'Sign it (brave)', 'Add one quote (braver)', 'Copy the humblebrag', 'Copied. No take-backs.', 'Save image',
+    ...Object.values(SHARE_COPY).map((v) => (typeof v === 'function' ? v('github-wrapped-2026-summary.png') : v)),
   ];
+  assert.equal(SHARE_COPY.download, 'Save image');
+  assert.equal(SHARE_COPY.copyText, 'Copy the humblebrag');
+  assert.equal(SHARE_COPY.copied, 'Copied. No take-backs.');
+  assert.equal(SHARE_COPY.handle, 'Sign it (brave)');
+  assert.equal(SHARE_COPY.quote, 'Add one quote (braver)');
+  assert.ok(!/show people/i.test(`${SHARE_COPY.heading} ${SHARE_COPY.intro}`), "doesn't repeat the Share slide's eyebrow");
   for (const t of fixed) {
     assert.ok(!BANNED_RE.test(t), `"${t.match(BANNED_RE)?.[0]}" in ${t}`);
     assert.ok(!ROAST_RE.test(t), t);

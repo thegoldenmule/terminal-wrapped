@@ -370,9 +370,12 @@ function storyCard(data: ShareData, charges: ShareCharge[], t: CardTheme, measur
   if (totals.length) {
     const numSize = 84;
     const colW = inner / totals.length;
-    const captions = totals.map(([, what]) =>
-      fitText(totalCaption(what), { max: 30, min: 22, weight: 700, maxWidth: colW - 24, maxLines: 2, lineHeight: 1.15 }, measure),
-    );
+    // one line if it fits at 22px or more; two only when it must
+    const captions = totals.map(([, what]) => {
+      const spec = { max: 30, min: 22, weight: 700 as const, maxWidth: colW - 24, lineHeight: 1.15 };
+      const one = fitText(totalCaption(what), { ...spec, maxLines: 1 }, measure);
+      return one.lines[0]?.endsWith('…') ? fitText(totalCaption(what), { ...spec, maxLines: 2 }, measure) : one;
+    });
     const captionH = Math.max(...captions.map((c) => c.height));
     const top = bottom - numSize - 6 - captionH;
     totals.forEach(([n], i) => {

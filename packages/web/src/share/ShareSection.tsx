@@ -9,15 +9,20 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { resolveCard, shareFilename, shareText, toShareData, type ShareCharge } from './data.ts';
 import { cardSize, cardTheme, layoutCard } from './layout.ts';
+import { SHARE_COPY } from './copy.ts';
 import { quoteOptions } from './quotes.ts';
 import { canvasMeasure, canvasToBlob, renderCard } from './render.ts';
 import type { ShareSectionProps, ShareSelection } from './types';
 
-const CARD_CHOICES: { card: ShareSelection['card']; label: string; hint: string; size: string }[] = [
-  { card: 'summary', label: 'Summary', hint: 'for posts', size: '1200×630' },
-  { card: 'story', label: 'Story', hint: 'for stories', size: '1080×1920' },
-  { card: 'offense', label: 'One offense', hint: 'square', size: '1080×1080' },
+/** `aria` stays plain (sarcastic-deck §1: accessibility text is the one exception to the voice). */
+const CARD_CHOICES: { card: ShareSelection['card']; label: string; hint: string; size: string; aria: string }[] = [
+  { card: 'summary', label: 'The highlights', hint: 'for your feed', size: '1200×630', aria: 'Summary card, for posts' },
+  { card: 'story', label: 'The full story', hint: 'gone in 24 hours', size: '1080×1920', aria: 'Story card, for stories' },
+  { card: 'offense', label: 'Just the one', hint: 'pick a favourite', size: '1080×1080', aria: 'One offense card, square' },
 ];
+
+/** How long "Copy the humblebrag" reads "Copied. No take-backs." */
+const COPIED_MS = 2500;
 
 /** Preview width: never wider than its column, never taller than 70% of the screen. */
 const PREVIEW_MAX_HEIGHT = '70dvh';
@@ -42,6 +47,7 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
   const [quoteKey, setQuoteKey] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [fallback, setFallback] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [copyImageSupported] = useState(canCopyImage);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ids = useId();
@@ -65,6 +71,14 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
   const size = cardSize(card, data);
   const hasCharges = data.charges.length > 0;
   const chargeId = card.card === 'offense' ? card.chargeId : undefined;
+
+  // "Copied." only describes the text that was copied: any change, or a moment, resets it
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), COPIED_MS);
+    return () => window.clearTimeout(id);
+  }, [copied]);
+  useEffect(() => setCopied(false), [text]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -94,9 +108,9 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      setStatus(`Downloaded ${a.download}.`);
+      setStatus(SHARE_COPY.saved(a.download));
     } catch {
-      setStatus('The image could not be created.');
+      setStatus(SHARE_COPY.saveFailed);
     }
   };
 
@@ -106,9 +120,9 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
     try {
       // Safari needs the ClipboardItem created synchronously, holding a promise of the blob.
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasToBlob(canvas) })]);
-      setStatus('Image copied to the clipboard.');
+      setStatus(SHARE_COPY.imageCopied);
     } catch {
-      setStatus("Couldn't copy the image. Use Download PNG instead.");
+      setStatus(SHARE_COPY.imageCopyFailed);
     }
   };
 
@@ -117,10 +131,12 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
       if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
       await navigator.clipboard.writeText(text);
       setFallback(null);
-      setStatus('Text copied to the clipboard.');
+      setCopied(true);
+      setStatus(SHARE_COPY.copiedStatus);
     } catch {
       setFallback(text);
-      setStatus('Clipboard unavailable. The text is below to copy by hand.');
+      setCopied(false);
+      setStatus(SHARE_COPY.noClipboard);
     }
   };
 
@@ -129,16 +145,14 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
     <section aria-labelledby={headingId} className="w-full rounded-3xl bg-[#0b0f19] p-5 text-white shadow-2xl shadow-black/40 sm:p-8">
       <header className="mb-6">
         <h2 id={headingId} className="text-3xl font-black tracking-tight sm:text-4xl">
-          Share your Wrapped
+          {SHARE_COPY.heading}
         </h2>
-        <p className="mt-2 max-w-2xl text-base text-slate-300">
-          Cards never name a repo. Your @handle and quotes stay off unless you add them.
-        </p>
+        <p className="mt-2 max-w-2xl text-base text-slate-300">{SHARE_COPY.intro}</p>
       </header>
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
         <div className="flex w-full min-w-0 flex-col gap-6 lg:max-w-xs">
           <fieldset>
-            <legend className={LEGEND}>Card</legend>
+            <legend className={LEGEND}>{SHARE_COPY.cardLegend}</legend>
             <div className="flex flex-wrap gap-2">
               {CARD_CHOICES.filter((c) => c.card !== 'offense' || hasCharges).map((c) => {
                 const active = card.card === c.card;
@@ -155,7 +169,7 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
                       value={c.card}
                       checked={active}
                       onChange={() => choose(c.card)}
-                      aria-label={`${c.label}, ${c.hint}, ${c.size}`}
+                      aria-label={`${c.aria}, ${c.size}`}
                       className="sr-only"
                     />
                     <span className="block font-bold">{c.label}</span>
@@ -170,7 +184,7 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
 
           {card.card === 'offense' && (
             <label className="flex flex-col gap-2 text-sm text-slate-200">
-              <span className={LEGEND.replace('mb-2 ', '')}>Offense</span>
+              <span className={LEGEND.replace('mb-2 ', '')}>{SHARE_COPY.offenseLegend}</span>
               <select
                 value={card.chargeId}
                 onChange={(e) => onSelect({ card: 'offense', chargeId: e.target.value as typeof card.chargeId })}
@@ -187,7 +201,7 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
 
           {(handleAllowed || options.length > 0) && (
             <fieldset className="flex flex-col gap-3">
-              <legend className={LEGEND}>Add to the card</legend>
+              <legend className={LEGEND}>{SHARE_COPY.addLegend}</legend>
               {handleAllowed && (
                 <label className="flex items-center gap-3 text-sm text-slate-100">
                   <input
@@ -196,7 +210,7 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
                     onChange={(e) => setWithHandle(e.target.checked)}
                     className="h-4 w-4 accent-white"
                   />
-                  Add my @handle
+                  {SHARE_COPY.handle}
                 </label>
               )}
               {options.length > 0 && (
@@ -208,7 +222,7 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
                     aria-controls={`${ids}-quotes`}
                     className="h-4 w-4 accent-white"
                   />
-                  Add one quote
+                  {SHARE_COPY.quote}
                 </label>
               )}
               {withQuote && options.length > 0 && (
@@ -240,15 +254,15 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
 
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={download} className={PRIMARY}>
-              Download PNG
+              {SHARE_COPY.download}
             </button>
             {copyImageSupported && (
               <button type="button" onClick={copyImage} className={SECONDARY}>
-                Copy image
+                {SHARE_COPY.copyImage}
               </button>
             )}
             <button type="button" onClick={copyText} className={SECONDARY}>
-              Copy text
+              {copied ? SHARE_COPY.copied : SHARE_COPY.copyText}
             </button>
           </div>
           <p className="min-h-[1.25rem] text-sm text-slate-300" role="status" aria-live="polite">
@@ -256,7 +270,7 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
           </p>
           {fallback != null && (
             <label className="text-sm text-slate-300">
-              Copy it yourself:
+              {SHARE_COPY.copyByHand}
               <textarea
                 readOnly
                 autoFocus
