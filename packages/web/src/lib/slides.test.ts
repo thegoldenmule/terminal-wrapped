@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, Stats, StoryMonth } from '../api/types.ts';
 import { topArtists } from './artists.ts';
 import { busiestDays } from './calendar.ts';
-import { COPY, revealCallbacks, scoreKicker } from './copy.ts';
+import { COPY, revealCallbacks, runnerUp, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
 import { buildSlides, slideNumberOf, storyMarks, type Slide } from './slides.ts';
-import { OFFENSE_THEMES, themeGroups } from './themes.ts';
+import { aiName, OFFENSE_THEMES, themeGroups } from './themes.ts';
 
 const mock = JSON.parse(readFileSync(new URL('../../public/stats.json', import.meta.url), 'utf8')) as Stats;
 const none = new Set<SightingType>();
@@ -97,6 +97,19 @@ test('themes: empty themes are skipped, ids appear in at most one theme', () => 
   const k = buildSlides({ github: g, hidden: none }).map((s) => s.kind);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 2);
   assert.ok(!k.includes('clean') && !k.includes('byline'));
+});
+
+test('the byline: employee of the month is the name from the metric label, else "Your AI"', () => {
+  assert.equal(aiName({ metric: { label: 'mention Claude', value: 71, unit: '%' } }), 'Claude');
+  assert.equal(aiName({ metric: { label: 'mention Copilot', value: 12, unit: '%' } }), 'Copilot');
+  assert.equal(aiName({ metric: { label: 'AI co-authored', value: 40, unit: '%' } }), 'Your AI');
+  assert.equal(aiName({ metric: { label: 'mention ', value: 40, unit: '%' } }), 'Your AI');
+  assert.equal(aiName({}), 'Your AI');
+  const b = deck(mock).find((s) => s.kind === 'byline');
+  assert.equal(b?.heading, 'Employee of the month: Claude');
+  assert.equal(runnerUp('octo'), 'Runner-up: @octo');
+  assert.equal(runnerUp(''), 'Runner-up: you');
+  assert.equal(runnerUp(undefined), 'Runner-up: you');
 });
 
 test('the byline is ai-coauthor alone; it never joins a theme', () => {

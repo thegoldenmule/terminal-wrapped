@@ -53,6 +53,13 @@ export const OFFENSE_THEMES: OffenseThemeDef[] = [
 /** The offense with its own slide (The Byline). */
 export const BYLINE_ID: GitHubShameId = 'ai-coauthor';
 
+/** The Byline's employee of the month: "mention Claude" → "Claude"; any other label → "Your AI". */
+export function aiName(item: Pick<ShameItem, 'metric'>): string {
+  const label = item.metric?.label ?? '';
+  const name = label.startsWith('mention ') ? label.slice('mention '.length).trim() : '';
+  return name || 'Your AI';
+}
+
 /** Story beats the deck never shows, and See everything leaves out too (they invite reasons for gaps). */
 export const UNSHOWN_BEATS: ReadonlySet<string> = new Set(['silence', 'quiet-month']);
 

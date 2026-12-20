@@ -31,7 +31,8 @@ export const COPY = {
   saidLabel: 'You, to Claude:',
   didLabel: 'You, on GitHub:',
   moreNotes: 'Claude also wrote down',
-  bylineKicker: 'Lead author, in the honorary sense.',
+  plaqueEyebrow: 'Employee of the month',
+  plaqueKicker: 'Never asked for a raise. Never asked what you were doing.',
   revealEyebrow: 'After careful review, HR has classified you as…',
   sideOf: 'with a side of',
   resolution: "New Year's resolution:",
@@ -45,6 +46,11 @@ export const COPY = {
 /** "This is @x's year. You're only looking." */
 export function notViewerLine(login: string): string {
   return `This is @${login}'s year. You're only looking.`;
+}
+
+/** "Runner-up: @x", or "Runner-up: you" without a login. */
+export function runnerUp(login: string | undefined): string {
+  return login ? `Runner-up: @${login}` : 'Runner-up: you';
 }
 
 /** "Claude kept notes. Anything before Jun 2, Claude has mercifully forgotten." */

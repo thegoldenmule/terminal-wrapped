@@ -17,7 +17,7 @@ import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
-import { BYLINE_ID, themeGroups, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
+import { aiName, BYLINE_ID, themeGroups, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
 
 interface Base {
   /** stable across renders; the React key and the slide's DOM marker */
@@ -100,7 +100,7 @@ export function buildSlides({ github, testimony, hidden }: DeckInput): Slide[] {
   if (post) slides.push({ key: 'announcement', kind: 'announcement', theme: nextTheme(), heading: plainText(post.lines[0]), post });
 
   const byline = items.get(BYLINE_ID);
-  if (byline) slides.push({ key: 'byline', kind: 'byline', theme: nextTheme(), heading: byline.shareLine, item: byline });
+  if (byline) slides.push({ key: 'byline', kind: 'byline', theme: nextTheme(), heading: `${COPY.plaqueEyebrow}: ${aiName(byline)}`, item: byline });
 
   pushClaude(slides, testimony, hidden, items, nextTheme);
 

@@ -7,15 +7,15 @@
 
 import type { ShameItem } from '../../../api/types';
 import { chargeAnchorId, splitStat } from '../../../lib/charges';
-import { COPY } from '../../../lib/copy';
-import type { AlsoLine, OffenseThemeDef } from '../../../lib/themes';
+import { COPY, runnerUp } from '../../../lib/copy';
+import { aiName, type AlsoLine, type OffenseThemeDef } from '../../../lib/themes';
 import { Footnote } from '../../evidence/Footnote';
 import { ReceiptItem } from '../../evidence/ReceiptItem';
 import { CountUpText } from '../../motion/CountUp';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
-import { DISPLAY, LEAD, PRIMARY, SECONDARY, TITLE } from '../styles';
+import { PRIMARY, SECONDARY, TITLE } from '../styles';
 
 const COMPACT = 'px-4 py-2 text-sm sm:px-6 sm:py-3 sm:text-base';
 
@@ -46,30 +46,47 @@ function BragButton({ item, onShare, compact = false }: { item: ShameItem; onSha
   );
 }
 
-export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onShare(): void; headingId: string }) {
+/**
+ * The Byline as an "Employee of the month" plaque: the AI's name, the share of commits that credit
+ * it, and you as runner-up. "Credited", never "wrote".
+ */
+export function BylineSlide({ item, login, onShare, headingId }: { item: ShameItem; login?: string; onShare(): void; headingId: string }) {
   const sampled = item.basis === 'sample' && !!item.footnote;
+  const name = aiName(item);
+  const value = item.metric?.value;
   return (
     <div className="min-w-0">
-      <Reveal>
-        <Eyebrow>The byline</Eyebrow>
-      </Reveal>
-      <Reveal>
-        <SlideHeading id={headingId} className={`mt-5 max-w-5xl ${DISPLAY}`}>
-          {item.shareLine}
-        </SlideHeading>
-      </Reveal>
-      <Reveal className="mt-5">
-        <HeroStat stat={item.stat} sampled={sampled} />
-      </Reveal>
-      <Reveal as="p" className={`mt-5 ${LEAD}`}>
-        {COPY.bylineKicker}
+      <Reveal pop>
+        <div className="mx-auto max-w-2xl rounded-[2rem] border-4 border-fg p-2 sm:p-3">
+          <div className="rounded-[1.4rem] border-2 border-line bg-panel px-5 py-7 text-center sm:px-10 sm:py-10">
+            <p aria-hidden="true" className="text-xs font-black uppercase tracking-[0.3em] text-muted sm:text-sm">
+              ★ {COPY.plaqueEyebrow} ★
+            </p>
+            <SlideHeading id={headingId} className="mt-4 font-black leading-[0.9] tracking-tighter text-[clamp(3.5rem,min(17vw,15vh),8.5rem)]">
+              <span className="sr-only">{COPY.plaqueEyebrow}: </span>
+              {name}
+            </SlideHeading>
+            {value != null && (
+              <p className="mx-auto mt-5 max-w-lg text-xl font-bold leading-snug sm:text-3xl">
+                Credited on{' '}
+                <span className="font-black tabular-nums">
+                  <CountUpText text={`${value}%`} />
+                  {sampled && <span aria-hidden="true">*</span>}
+                </span>{' '}
+                of your commits.
+              </p>
+            )}
+            <p className="mx-auto mt-2 max-w-lg text-base font-semibold leading-snug sm:text-xl">{COPY.plaqueKicker}</p>
+            <p className="mt-6 border-t border-line pt-3 text-sm font-bold text-muted sm:text-base">{runnerUp(login)}</p>
+          </div>
+        </div>
       </Reveal>
       {sampled && (
         <Reveal>
-          <Footnote text={item.footnote} marker className="mt-3" />
+          <Footnote text={item.footnote} marker className="mx-auto mt-3 max-w-2xl" />
         </Reveal>
       )}
-      <Reveal className="mt-7 flex flex-wrap gap-3">
+      <Reveal className="mt-6 flex flex-wrap justify-center gap-3">
         <BragButton item={item} onShare={onShare} />
       </Reveal>
     </div>
