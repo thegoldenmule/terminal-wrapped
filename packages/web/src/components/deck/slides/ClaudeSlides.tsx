@@ -2,8 +2,9 @@
  * Claude kept notes: at most three slides. Each sighting is a sent chat bubble with "Read {time}",
  * then "Claude is typing…", then Claude's caption as the reply. At most one is "said vs did": the
  * prompt next to the GitHub offense it contradicts. The first slide carries the eyebrow and, when
- * anything is hidden, "Fine. Bring them back (n)."; the last carries any extra sightings as a strip.
- * "I never typed that." drops a sighting from the deck and the share picker.
+ * anything is hidden, "Show hidden prompts (n)"; the last carries any extra sightings as a strip.
+ * "Hide this prompt" (a small utility link, for screen sharing) drops a sighting from the deck and the
+ * share picker.
  */
 
 import { motion, useReducedMotion } from 'motion/react';
@@ -63,13 +64,14 @@ function ClaudeTop({ testimony, first, hiddenCount, onShowHidden }: Pick<ClaudeS
   );
 }
 
-function HideButton({ sighting, onHide, small = false }: { sighting: Sighting; onHide(type: SightingType): void; small?: boolean }) {
+/** A small utility, not a joke: hides a prompt from the deck and the share picker. */
+function HideButton({ sighting, onHide }: { sighting: Sighting; onHide(type: SightingType): void }) {
   return (
     <button
       type="button"
       onClick={() => onHide(sighting.type)}
-      aria-label={`Hide this: ${sighting.title}`}
-      className={small ? 'focus-ring rounded-md px-1 text-xs font-bold text-muted underline underline-offset-4 hover:text-fg' : `${SECONDARY} px-4 py-2 text-sm`}
+      aria-label={`${COPY.hide}: ${sighting.title}`}
+      className="focus-ring rounded-md px-1 text-xs font-semibold text-muted underline underline-offset-4 hover:text-fg"
     >
       {COPY.hide}
     </button>
@@ -94,7 +96,7 @@ function Extras({ extras, onHide }: { extras: Sighting[]; onHide(type: SightingT
               <span className="font-bold text-fg">Claude: </span>
               {s.caption}
             </p>
-            <HideButton sighting={s} onHide={onHide} small />
+            <HideButton sighting={s} onHide={onHide} />
           </li>
         ))}
       </ul>
