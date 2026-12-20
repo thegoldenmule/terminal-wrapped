@@ -25,6 +25,13 @@ pnpm dev:web      # Start Vite dev server at localhost:5173
 # Run the CLI
 pnpm cli -- [historyPath] [options]
 pnpm cli:help
+
+# Tests (CLI: node:test via tsx, colocated *.test.ts; web: lib/*.test.ts)
+pnpm test
+
+# Offline end-to-end with fixtures for every source
+pnpm cli -- --claude-dir packages/cli/src/claude/__fixtures__ \
+  --gh-fixtures packages/cli/src/github/__fixtures__/graphql --json /tmp/out.json
 ```
 
 ## Architecture
@@ -43,10 +50,21 @@ pnpm cli:help
    - Start Express server (`src/server/`)
    - Open browser
 
+**Data sources** (each optional; fatal only if all are empty), merged in `analytics/merge.ts`:
+- Shell history (`src/history/`, `src/analytics/`)
+- Claude Code transcripts (`src/claude/`): reads `~/.claude/projects/**/*.jsonl` → `stats.claude`
+- GitHub via the user's `gh` CLI (`src/github/`): GraphQL with REST fallback, call budget → `stats.github`
+- Shared text heuristics (typos, profanity, tone, sanitizeQuote) in `src/analytics/text/`; every quoted
+  snippet goes through `sanitizeQuote`/`redactSecrets`. Cross-source shame lives in `stats.shame`.
+- Design docs: `docs/plans/` (shared-contract.md wins over the per-source specs).
+
 **Web App:**
 - Fetches `/stats.json` from local server via `useStats` hook
 - Renders animated visualizations with `motion/react` (Framer Motion)
 - Styled with Tailwind CSS
+- Never use `dangerouslySetInnerHTML`; render `**bold**` via `components/text/RichText`
+- `packages/web/src/api/types.ts` mirrors `packages/cli/src/analytics/models.ts` — keep in sync
+- Dev overrides on the Vite dev server: `?drop=shell|claude|github|shame`, `?quotes=0`, `?gh=partial`, `?score=N`
 
 **Build Pipeline:**
 The CLI build script (`pnpm build:cli`) runs TypeScript compilation then executes `scripts/copy-web-build.mjs` to copy `packages/web/dist` → `packages/cli/assets/web-build`.
@@ -54,4 +72,5 @@ The CLI build script (`pnpm build:cli`) runs TypeScript compilation then execute
 ## Key Types
 
 `CommandEvent` - Normalized shell history entry with command, argv, timestamp, shell type
-`Stats` - Analytics output including topCommands, activityByDay/Hour, categories, streaks, highlights
+`Stats` - Analytics output including topCommands, activityByDay/Hour, categories, streaks, highlights, plus optional `claude`, `github`, `shame`
+`ShameItem` / `Receipt` - Source-agnostic embarrassing finding and its evidence (rendered as text only)
