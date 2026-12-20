@@ -276,6 +276,10 @@ test('the deck never says roast', () => {
     for (const s of deck(applyDevOverrides(mock, q))) assert.ok(!/roast/i.test(s.heading), `${q} ${s.key}`);
   }
   assert.ok(!/roast/i.test(JSON.stringify(COPY)));
+  const banned = /\b(roast\w*|prosecut\w*|witness\w*|testimony|verdict|sentenc\w*|felony|misdemeanor|mugshot|exhibit|evidence|guilty|court|trial|defendant|alibi|docket|confession)\b/i;
+  const frame = [JSON.stringify(COPY), scoreKicker(0), scoreKicker(20), scoreKicker(50), scoreKicker(90)];
+  for (const t of OFFENSE_THEMES) frame.push(t.name);
+  for (const f of frame) assert.ok(!banned.test(f), f);
 });
 
 test('REST fallback: no calendar marks, episodes still opens', () => {

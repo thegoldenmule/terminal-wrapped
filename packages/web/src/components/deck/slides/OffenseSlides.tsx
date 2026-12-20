@@ -54,12 +54,12 @@ export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onS
         <Eyebrow>The byline</Eyebrow>
       </Reveal>
       <Reveal>
-        <SlideHeading id={headingId} className={`mt-5 ${DISPLAY}`}>
+        <SlideHeading id={headingId} className={`mt-5 max-w-5xl ${DISPLAY}`}>
           {item.shareLine}
         </SlideHeading>
       </Reveal>
-      <Reveal className="mt-7">
-        <StatFigure stat={item.stat} sampled={sampled} size="hero" />
+      <Reveal className="mt-5">
+        <HeroStat stat={item.stat} sampled={sampled} />
       </Reveal>
       <Reveal as="p" className={`mt-5 ${LEAD}`}>
         {COPY.bylineKicker}

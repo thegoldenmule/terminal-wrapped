@@ -248,7 +248,7 @@ function Personality({ github }: { github: GitHubStats }) {
   return (
     <div style={themeVars('pink') as CSSProperties} className="bg-bg text-fg">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
-        <Section id="personality" eyebrow="The verdict, so to speak" title={COPY.revealEyebrow}>
+        <Section id="personality" eyebrow="Performance review" title={COPY.revealEyebrow}>
           <div className="grid items-center gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-14">
             <div className="rounded-3xl bg-panel px-6 pb-8 pt-10">
               <ShameMeter score={shame.score} label={shame.scoreLabel} />

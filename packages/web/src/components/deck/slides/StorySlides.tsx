@@ -228,14 +228,14 @@ export function ArtistsSlide({ rows, heading, headingId }: { rows: ArtistRow[]; 
         <Eyebrow>Your top artists</Eyebrow>
       </Reveal>
       <Reveal>
-        <SlideHeading id={headingId} className={`mt-5 ${DISPLAY}`}>
+        <SlideHeading id={headingId} className="mt-4 font-black leading-[0.95] tracking-tight text-[clamp(2rem,min(7vw,7vh),4rem)]">
           {heading}
         </SlideHeading>
       </Reveal>
-      <Reveal className="mt-7">
-        <ol className="space-y-2">
+      <Reveal className="mt-6">
+        <ol className="space-y-1.5">
           {rows.map((r) => (
-            <li key={r.repo} className="flex min-w-0 items-center gap-4 rounded-2xl bg-panel px-4 py-2.5 sm:py-3">
+            <li key={r.repo} className="flex min-w-0 items-center gap-4 rounded-2xl bg-panel px-4 py-2">
               <span className="w-10 shrink-0 text-3xl font-black tabular-nums sm:text-4xl">{r.rank}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-mono text-base font-black sm:text-lg" title={r.repo}>
