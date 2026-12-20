@@ -3,13 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "scripts": {
-    "build": "pnpm -r build",
+    "build": "pnpm build:web && pnpm build:cli",
     "build:web": "pnpm --filter terminal-wrapped-web build",
     "build:cli": "pnpm --filter terminal-wrapped build",
     "dev:web": "pnpm --filter terminal-wrapped-web dev",
     "cli": "node packages/cli/bin/terminal-wrapped",
     "cli:zsh": "node packages/cli/bin/terminal-wrapped ~/.zsh_history",
-    "cli:help": "node packages/cli/bin/terminal-wrapped --help"
+    "cli:help": "node packages/cli/bin/terminal-wrapped --help",
+    "test": "pnpm -r --if-present test"
   },
   "packageManager": "pnpm@10.16.0"
 }

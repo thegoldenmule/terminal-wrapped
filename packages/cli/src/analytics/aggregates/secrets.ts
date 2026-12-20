@@ -190,3 +190,12 @@ export function aggregateSecrets(events: CommandEvent[]): SecretsStats {
     secretTypes,
   };
 }
+
+/**
+ * Redact every known secret pattern in free text (prompts, comments, commit messages).
+ * STUB: body filled by the shared-text task (apply all redaction patterns globally,
+ * generic KEY/SECRET/TOKEN/PASSWORD=value, then long-token fallback).
+ */
+export function redactSecrets(text: string): string {
+  return text;
+}

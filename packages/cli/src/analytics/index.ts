@@ -64,6 +64,7 @@ export function calculateStats(
         since: options.since?.toISOString().split('T')[0],
         until: options.until?.toISOString().split('T')[0],
       },
+      sources: { shell: totalCommands > 0, claude: false, github: false },
     },
     topCommands,
     activityByHour,
@@ -131,4 +132,7 @@ function filterByDate(
 }
 
 // Re-export types
-export type { Stats, StatsMeta, TopCommand, TopFullCommand, Category, DayActivity, HourActivity, TopDirectory, ParameterStats, SecretsStats, SecretMatch, QuirkyStats, Highlight } from './models';
+export type { Stats, StatsMeta, TopCommand, TopFullCommand, Category, DayActivity, HourActivity, TopDirectory, ParameterStats, SecretsStats, SecretMatch, QuirkyStats, Highlight,
+  SourceId, StatsSources, Receipt, ShameItem, WrongTally, CombinedShame,
+  ClaudeStats, ClaudeEmbarrassing, ClaudeProject, ClaudeShameId,
+  GitHubStats, GitHubShameId, GhShellSignals } from './models';
