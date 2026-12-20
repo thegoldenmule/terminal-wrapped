@@ -1,107 +1,246 @@
 /**
- * Claude's chapter: an intro ("Claude has notes.") with the one "Show hidden" control, then one
- * slide per sighting: the prompt huge, Claude's caption under it, and "Hide this". Hiding drops the
- * slide from the deck (and the quote from the share picker); focus moves to whatever slide takes
- * its place.
+ * Claude kept notes: at most three slides. Each sighting is a sent chat bubble with "Read {time}",
+ * then "Claude is typing…", then Claude's caption as the reply. At most one is "said vs did": the
+ * prompt next to the GitHub offense it contradicts. The first slide carries the eyebrow and, when
+ * anything is hidden, "Fine. Bring them back (n)."; the last carries any extra sightings as a strip.
+ * "I never typed that." drops a sighting from the deck and the share picker.
  */
 
-import type { Sighting, Testimony } from '../../../api/types';
-import { pluralize } from '../../../lib/format';
-import { formatDateSpan, formatDateTime } from '../../../lib/period';
+import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import type { ShameItem, Sighting, SightingType, Testimony } from '../../../api/types';
+import { splitStat } from '../../../lib/charges';
+import { claudeEyebrow, COPY } from '../../../lib/copy';
+import { formatMonthDay } from '../../../lib/period';
+import type { ClaudeSlideBase } from '../../../lib/slides';
+import { CountUpText } from '../../motion/CountUp';
 import { BleepedText } from '../../text/BleepedText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
-import { DISPLAY, LEAD, SECONDARY } from '../styles';
+import { SECONDARY } from '../styles';
 
-export function ClaudeIntroSlide({
-  testimony,
-  hiddenCount,
-  onShowHidden,
-  headingId,
-}: {
+export interface ClaudeSlideProps extends ClaudeSlideBase {
   testimony: Testimony;
-  hiddenCount: number;
+  onHide(type: SightingType): void;
   onShowHidden(): void;
   headingId: string;
-}) {
-  const show = () => {
-    onShowHidden();
-    // The button goes away with the click; keep focus on the slide.
-    requestAnimationFrame(() => document.getElementById(headingId)?.focus({ preventScroll: true }));
-  };
+}
+
+/** "2:14 AM", in the browser's time zone (the machine the transcripts came from). */
+function readTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function bubbleSize(text: string): string {
+  if (text.length > 220) return 'text-lg sm:text-xl';
+  if (text.length > 110) return 'text-xl sm:text-2xl';
+  if (text.length > 40) return 'text-2xl sm:text-3xl';
+  return 'text-3xl sm:text-4xl';
+}
+
+function Quote({ sighting }: { sighting: Sighting }) {
+  return sighting.quote ? <BleepedText text={sighting.quote} /> : <span className="font-mono opacity-80">[withheld]</span>;
+}
+
+/** The first slide's eyebrow and "bring them back". */
+function ClaudeTop({ testimony, first, hiddenCount, onShowHidden }: Pick<ClaudeSlideProps, 'testimony' | 'first' | 'hiddenCount' | 'onShowHidden'>) {
+  if (!first) return null;
   return (
-    <div>
-      <Reveal>
-        <Eyebrow>Sightings</Eyebrow>
-      </Reveal>
-      <Reveal>
-        <SlideHeading id={headingId} className={`mt-6 ${DISPLAY}`}>
-          Claude has notes.
-        </SlideHeading>
-      </Reveal>
-      <Reveal as="p" className={`mt-6 ${LEAD}`}>
-        {formatDateSpan(testimony.observed.from, testimony.observed.to)}. Earlier chats weren't kept.
-      </Reveal>
-      <Reveal as="p" className="mt-3 text-base font-semibold text-muted">
-        Your prompts, word for word. Hide any you'd rather not see again.
-      </Reveal>
+    <Reveal className="mb-6 flex flex-wrap items-center gap-3">
+      <Eyebrow className="whitespace-normal normal-case tracking-normal">{claudeEyebrow(formatMonthDay(testimony.observed.from.slice(0, 10)))}</Eyebrow>
       {hiddenCount > 0 && (
-        <Reveal className="mt-8">
-          <button type="button" onClick={show} className={SECONDARY}>
-            Show hidden ({hiddenCount} {pluralize(hiddenCount, 'note')})
-          </button>
-        </Reveal>
+        <button
+          type="button"
+          onClick={onShowHidden}
+          className={`${SECONDARY} px-4 py-1.5 text-sm`}
+        >
+          {COPY.showHidden(hiddenCount)}
+        </button>
+      )}
+    </Reveal>
+  );
+}
+
+function HideButton({ sighting, onHide, small = false }: { sighting: Sighting; onHide(type: SightingType): void; small?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onHide(sighting.type)}
+      aria-label={`Hide this: ${sighting.title}`}
+      className={small ? 'focus-ring rounded-md px-1 text-xs font-bold text-muted underline underline-offset-4 hover:text-fg' : `${SECONDARY} px-4 py-2 text-sm`}
+    >
+      {COPY.hide}
+    </button>
+  );
+}
+
+/** Extra sightings past the third slide: quote and caption, small. */
+function Extras({ extras, onHide }: { extras: Sighting[]; onHide(type: SightingType): void }) {
+  if (extras.length === 0) return null;
+  return (
+    <Reveal className="mt-6 border-t border-line pt-4">
+      <p className="text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.moreNotes}</p>
+      <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+        {extras.map((s) => (
+          <li key={s.type} className="min-w-0 text-sm">
+            <p className="break-words font-black">
+              <span aria-hidden="true">“</span>
+              <Quote sighting={s} />
+              <span aria-hidden="true">”</span>
+            </p>
+            <p className="mt-0.5 text-muted">
+              <span className="font-bold text-fg">Claude: </span>
+              {s.caption}
+            </p>
+            <HideButton sighting={s} onHide={onHide} small />
+          </li>
+        ))}
+      </ul>
+    </Reveal>
+  );
+}
+
+/** "Claude is typing…" for a beat, then the reply. Reduced motion: the reply at once. */
+function Reply({ caption }: { caption: string }) {
+  const reduce = useReducedMotion();
+  const [typing, setTyping] = useState(!reduce);
+  useEffect(() => {
+    if (reduce) return;
+    const t = window.setTimeout(() => setTyping(false), 1400);
+    return () => window.clearTimeout(t);
+  }, [reduce]);
+  return (
+    <div className="mt-5 flex min-h-[4.5rem] flex-col items-start">
+      <p className="mb-1 text-xs font-bold text-muted" aria-hidden={typing ? undefined : true}>
+        {typing ? COPY.claudeTyping : 'Claude'}
+      </p>
+      {typing ? (
+        <span aria-hidden="true" className="inline-flex gap-1.5 rounded-3xl rounded-bl-md bg-panel px-5 py-4">
+          {[0, 1, 2].map((i) => (
+            <motion.span
+              key={i}
+              className="h-2.5 w-2.5 rounded-full bg-fg"
+              animate={{ opacity: [0.3, 1, 0.3] }}
+              transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}
+            />
+          ))}
+        </span>
+      ) : (
+        <motion.p
+          initial={reduce ? false : { opacity: 0, y: 10, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          className="max-w-[85%] rounded-3xl rounded-bl-md bg-panel px-5 py-3 text-xl font-bold leading-snug sm:text-2xl"
+        >
+          <span className="sr-only">Claude: </span>
+          {caption}
+        </motion.p>
       )}
     </div>
   );
 }
 
-function quoteSize(text: string): string {
-  if (text.length > 220) return 'text-2xl sm:text-3xl';
-  if (text.length > 110) return 'text-3xl sm:text-5xl';
-  if (text.length > 40) return 'text-[clamp(2.2rem,min(7vw,8vh),4.5rem)]';
-  return 'text-[clamp(2.8rem,min(10vw,11vh),6.5rem)]';
-}
-
-export function SightingSlide({ sighting, onHide, headingId }: { sighting: Sighting; onHide(): void; headingId: string }) {
+export function SightingSlide(props: ClaudeSlideProps) {
+  const { sighting, extras, onHide, headingId } = props;
   return (
     <div className="min-w-0">
+      <ClaudeTop {...props} />
       <Reveal>
-        <SlideHeading id={headingId}>
-          <Eyebrow as="span" className="block w-fit">
-            <span className="sr-only">Claude sighting: </span>
-            {sighting.title}
-          </Eyebrow>
+        <SlideHeading id={headingId} className="text-sm font-black uppercase tracking-[0.2em] text-muted">
+          {sighting.title}
         </SlideHeading>
       </Reveal>
-      <Reveal>
-        <blockquote
-          className={`mt-8 break-words font-black leading-[1.02] tracking-tight ${sighting.quote ? quoteSize(sighting.quote) : 'text-4xl'}`}
+      <Reveal className="mt-4 flex flex-col items-end">
+        <p
+          className={`max-w-[90%] break-words rounded-3xl rounded-br-md bg-fg px-5 py-3 font-black leading-tight text-bg ${
+            sighting.quote ? bubbleSize(sighting.quote) : 'text-2xl'
+          }`}
         >
-          {sighting.quote ? (
-            <>
-              <span aria-hidden="true">“</span>
-              <BleepedText text={sighting.quote} />
-              <span aria-hidden="true">”</span>
-            </>
-          ) : (
-            <span className="font-mono text-muted">[withheld]</span>
-          )}
-        </blockquote>
+          <span className="sr-only">You: </span>
+          <Quote sighting={sighting} />
+        </p>
+        <p className="mt-1 text-xs font-bold text-muted">
+          Read <time dateTime={sighting.at}>{readTime(sighting.at)}</time>
+        </p>
       </Reveal>
-      <Reveal className="mt-8 flex gap-3">
-        <span aria-hidden="true" className="mt-1 h-auto w-1.5 shrink-0 rounded-full bg-fg" />
-        <p className={LEAD}>
+      <Reveal>
+        <Reply caption={sighting.caption} />
+      </Reveal>
+      <Reveal className="mt-5">
+        <HideButton sighting={sighting} onHide={onHide} />
+      </Reveal>
+      <Extras extras={extras} onHide={onHide} />
+    </div>
+  );
+}
+
+export function SaidDidSlide(props: ClaudeSlideProps & { item: ShameItem }) {
+  const { sighting, item, extras, onHide, headingId } = props;
+  const { lead, rest } = splitStat(item.stat);
+  const sampled = item.basis === 'sample' && !!item.footnote;
+  return (
+    <div className="min-w-0">
+      <ClaudeTop {...props} />
+      <Reveal>
+        <SlideHeading id={headingId} className="text-sm font-black uppercase tracking-[0.2em] text-muted">
+          {sighting.title}
+        </SlideHeading>
+      </Reveal>
+      <div className="mt-5 grid gap-4 md:grid-cols-2 md:gap-6">
+        <Reveal className="min-w-0 rounded-3xl bg-panel p-5 sm:p-6">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.saidLabel}</p>
+          <p className={`mt-3 break-words font-black leading-tight ${sighting.quote ? bubbleSize(sighting.quote) : 'text-2xl'}`}>
+            <span aria-hidden="true">“</span>
+            <Quote sighting={sighting} />
+            <span aria-hidden="true">”</span>
+          </p>
+        </Reveal>
+        <Reveal className="min-w-0 rounded-3xl bg-fg p-5 text-bg sm:p-6">
+          <p className="text-xs font-black uppercase tracking-[0.2em]">{COPY.didLabel}</p>
+          <p className="mt-3 break-words font-black leading-tight">
+            {lead ? (
+              <>
+                <span className="block text-5xl tabular-nums tracking-tighter sm:text-6xl">
+                  <CountUpText text={lead} />
+                  {sampled && <span aria-hidden="true">*</span>}
+                </span>
+                {rest && <span className="mt-1 block text-2xl sm:text-3xl">{rest}</span>}
+              </>
+            ) : (
+              <span className="text-3xl">{item.stat}</span>
+            )}
+          </p>
+        </Reveal>
+      </div>
+      <Reveal className="mt-5 flex flex-wrap items-center gap-3">
+        <p className="text-lg font-bold">
           <span className="font-black">Claude: </span>
           {sighting.caption}
         </p>
       </Reveal>
-      <Reveal className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm font-semibold text-muted">
-          {sighting.metric && <span className="mr-3 font-black tabular-nums text-fg">{sighting.metric}</span>}
-          <time dateTime={sighting.at}>{formatDateTime(sighting.at)}</time>
-        </p>
-        <button type="button" onClick={onHide} aria-label={`Hide this: ${sighting.title}`} className={`${SECONDARY} px-4 py-2 text-sm`}>
-          Hide this
+      <Reveal className="mt-4">
+        <HideButton sighting={sighting} onHide={onHide} />
+      </Reveal>
+      <Extras extras={extras} onHide={onHide} />
+    </div>
+  );
+}
+
+export function ClaudeHiddenSlide({ hiddenCount, onShowHidden, headingId }: { hiddenCount: number; onShowHidden(): void; headingId: string }) {
+  return (
+    <div>
+      <Reveal>
+        <SlideHeading id={headingId} className="font-black leading-[0.95] tracking-tight text-[clamp(2.2rem,min(8vw,9vh),5rem)]">
+          {COPY.allHiddenTitle}
+        </SlideHeading>
+      </Reveal>
+      <Reveal className="mt-8">
+        <button
+          type="button"
+          onClick={onShowHidden}
+          className={SECONDARY}
+        >
+          {COPY.showHidden(hiddenCount)}
         </button>
       </Reveal>
     </div>

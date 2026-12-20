@@ -50,7 +50,7 @@ test('?charges=0 and ?score=N', () => {
   assert.ok(c.story.acts.every((a) => a.beats.every((b) => b.kind === 'full')));
   assert.equal(c.shame.wrongTally.total, 0);
   assert.equal(c.shame.score, 0);
-  assert.equal(c.story.closing, 'Nothing to roast. Suspicious.');
+  assert.equal(c.story.closing, 'Nothing to report. Suspicious.');
   const s = applyDevOverrides(mock, '?score=55').github!;
   assert.equal(s.shame.score, 55);
   assert.equal(s.shame.scoreLabel, 'Menace');

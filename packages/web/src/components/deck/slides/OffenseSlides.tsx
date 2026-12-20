@@ -1,86 +1,142 @@
 /**
- * The roast: an intro, one slide each for the top three offenses (giant stat, title, summary, best
- * receipt, "Share this"), one compact slide for the rest, or "Squeaky clean" when there are none.
- * "All receipts" and every row of the rest link to #charge-{id} in the "See everything" view.
+ * The offenses, by theme. The Byline (ai-coauthor) gets its own slide. Each themed slide leads with
+ * its best-ranked offense's share line, its stat as the punchline (count-up), one receipt "For
+ * example", up to two "Also:" lines and "Brag about this". No offense at all → "Nothing to report."
+ * Every offense links to #charge-{id} in See everything.
  */
 
 import type { ShameItem } from '../../../api/types';
-import { chargeAnchorId, rankLabel } from '../../../lib/charges';
-import { pluralize } from '../../../lib/format';
+import { chargeAnchorId } from '../../../lib/charges';
+import { COPY } from '../../../lib/copy';
+import type { AlsoLine, OffenseThemeDef } from '../../../lib/themes';
 import { Footnote } from '../../evidence/Footnote';
 import { ReceiptItem } from '../../evidence/ReceiptItem';
-import { CountUp } from '../../motion/CountUp';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
-import { DISPLAY, HUGE, LEAD, PRIMARY, SECONDARY, TITLE } from '../styles';
+import { DISPLAY, LEAD, PRIMARY, SECONDARY, TITLE } from '../styles';
 
-export function OffensesIntroSlide({ count, headingId }: { count: number; headingId: string }) {
+function BragButton({ item, onShare }: { item: ShameItem; onShare(): void }) {
   return (
-    <div>
+    <button type="button" onClick={onShare} aria-label={`Share: ${item.title}`} className={PRIMARY}>
+      {COPY.brag} <span aria-hidden="true">→</span>
+    </button>
+  );
+}
+
+export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onShare(): void; headingId: string }) {
+  const sampled = item.basis === 'sample' && !!item.footnote;
+  return (
+    <div className="min-w-0">
       <Reveal>
-        <Eyebrow>The roast</Eyebrow>
+        <Eyebrow>The byline</Eyebrow>
       </Reveal>
       <Reveal>
-        <SlideHeading id={headingId} className={`mt-6 ${DISPLAY}`}>
-          Now for the roast.
+        <SlideHeading id={headingId} className={`mt-5 ${DISPLAY}`}>
+          {item.shareLine}
         </SlideHeading>
       </Reveal>
-      <Reveal pop className={`mt-8 tabular-nums ${HUGE}`}>
-        <CountUp value={count} duration={1} />
+      <Reveal className="mt-7">
+        <StatFigure stat={item.stat} sampled={sampled} size="hero" />
       </Reveal>
-      <Reveal as="p" className={`mt-2 ${TITLE}`}>
-        {pluralize(count, 'offense')}.
+      <Reveal as="p" className={`mt-5 ${LEAD}`}>
+        {COPY.bylineKicker}
       </Reveal>
-      <Reveal as="p" className={`mt-4 ${LEAD} text-muted`}>
-        Worst first. You did this.
+      {sampled && (
+        <Reveal>
+          <Footnote text={item.footnote} marker className="mt-3" />
+        </Reveal>
+      )}
+      <Reveal className="mt-7 flex flex-wrap gap-3">
+        <BragButton item={item} onShare={onShare} />
       </Reveal>
     </div>
   );
 }
 
-export function OffenseSlide({ item, onShare, headingId }: { item: ShameItem; onShare(): void; headingId: string }) {
-  const best = item.receipts[0];
-  const sampled = item.basis === 'sample' && !!item.footnote;
+function Also({ line }: { line: AlsoLine }) {
+  if (line.kind === 'beat') {
+    const { beat } = line;
+    return (
+      <li className="min-w-0 text-base font-semibold leading-snug sm:text-lg">
+        <span className="font-black">{beat.headline}</span>
+        {beat.body && (
+          <>
+            {' '}
+            <RichText text={beat.body} boldClassName="font-semibold" />
+          </>
+        )}
+      </li>
+    );
+  }
+  const { item } = line;
   return (
-    <div className="grid min-w-0 gap-y-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-x-14">
+    <li className="min-w-0 text-base font-semibold leading-snug sm:text-lg">
+      <a href={`#${chargeAnchorId(item.id)}`} className="focus-ring rounded-sm underline-offset-4 hover:underline">
+        <span className="font-black">{item.title}:</span> {item.stat}
+        {item.basis === 'sample' && item.footnote ? '*' : ''}
+      </a>
+    </li>
+  );
+}
+
+export function ThemeSlide({
+  def,
+  hero,
+  also,
+  onShare,
+  headingId,
+}: {
+  def: OffenseThemeDef;
+  hero: ShameItem;
+  also: AlsoLine[];
+  onShare(): void;
+  headingId: string;
+}) {
+  const example = hero.receipts[0];
+  const sampled = hero.basis === 'sample' && !!hero.footnote;
+  const anySample = sampled || also.some((l) => l.kind === 'offense' && l.item.basis === 'sample' && !!l.item.footnote);
+  return (
+    <div className="grid min-w-0 gap-y-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-center md:gap-x-12">
       <div className="min-w-0">
         <Reveal>
-          <Eyebrow>{item.rank === 1 ? 'Your #1 offense' : `Offense ${rankLabel(item.rank)}`}</Eyebrow>
-        </Reveal>
-        <Reveal className="mt-6">
-          <StatFigure stat={item.stat} sampled={sampled} size="hero" />
+          <Eyebrow>{def.name}</Eyebrow>
         </Reveal>
         <Reveal>
-          <SlideHeading id={headingId} className={`mt-6 ${TITLE}`}>
-            <span className="sr-only">{rankLabel(item.rank)}: </span>
-            {item.title}
+          <SlideHeading id={headingId} className={`mt-5 ${TITLE}`}>
+            {hero.shareLine}
           </SlideHeading>
+        </Reveal>
+        <Reveal className="mt-5">
+          <StatFigure stat={hero.stat} sampled={sampled} size="xl" />
         </Reveal>
       </div>
       <div className="min-w-0">
-        {item.summary && (
+        {example && (
+          <Reveal className="rounded-2xl bg-panel p-4 sm:p-5">
+            <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.forExample}</p>
+            <ReceiptItem receipt={example} size="lg" />
+          </Reveal>
+        )}
+        {also.length > 0 && (
+          <Reveal className="mt-5">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.also}</p>
+            <ul className="mt-1.5 space-y-1.5">
+              {also.map((line) => (
+                <Also key={line.kind === 'beat' ? `b-${line.beat.id}` : `o-${line.item.id}`} line={line} />
+              ))}
+            </ul>
+          </Reveal>
+        )}
+        {anySample && (
           <Reveal>
-            <RichText as="p" text={item.summary} className="text-lg font-semibold leading-snug sm:text-xl" />
+            <Footnote text={COPY.sampleNote} marker className="mt-4" />
           </Reveal>
         )}
-        {best && (
-          <Reveal className="mt-6 rounded-2xl bg-panel p-4 sm:p-5">
-            <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-muted">Receipt</p>
-            <ReceiptItem receipt={best} size="lg" />
-          </Reveal>
-        )}
-        {item.footnote && (
-          <Reveal>
-            <Footnote text={item.footnote} marker={sampled} className="mt-4" />
-          </Reveal>
-        )}
-        <Reveal className="mt-7 flex flex-wrap gap-3">
-          <button type="button" onClick={onShare} aria-label={`Share this: ${item.title}`} className={PRIMARY}>
-            Share this <span aria-hidden="true">→</span>
-          </button>
-          <a href={`#${chargeAnchorId(item.id)}`} className={SECONDARY}>
-            {item.receipts.length > 1 ? `All ${item.receipts.length} receipts` : 'See it in full'}
+        <Reveal className="mt-6 flex flex-wrap gap-3">
+          <BragButton item={hero} onShare={onShare} />
+          <a href={`#${chargeAnchorId(hero.id)}`} className={SECONDARY}>
+            The paper trail
           </a>
         </Reveal>
       </div>
@@ -88,65 +144,17 @@ export function OffenseSlide({ item, onShare, headingId }: { item: ShameItem; on
   );
 }
 
-export function OffenseRestSlide({ items, headingId }: { items: ShameItem[]; headingId: string }) {
-  return (
-    <div className="min-w-0">
-      <Reveal>
-        <Eyebrow>And the rest</Eyebrow>
-      </Reveal>
-      <Reveal>
-        <SlideHeading id={headingId} className={`mt-6 ${TITLE}`}>
-          {items.length} more {pluralize(items.length, 'offense')}. Briefly.
-        </SlideHeading>
-      </Reveal>
-      <Reveal className="mt-6">
-        <ol className="grid gap-x-6 gap-y-0.5 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <li key={item.id} className="min-w-0">
-              <a
-                href={`#${chargeAnchorId(item.id)}`}
-                className="focus-ring group flex items-baseline gap-3 rounded-xl px-2 py-1.5 hover:bg-panel"
-              >
-                <span className="w-9 shrink-0 font-mono text-sm font-black text-muted">{rankLabel(item.rank)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-black leading-tight sm:text-lg">{item.title}</span>
-                  <span className="block truncate text-sm font-semibold text-muted">
-                    {item.stat}
-                    {item.basis === 'sample' && item.footnote ? '*' : ''}
-                  </span>
-                </span>
-                <span aria-hidden="true" className="shrink-0 font-black opacity-0 transition-opacity group-hover:opacity-100">
-                  →
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </Reveal>
-      <Reveal as="p" className="mt-4 text-sm font-semibold text-muted">
-        Tap one for the receipts.{items.some((i) => i.basis === 'sample' && i.footnote) ? ' * From what GitHub let us read.' : ''}
-      </Reveal>
-    </div>
-  );
-}
-
 export function CleanSlide({ headingId }: { headingId: string }) {
   return (
     <div>
-      <Reveal>
-        <Eyebrow>The roast</Eyebrow>
-      </Reveal>
-      <Reveal>
-        <SlideHeading id={headingId} className="mt-6 font-black leading-[0.9] tracking-tighter text-[clamp(3.5rem,15vw,9rem)]">
-          Squeaky clean.
-        </SlideHeading>
-      </Reveal>
-      <Reveal as="p" className={`mt-6 ${TITLE}`}>
-        Suspicious, but clean.
-      </Reveal>
-      <Reveal as="p" className={`mt-6 ${LEAD} text-muted`}>
-        We checked. Twice.
-      </Reveal>
+      <SlideHeading id={headingId}>
+        <Reveal as="span" className="block font-black leading-[0.9] tracking-tighter text-[clamp(3.5rem,min(14vw,15vh),9rem)]">
+          {COPY.cleanTitle}
+        </Reveal>
+        <Reveal as="span" className={`mt-6 block ${TITLE}`}>
+          {COPY.cleanKicker}
+        </Reveal>
+      </SlideHeading>
     </div>
   );
 }

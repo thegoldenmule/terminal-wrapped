@@ -1,6 +1,6 @@
 /**
  * Shared body of every offense: summary, metric, receipts (first one, the rest behind a toggle),
- * footnote and "Share this".
+ * footnote and "Brag about this".
  */
 
 import { useId } from 'react';
@@ -55,7 +55,7 @@ export function OffenseBody({ item, expanded, onToggle, onShare, showSummary = t
             <span aria-hidden="true" className={`inline-block transition-transform ${expanded ? 'rotate-90' : ''}`}>
               ▸
             </span>
-            {expanded ? 'Hide receipts' : `${more} more ${pluralize(more, 'receipt')}`}
+            {expanded ? 'That will do' : `${more} more ${pluralize(more, 'receipt')}. Brace.`}
           </button>
         ) : (
           <span />
@@ -63,10 +63,10 @@ export function OffenseBody({ item, expanded, onToggle, onShare, showSummary = t
         <button
           type="button"
           onClick={onShare}
-          aria-label={`Share this: ${item.title}`}
+          aria-label={`Share: ${item.title}`}
           className={`${LINK} rounded-full bg-fg px-4 py-2 text-bg hover:opacity-90`}
         >
-          Share this
+          Brag about this
           <span aria-hidden="true">→</span>
         </button>
       </div>

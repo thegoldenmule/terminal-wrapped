@@ -1,67 +1,50 @@
 /**
- * The finale: shame score, GitHub personality, and the share slide.
+ * The finale: The Reveal (persona, score badge, resolution, 1–2 callbacks) and Share.
  */
 
 import type { GitHubStats, SightingType, Testimony } from '../../../api/types';
-import { wrongTallyLine } from '../../../lib/charges';
-import { PERSONA_HEADING, RESOLUTION_LABEL } from '../../../lib/slides';
+import { COPY, revealCallbacks, scoreBadge, scoreKicker } from '../../../lib/copy';
 import { ShareSection } from '../../../share/ShareSection';
 import type { ShareSelection } from '../../../share/types';
-import { ShameMeter } from '../../score/ShameMeter';
-import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
-import { LEAD, PRIMARY } from '../styles';
+import { PRIMARY } from '../styles';
 
-export function ScoreSlide({ github, headingId }: { github: GitHubStats; headingId: string }) {
-  const { shame } = github;
-  const tally = shame.items.length === 0 || shame.persona.id === 'clean' ? null : wrongTallyLine(shame.wrongTally);
-  return (
-    <div className="text-center">
-      <Reveal>
-        <SlideHeading id={headingId}>
-          <Eyebrow as="span">Your shame score</Eyebrow>
-        </SlideHeading>
-      </Reveal>
-      <Reveal pop className="mt-8">
-        <ShameMeter score={shame.score} label={shame.scoreLabel} size="lg" />
-      </Reveal>
-      {tally && (
-        <Reveal>
-          <RichText as="p" text={tally} className={`mx-auto mt-8 max-w-xl ${LEAD}`} />
-        </Reveal>
-      )}
-    </div>
-  );
-}
-
-export function PersonaSlide({ github, headingId }: { github: GitHubStats; headingId: string }) {
-  const { persona, callbacks } = github.shame;
+export function RevealSlide({ github, headingId }: { github: GitHubStats; headingId: string }) {
+  const { persona, callbacks, score, scoreLabel } = github.shame;
   const clean = persona.id === 'clean';
+  const lines = revealCallbacks(callbacks);
   return (
     <div className="min-w-0">
       <SlideHeading id={headingId}>
-        <Reveal as="span" className="block text-2xl font-black sm:text-3xl">
-          {PERSONA_HEADING}
+        <Reveal as="span" className="block text-lg font-black sm:text-2xl">
+          {COPY.revealEyebrow}
         </Reveal>
-        <Reveal as="span" pop className="mt-4 block font-black leading-[0.92] tracking-tighter text-[clamp(3rem,min(13vw,14vh),8rem)]">
+        <Reveal as="span" pop className="mt-3 block font-black leading-[0.92] tracking-tighter text-[clamp(2.8rem,min(12vw,12vh),7.5rem)]">
           {persona.name}
         </Reveal>
       </SlideHeading>
-      <Reveal as="p" className={`mt-5 ${LEAD}`}>
-        {persona.line}
-      </Reveal>
       {persona.sideOf && !clean && (
-        <Reveal as="p" className="mt-3 text-lg font-semibold text-muted">
-          with a side of <span className="font-black text-fg">{persona.sideOf}</span>
+        <Reveal as="p" className="mt-2 text-lg font-semibold text-muted sm:text-xl">
+          {COPY.sideOf} <span className="font-black text-fg">{persona.sideOf}</span>
         </Reveal>
       )}
-      <Reveal className="mt-8 rounded-2xl bg-panel p-5">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-muted">{RESOLUTION_LABEL}</p>
-        <p className="mt-1 text-xl font-black sm:text-2xl">{persona.sentence}</p>
+      <Reveal as="p" className="mt-4 text-xl font-semibold leading-snug sm:text-2xl">
+        {persona.line}
       </Reveal>
-      {callbacks.length > 0 && (
-        <Reveal className="mt-6 space-y-1">
-          {callbacks.map((line, i) => (
+      <Reveal className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="inline-block rounded-full bg-fg px-4 py-1.5 text-lg font-black tabular-nums text-bg sm:text-xl">
+          {scoreBadge(score, scoreLabel)}
+        </span>
+        <span className="text-base font-bold sm:text-lg">{scoreKicker(score)}</span>
+      </Reveal>
+      <Reveal className="mt-5 rounded-2xl bg-panel p-4 sm:p-5">
+        <p className="text-lg font-black leading-snug sm:text-xl">
+          <span className="text-muted">{COPY.resolution}</span> {persona.sentence}
+        </p>
+      </Reveal>
+      {lines.length > 0 && (
+        <Reveal className="mt-4 space-y-1">
+          {lines.map((line, i) => (
             <p key={i} className="text-base font-semibold text-muted">
               {line}
             </p>
@@ -87,25 +70,18 @@ export function ShareSlide({ github, testimony, hiddenSightings, selection, onSe
     <div className="min-w-0">
       <Reveal>
         <SlideHeading id={headingId}>
-          <Eyebrow as="span">That's a wrap</Eyebrow>
+          <Eyebrow as="span">{COPY.shareEyebrow}</Eyebrow>
         </SlideHeading>
       </Reveal>
       <Reveal className="mt-2">
         <div data-no-advance>
-          <ShareSection
-            github={github}
-            testimony={testimony}
-            hiddenSightings={hiddenSightings}
-            selection={selection}
-            onSelect={onSelect}
-          />
+          <ShareSection github={github} testimony={testimony} hiddenSightings={hiddenSightings} selection={selection} onSelect={onSelect} />
         </div>
       </Reveal>
       <Reveal className="flex flex-wrap items-center gap-4">
         <button type="button" onClick={onSeeAll} className={PRIMARY}>
-          See everything <span aria-hidden="true">→</span>
+          {COPY.seeAll} <span aria-hidden="true">→</span>
         </button>
-        <span className="text-sm font-semibold text-muted">Every offense, every receipt, on one page.</span>
       </Reveal>
     </div>
   );

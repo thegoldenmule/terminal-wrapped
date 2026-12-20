@@ -15,6 +15,10 @@ export interface CalendarSpineProps {
   calendar: DayCount[];
   marks: SpineMark[];
   period: Period;
+  /** when set, these days are lit and every other day is dimmed (the Episodes slide) */
+  lit?: ReadonlySet<string>;
+  /** hide the Less/More legend and the mark list */
+  bare?: boolean;
 }
 
 const CELL = 14;
@@ -30,7 +34,7 @@ function spanDays(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 }
 
-export function CalendarSpine({ calendar, marks, period }: CalendarSpineProps) {
+export function CalendarSpine({ calendar, marks, period, lit, bare = false }: CalendarSpineProps) {
   const model = useMemo(() => buildSpine(calendar, marks), [calendar, marks]);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -86,6 +90,7 @@ export function CalendarSpine({ calendar, marks, period }: CalendarSpineProps) {
                     if (!day) return <div key={d} style={{ width: CELL, height: CELL }} />;
                     const single = day.marks.some((n) => singles.has(n));
                     const marked = day.marks.some((n) => outlined.has(n));
+                    const dim = lit && !lit.has(day.date);
                     return (
                       <div
                         key={d}
@@ -93,7 +98,11 @@ export function CalendarSpine({ calendar, marks, period }: CalendarSpineProps) {
                         className={`rounded-[3px] ${
                           single ? 'outline outline-2 outline-offset-1 outline-fg' : marked ? 'outline outline-1 -outline-offset-1 outline-fg' : ''
                         }`}
-                        style={{ width: CELL, height: CELL, backgroundColor: heat(day.level) }}
+                        style={{
+                          width: CELL,
+                          height: CELL,
+                          backgroundColor: !lit ? heat(day.level) : dim ? heat(day.count > 0 ? 1 : 0) : heat(4),
+                        }}
                       />
                     );
                   })}
@@ -120,6 +129,7 @@ export function CalendarSpine({ calendar, marks, period }: CalendarSpineProps) {
           </div>
         </div>
       </div>
+      {!bare && (
       <figcaption className="mt-3 flex flex-col gap-3 text-sm text-muted sm:flex-row sm:items-start sm:justify-between">
         {model.brackets.length > 0 ? (
           <ol className="flex flex-wrap gap-x-5 gap-y-1.5">
@@ -143,6 +153,7 @@ export function CalendarSpine({ calendar, marks, period }: CalendarSpineProps) {
           More
         </span>
       </figcaption>
+      )}
     </figure>
   );
 }

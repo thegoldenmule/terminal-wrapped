@@ -152,3 +152,21 @@ export function buildSpine(days: DayCount[], marks: SpineMark[]): SpineModel {
 
   return { weeks, months: spacedMonths, brackets, lanes: laneEnds.length, total, activeDays };
 }
+
+/**
+ * The busiest days that together hold at least half of all contributions, busiest first (ties go
+ * to the earlier day). Empty when nothing was contributed. The Episodes slide lights these.
+ */
+export function busiestDays(days: DayCount[]): Set<string> {
+  const total = days.reduce((a, d) => a + d.count, 0);
+  const out = new Set<string>();
+  if (total <= 0) return out;
+  const sorted = days.filter((d) => d.count > 0).sort((a, b) => b.count - a.count || a.date.localeCompare(b.date));
+  let sum = 0;
+  for (const d of sorted) {
+    if (sum * 2 >= total) break;
+    out.add(d.date);
+    sum += d.count;
+  }
+  return out;
+}

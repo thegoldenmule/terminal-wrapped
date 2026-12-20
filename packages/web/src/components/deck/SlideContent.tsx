@@ -1,19 +1,16 @@
 /** Renders one slide's content by kind. */
 
 import type { GitHubShameId, GitHubStats, SightingType, Testimony } from '../../api/types';
-import type { SpineMark } from '../../lib/calendar';
 import type { Slide } from '../../lib/slides';
 import type { ShareSelection } from '../../share/types';
-import { ClaudeIntroSlide, SightingSlide } from './slides/ClaudeSlides';
-import { PersonaSlide, ScoreSlide, ShareSlide } from './slides/EndSlides';
-import { CleanSlide, OffenseRestSlide, OffenseSlide, OffensesIntroSlide } from './slides/OffenseSlides';
-import { BeatSlide, CalendarSlide, ConnectSlide, IntroSlide, OpeningSlide } from './slides/StorySlides';
+import { ClaudeHiddenSlide, SaidDidSlide, SightingSlide } from './slides/ClaudeSlides';
+import { RevealSlide, ShareSlide } from './slides/EndSlides';
+import { BylineSlide, CleanSlide, ThemeSlide } from './slides/OffenseSlides';
+import { AnnouncementSlide, ArtistsSlide, ConnectSlide, DaySlide, EpisodesSlide, IntroSlide } from './slides/StorySlides';
 
 export interface SlideContext {
   github?: GitHubStats;
   testimony?: Testimony;
-  marks: SpineMark[];
-  markByBeat: Map<string, number>;
   hiddenSightings: ReadonlySet<SightingType>;
   onHide(type: SightingType): void;
   onShowHidden(): void;
@@ -31,43 +28,50 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
       return <IntroSlide github={github} headingId={headingId} onStart={ctx.onNext} />;
     case 'connect':
       return <ConnectSlide headingId={headingId} hasClaude={!!testimony} />;
-    case 'claude-intro':
-      return testimony ? (
-        <ClaudeIntroSlide testimony={testimony} hiddenCount={slide.hiddenCount} onShowHidden={ctx.onShowHidden} headingId={headingId} />
-      ) : null;
+    case 'claude-hidden':
+      return <ClaudeHiddenSlide hiddenCount={slide.hiddenCount} onShowHidden={ctx.onShowHidden} headingId={headingId} />;
     case 'sighting':
-      return <SightingSlide sighting={slide.sighting} onHide={() => ctx.onHide(slide.sighting.type)} headingId={headingId} />;
+    case 'said-did': {
+      if (!testimony) return null;
+      const common = {
+        sighting: slide.sighting,
+        first: slide.first,
+        hiddenCount: slide.hiddenCount,
+        extras: slide.extras,
+        testimony,
+        onHide: ctx.onHide,
+        onShowHidden: ctx.onShowHidden,
+        headingId,
+      };
+      return slide.kind === 'said-did' ? <SaidDidSlide {...common} item={slide.item} /> : <SightingSlide {...common} />;
+    }
   }
   if (!github) return null;
   switch (slide.kind) {
-    case 'opening':
-      return <OpeningSlide github={github} headingId={headingId} />;
-    case 'calendar':
-      return <CalendarSlide github={github} marks={ctx.marks} headingId={headingId} />;
-    case 'beat':
+    case 'episodes':
+      return <EpisodesSlide github={github} headingId={headingId} />;
+    case 'day':
+      return <DaySlide beat={slide.beat} headingId={headingId} />;
+    case 'announcement':
+      return <AnnouncementSlide post={slide.post} login={github.meta.login} headingId={headingId} />;
+    case 'artists':
+      return <ArtistsSlide rows={slide.rows} heading={slide.heading} headingId={headingId} />;
+    case 'byline':
+      return <BylineSlide item={slide.item} onShare={() => ctx.onShareOffense(slide.item.id)} headingId={headingId} />;
+    case 'offense-theme':
       return (
-        <BeatSlide
-          github={github}
-          act={slide.act}
-          beat={slide.beat}
-          firstOfAct={slide.firstOfAct}
-          flings={slide.flings}
-          mark={ctx.markByBeat.get(slide.beat.id)}
+        <ThemeSlide
+          def={slide.def}
+          hero={slide.hero}
+          also={slide.also}
+          onShare={() => ctx.onShareOffense(slide.hero.id)}
           headingId={headingId}
         />
       );
-    case 'offenses-intro':
-      return <OffensesIntroSlide count={slide.count} headingId={headingId} />;
-    case 'offense':
-      return <OffenseSlide item={slide.item} onShare={() => ctx.onShareOffense(slide.item.id)} headingId={headingId} />;
-    case 'offense-rest':
-      return <OffenseRestSlide items={slide.items} headingId={headingId} />;
     case 'clean':
       return <CleanSlide headingId={headingId} />;
-    case 'score':
-      return <ScoreSlide github={github} headingId={headingId} />;
-    case 'persona':
-      return <PersonaSlide github={github} headingId={headingId} />;
+    case 'reveal':
+      return <RevealSlide github={github} headingId={headingId} />;
     case 'share':
       return (
         <ShareSlide

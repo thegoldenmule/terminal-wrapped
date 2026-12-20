@@ -3,7 +3,7 @@
  *
  * Two views, both addressed by the URL hash (lib/route.ts):
  *   #/N        the tap-through story, slide N (lib/slides.ts builds the deck)
- *   #/all      "See everything": one scrolling page; #charge-{id} opens it at that offense
+ *   #/all      "The full damage" (See everything): one scrolling page; #charge-{id} opens it at that offense
  * App owns which Claude sightings are hidden and which share card is selected, so both views agree.
  */
 
@@ -15,7 +15,8 @@ import { AllView } from './components/all/AllView';
 import { Deck } from './components/deck/Deck';
 import { SlideContent, type SlideContext } from './components/deck/SlideContent';
 import { ALL_HASH, clampSlide, parseHash, slideHash, slideParam, type Route } from './lib/route';
-import { buildSlides, slideNumberOf, storyMarks } from './lib/slides';
+import { COPY } from './lib/copy';
+import { buildSlides, slideNumberOf } from './lib/slides';
 import type { ShareSelection } from './share/types';
 
 function LoadingState() {
@@ -23,7 +24,7 @@ function LoadingState() {
     <div className="flex min-h-[100dvh] items-center justify-center bg-bg">
       <div className="text-center" role="status">
         <div className="mx-auto h-12 w-12 rounded-full border-[6px] border-accent border-t-transparent motion-safe:animate-spin" />
-        <p className="mt-5 text-lg font-black">Wrapping your year…</p>
+        <p className="mt-5 text-lg font-black">{COPY.loading}</p>
       </div>
     </div>
   );
@@ -33,8 +34,9 @@ function ErrorState({ error }: { error: string | null }) {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-bg">
       <div className="max-w-md px-6 text-center">
-        <h1 className="mb-3 text-4xl font-black tracking-tight">Couldn't load your Wrapped</h1>
-        <p className="text-muted">{error || 'Stats data is not available. Make sure the CLI is running.'}</p>
+        <h1 className="mb-3 text-4xl font-black tracking-tight">{COPY.loadErrorTitle}</h1>
+        <p className="text-lg font-semibold">{COPY.loadError}</p>
+        {error && <p className="mt-3 text-sm text-muted">{error}</p>}
       </div>
     </div>
   );
@@ -57,10 +59,6 @@ function Wrapped({ stats }: { stats: Stats }) {
   const brand = label ? `GitHub Wrapped ${label}` : 'GitHub Wrapped';
 
   const slides = useMemo(() => buildSlides({ github, testimony, hidden: hiddenSightings }), [github, testimony, hiddenSightings]);
-  const { marks, byBeat } = useMemo(
-    () => (github ? storyMarks(github) : { marks: [], byBeat: new Map<string, number>() }),
-    [github],
-  );
   const current = route.view === 'deck' ? clampSlide(route.slide, slides.length) : clampSlide(lastSlide, slides.length);
 
   useEffect(() => {
@@ -99,8 +97,6 @@ function Wrapped({ stats }: { stats: Stats }) {
   const ctx: SlideContext = {
     github,
     testimony,
-    marks,
-    markByBeat: byBeat,
     hiddenSightings,
     onHide: hide,
     onShowHidden: showHidden,

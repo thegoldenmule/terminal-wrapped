@@ -28,7 +28,7 @@ const CLEAN = {
   id: 'clean',
   name: 'Suspiciously Clean',
   line: 'Nobody is this tidy.',
-  sentence: 'Do something worth roasting.',
+  sentence: 'Do something worth mentioning.',
 } as const;
 
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
@@ -115,7 +115,7 @@ function noCharges(gh: GitHubStats): void {
   gh.shame.callbacks = [];
   gh.shame.wrongTally = { total: 0, reverted: 0, selfReverts: 0, concessions: 0, notPlanned: 0, changesRequested: 0 };
   for (const act of gh.story.acts) act.beats = act.beats.filter((b) => b.kind !== 'teaser');
-  gh.story.closing = 'Nothing to roast. Suspicious.';
+  gh.story.closing = 'Nothing to report. Suspicious.';
 }
 
 const SHELL_ONLY = new Set(['admin-merges', 'terminal-approvals', 'ci-babysitter']);

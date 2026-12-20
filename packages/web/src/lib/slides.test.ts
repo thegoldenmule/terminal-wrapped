@@ -1,60 +1,299 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import type { SightingType, Stats } from '../api/types.ts';
+import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, Stats, StoryMonth } from '../api/types.ts';
+import { announcement } from './announcement.ts';
+import { topArtists } from './artists.ts';
+import { busiestDays } from './calendar.ts';
+import { COPY, revealCallbacks, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
-import { buildSlides, slideNumberOf } from './slides.ts';
+import { buildSlides, slideNumberOf, storyMarks, type Slide } from './slides.ts';
+import { OFFENSE_THEMES, themeGroups } from './themes.ts';
 
 const mock = JSON.parse(readFileSync(new URL('../../public/stats.json', import.meta.url), 'utf8')) as Stats;
 const none = new Set<SightingType>();
-const kinds = (s: Stats, hidden: ReadonlySet<SightingType> = none) =>
-  buildSlides({ github: s.github, testimony: s.testimony, hidden }).map((x) => x.kind);
+const deck = (s: Stats, hidden: ReadonlySet<SightingType> = none) => buildSlides({ github: s.github, testimony: s.testimony, hidden });
+const kinds = (s: Stats, hidden: ReadonlySet<SightingType> = none) => deck(s, hidden).map((x) => x.kind);
+const clone = <T>(x: T): T => structuredClone(x);
 
-test('full mock: the order of section 4', () => {
+function item(id: GitHubShameId, rank: number, extra: Partial<ShameItem> = {}): ShameItem {
+  return {
+    id,
+    title: `T ${id}`,
+    stat: `${rank * 3} things`,
+    summary: '',
+    shareLine: `Share ${id}`,
+    count: 3,
+    severity: 2,
+    receipts: [],
+    basis: 'exact',
+    contribution: 10 - rank,
+    rank,
+    tier: rank <= 3 ? 'count' : rank <= 9 ? 'charge' : 'misdemeanor',
+    ...extra,
+  };
+}
+
+function withItems(items: ShameItem[]): GitHubStats {
+  const g = clone(mock.github!);
+  g.shame.items = items;
+  return g;
+}
+
+test('full mock: the deck order of the spec', () => {
   const k = kinds(mock);
-  const order = ['intro', 'opening', 'calendar', 'beat', 'claude-intro', 'sighting', 'offenses-intro', 'offense', 'offense-rest', 'score', 'persona', 'share'];
-  const firsts = order.map((kind) => k.indexOf(kind as (typeof k)[number]));
-  assert.ok(firsts.every((i) => i >= 0), 'every kind present');
+  const order = ['intro', 'episodes', 'day', 'announcement', 'artists', 'byline', 'said-did', 'offense-theme', 'reveal', 'share'];
+  const firsts = order.map((kind) => k.indexOf(kind as Slide['kind']));
+  assert.ok(firsts.every((i) => i >= 0), `every kind present: ${k.join(',')}`);
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
-  assert.equal(k.filter((x) => x === 'offense').length, 3);
-  const fullBeats = mock.github!.story.acts.flatMap((a) => a.beats).filter((b) => b.kind === 'full').length;
-  assert.equal(k.filter((x) => x === 'beat').length, fullBeats);
-  assert.equal(k.at(-1), 'share');
+  assert.equal(k.filter((x) => x === 'offense-theme').length, 5);
+  assert.ok(k.length >= 13 && k.length <= 16, `13–16 slides, got ${k.length}`);
+  for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona']) {
+    assert.ok(!(k as string[]).includes(cut), cut);
+  }
 });
 
-test('keys are unique, neighbouring chapters differ in colour, one fling strip', () => {
-  const slides = buildSlides({ github: mock.github, testimony: mock.testimony, hidden: none });
+test('keys unique; neighbouring slides differ in colour except within Claude', () => {
+  const slides = deck(mock);
   assert.equal(new Set(slides.map((s) => s.key)).size, slides.length);
+  const claude = new Set(['sighting', 'said-did', 'claude-hidden']);
   for (let i = 1; i < slides.length; i++) {
     const [a, b] = [slides[i - 1], slides[i]];
-    const sameChapter = a.kind === 'beat' && b.kind === 'beat' ? a.act.id === b.act.id : a.kind === 'sighting' || b.kind === 'sighting';
-    if (!sameChapter) assert.notEqual(a.theme, b.theme, `${a.key} → ${b.key}`);
+    if (claude.has(a.kind) && claude.has(b.kind)) assert.equal(a.theme, b.theme);
+    else assert.notEqual(a.theme, b.theme, `${a.key} → ${b.key}`);
   }
-  assert.equal(slides.filter((s) => s.kind === 'beat' && s.flings).length, 1);
 });
 
-test('hidden sightings drop out; the intro counts them', () => {
-  const t = mock.testimony!.sightings.map((s) => s.type);
-  const slides = buildSlides({ github: mock.github, testimony: mock.testimony, hidden: new Set([t[0], t[1]]) });
-  assert.equal(slides.filter((s) => s.kind === 'sighting').length, t.length - 2);
-  const intro = slides.find((s) => s.kind === 'claude-intro');
-  assert.ok(intro && intro.kind === 'claude-intro' && intro.hiddenCount === 2);
+test('headings are plain text', () => {
+  for (const s of deck(mock)) {
+    assert.ok(s.heading.length > 0, s.key);
+    assert.ok(!s.heading.includes('**'), s.key);
+  }
 });
 
-test('states', () => {
-  assert.deepEqual(kinds(applyDevOverrides(mock, '?drop=github')).slice(0, 3), ['intro', 'connect', 'claude-intro']);
+test('themes: grouped by the fixed map, hero is the best rank, beats fold in as also-lines', () => {
+  const g = withItems([item('rubber-stamp', 4), item('cowboy-merge', 2), item('lgtm-huge', 7), item('bot-babysitter', 9), item('merged-red', 1)]);
+  const groups = themeGroups(g);
+  assert.deepEqual(groups.map((x) => x.def.id), ['self-service', 'rules']);
+  const self = groups[0];
+  assert.equal(self.hero.id, 'cowboy-merge');
+  assert.equal(self.also.length, 2);
+  assert.deepEqual(self.also[0], { kind: 'offense', item: g.shame.items[0] });
+  assert.equal(self.also[1].kind, 'beat');
+  assert.equal(self.also[1].kind === 'beat' && self.also[1].beat.id, 'blink-merge');
+  const slides = buildSlides({ github: g, hidden: none });
+  const theme = slides.find((s) => s.kind === 'offense-theme');
+  assert.ok(theme && theme.kind === 'offense-theme');
+  assert.equal(theme.heading, 'Share cowboy-merge');
+});
+
+test('themes: empty themes are skipped, ids appear in at most one theme', () => {
+  const seen = new Set<string>();
+  for (const t of OFFENSE_THEMES) for (const id of t.offenses) {
+    assert.ok(!seen.has(id), id);
+    seen.add(id);
+  }
+  const g = withItems([item('ghost-towns', 1), item('ignored-reviews', 2)]);
+  assert.deepEqual(themeGroups(g).map((x) => x.def.id), ['graveyard', 'left-on-read']);
+  const k = buildSlides({ github: g, hidden: none }).map((s) => s.kind);
+  assert.equal(k.filter((x) => x === 'offense-theme').length, 2);
+  assert.ok(!k.includes('clean') && !k.includes('byline'));
+});
+
+test('the byline is ai-coauthor alone; it never joins a theme', () => {
+  const g = withItems([item('ai-coauthor', 1)]);
+  const slides = buildSlides({ github: g, hidden: none });
+  const byline = slides.find((s) => s.kind === 'byline');
+  assert.ok(byline && byline.kind === 'byline' && byline.item.id === 'ai-coauthor');
+  assert.ok(!slides.some((s) => s.kind === 'offense-theme' || s.kind === 'clean'));
+});
+
+test('the clean case: one "Nothing to report" slide, then the reveal', () => {
+  const k = kinds(applyDevOverrides(mock, '?charges=0'));
+  assert.ok(k.includes('clean'));
+  assert.ok(!k.includes('offense-theme') && !k.includes('byline') && !k.includes('said-did'));
+  assert.equal(k[k.indexOf('clean') + 1], 'reveal');
+});
+
+test('no GitHub data: cold open, the gh auth slide, then Claude', () => {
+  assert.deepEqual(kinds(applyDevOverrides(mock, '?drop=github')).slice(0, 3), ['intro', 'connect', 'sighting']);
+  assert.ok(!kinds(applyDevOverrides(mock, '?drop=github')).includes('said-did'), 'no offenses to contradict');
   assert.deepEqual(kinds(applyDevOverrides(mock, '?drop=github,claude')), ['intro', 'connect']);
-  assert.ok(!kinds(applyDevOverrides(mock, '?drop=claude')).includes('claude-intro'));
-  const clean = kinds(applyDevOverrides(mock, '?charges=0'));
-  assert.ok(clean.includes('clean') && !clean.includes('offense') && !clean.includes('offenses-intro'));
-  const rest = kinds(applyDevOverrides(mock, '?gh=rest'));
-  assert.ok(!rest.includes('calendar'));
-  const slides = buildSlides({ github: applyDevOverrides(mock, '?gh=rest').github, hidden: none });
-  assert.ok(slides.every((s) => s.kind !== 'beat' || !s.flings));
+  assert.ok(!kinds(applyDevOverrides(mock, '?drop=claude')).some((k) => k === 'sighting' || k === 'said-did'));
+});
+
+function claudeSlides(slides: Slide[]) {
+  return slides.filter((s): s is Extract<Slide, { kind: 'sighting' | 'said-did' }> => s.kind === 'sighting' || s.kind === 'said-did');
+}
+
+test('Claude: at most 3 slides; extras fold into the last; the first carries the hidden count', () => {
+  const all = mock.testimony!.sightings;
+  assert.equal(all.length, 5);
+  const cs = claudeSlides(deck(mock));
+  assert.equal(cs.length, 3);
+  assert.deepEqual(cs.map((s) => s.first), [true, false, false]);
+  assert.deepEqual(cs.map((s) => s.extras.length), [0, 0, 2]);
+  const shown = new Set([...cs.map((s) => s.sighting.type), ...cs[2].extras.map((s) => s.type)]);
+  assert.equal(shown.size, 5);
+
+  const hidden = new Set<SightingType>([all[1].type]);
+  const after = claudeSlides(deck(mock, hidden));
+  assert.equal(after.length, 3);
+  assert.equal(after[0].hiddenCount, 1);
+  assert.equal(after[2].extras.length, 1);
+  assert.ok(after.every((s) => s.sighting.type !== all[1].type));
+});
+
+test('Claude: every sighting hidden leaves one slide that offers them back', () => {
+  const hidden = new Set(mock.testimony!.sightings.map((s) => s.type));
+  const slides = deck(mock, hidden);
+  const h = slides.filter((s) => s.kind === 'claude-hidden');
+  assert.equal(h.length, 1);
+  assert.ok(h[0].kind === 'claude-hidden' && h[0].hiddenCount === 5);
+  assert.equal(h[0].heading, COPY.allHiddenTitle);
+});
+
+test('said vs did: one at most, needs a quote and the paired offense', () => {
+  const s = mock.testimony!.sightings;
+  const cs = claudeSlides(deck(mock));
+  const sd = cs.filter((x) => x.kind === 'said-did');
+  assert.equal(sd.length, 1);
+  assert.ok(sd[0].kind === 'said-did' && sd[0].sighting.type === 'territorial-display' && sd[0].item.id === 'force-pushes');
+
+  // no quotes → no said-vs-did
+  assert.ok(!kinds(applyDevOverrides(mock, '?quotes=0')).includes('said-did'));
+
+  // paired offense missing → plain bubbles
+  const stats = clone(mock);
+  stats.github!.shame.items = stats.github!.shame.items.filter((i) => i.id !== 'force-pushes' && i.id !== 'cowboy-merge');
+  assert.ok(!kinds(stats).includes('said-did'));
+
+  // a pairable sighting past the third takes the third slide
+  const t = clone(mock);
+  const plain: Sighting[] = [
+    { ...s[4], type: 'first-contact' },
+    { ...s[4], type: 'passive-aggression', title: 'P' },
+    { ...s[4], type: 'separation-call', title: 'S' },
+    { ...s[4], type: 'rare-admission', title: 'R' },
+    { ...s[2] },
+  ];
+  t.testimony!.sightings = plain;
+  const ts = claudeSlides(deck(t));
+  assert.equal(ts.length, 3);
+  assert.equal(ts[2].kind, 'said-did');
+  assert.equal(ts[2].sighting.type, 'minimum-viable-management');
+  assert.deepEqual(ts[2].extras.map((x) => x.type), ['separation-call', 'rare-admission']);
+});
+
+test('the announcement: full post, fallback rules, needs a merge', () => {
+  const g = clone(mock.github!);
+  const full = announcement(g)!;
+  assert.match(full.text, /^Thrilled to announce I merged \*\*912 pull requests\*\* this year 🚀 Reviewed \*\*640\*\* of other people's\./);
+  assert.equal(full.applause, '👏 640');
+  assert.equal(full.caption, 'Same as your review count. Funny how that works.');
+
+  g.totals.reviewsGiven = null;
+  const noReviews = announcement(g)!;
+  assert.equal(noReviews.text, 'Excited to share I merged **912** PRs. Quality over quantity. Agree?');
+  assert.equal(noReviews.applause, null);
+
+  g.totals.reviewsGiven = 912;
+  assert.equal(announcement(g)!.caption, null, 'reviews ≥ merges → fallback');
+
+  g.totals.prsMerged = 1;
+  g.totals.reviewsGiven = null;
+  assert.equal(announcement(g)!.text, 'Excited to share I merged **1** PR. Quality over quantity. Agree?');
+
+  g.totals.prsMerged = 0;
+  assert.equal(announcement(g), null);
+  assert.ok(!buildSlides({ github: g, hidden: none }).some((s) => s.kind === 'announcement'));
+});
+
+const month = (label: string, from: string, topRepo?: string): StoryMonth => ({
+  label,
+  from,
+  to: from,
+  full: true,
+  contributions: 1,
+  prsOpened: null,
+  prsMerged: null,
+  ...(topRepo ? { topRepo } : {}),
+});
+
+test('top artists: ranked by months at No. 1, captions from count and run, needs 2 leaders', () => {
+  const months = [
+    month('Jan 2026', '2026-01-01', 'a/one'),
+    month('Feb 2026', '2026-02-01', 'a/one'),
+    month('Mar 2026', '2026-03-01', 'a/one'),
+    month('Apr 2026', '2026-04-01', 'a/two'),
+    month('May 2026', '2026-05-01', 'a/two'),
+    month('Jun 2026', '2026-06-01', 'a/three'),
+    month('Jul 2026', '2026-07-01', 'a/four'),
+  ];
+  const chart = topArtists(months)!;
+  assert.equal(chart.distinct, 4);
+  assert.deepEqual(
+    chart.rows.map((r) => [r.repo, r.months, r.caption]),
+    [
+      ['a/one', 3, 'At this point you should be splitting rent.'],
+      ['a/two', 2, 'Ghosted in June.'],
+      ['a/four', 1, 'The rebound.'],
+      ['a/three', 1, 'We all have that one.'],
+    ],
+  );
+  assert.equal(topArtists([month('Jan 2026', '2026-01-01', 'a/one'), month('Feb 2026', '2026-02-01', 'a/one')]), null);
+  const m = deck(mock).find((s) => s.kind === 'artists');
+  assert.ok(m && m.kind === 'artists' && m.heading === '4 favourites. Commitment issues.');
+});
+
+test('busiest days hold at least half of all contributions', () => {
+  const days = [
+    { date: '2026-01-01', count: 1 },
+    { date: '2026-01-02', count: 10 },
+    { date: '2026-01-03', count: 0 },
+    { date: '2026-01-04', count: 4 },
+    { date: '2026-01-05', count: 5 },
+  ];
+  assert.deepEqual([...busiestDays(days)], ['2026-01-02']);
+  assert.deepEqual([...busiestDays([{ date: '2026-01-01', count: 0 }])], []);
+  const lit = busiestDays(mock.github!.calendar);
+  const sum = mock.github!.calendar.filter((d) => lit.has(d.date)).reduce((a, d) => a + d.count, 0);
+  assert.ok(sum * 2 >= mock.github!.totals.contributions!);
+  assert.equal(lit.size, 39);
+});
+
+test('the reveal: band kickers and safe callbacks', () => {
+  assert.equal(scoreKicker(0), 'Either flawless or very careful.');
+  assert.equal(scoreKicker(39), 'Chaos, but it puts things in the calendar.');
+  assert.equal(scoreKicker(40), 'Impressive. In the bad way.');
+  assert.equal(scoreKicker(90), 'Top marks. Wrong exam.');
+  assert.deepEqual(revealCallbacks(['The other 326 days remain a mystery.', 'A', 'B', 'C']), ['A', 'B']);
+  assert.deepEqual(revealCallbacks(mock.github!.shame.callbacks), ['The cowboy still rides alone.', 'Claude has declined to comment.']);
+});
+
+test('the deck never says roast', () => {
+  for (const q of ['', '?charges=0', '?drop=github', '?viewer=0', '?quotes=0']) {
+    for (const s of deck(applyDevOverrides(mock, q))) assert.ok(!/roast/i.test(s.heading), `${q} ${s.key}`);
+  }
+  assert.ok(!/roast/i.test(JSON.stringify(COPY)));
+});
+
+test('REST fallback: no calendar marks, episodes still opens', () => {
+  const rest = applyDevOverrides(mock, '?gh=rest');
+  const k = kinds(rest);
+  assert.equal(k[1], 'episodes');
+  assert.ok(!k.includes('artists'));
+  assert.equal(storyMarks(rest.github!).marks.length, 0);
+});
+
+test('See everything marks skip the silence and quiet-month beats', () => {
+  const { byBeat } = storyMarks(mock.github!);
+  assert.ok(!byBeat.has('silence') && !byBeat.has('quiet-month'));
+  assert.ok(byBeat.has('peak-vs-month'));
 });
 
 test('slideNumberOf', () => {
-  const slides = buildSlides({ github: mock.github, testimony: mock.testimony, hidden: none });
+  const slides = deck(mock);
   assert.equal(slideNumberOf(slides, 'intro'), 1);
   assert.equal(slideNumberOf(slides, 'share'), slides.length);
   assert.equal(slideNumberOf(slides, 'connect'), null);

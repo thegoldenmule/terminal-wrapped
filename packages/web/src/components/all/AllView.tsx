@@ -1,17 +1,21 @@
 /**
- * "See everything" (#/all): one scrolling page. The year (opening, calendar, every beat with its
- * teasers, the closing line, the data notice), Claude's notes, every offense with expandable
- * receipts, the score and personality, and the share section. `#charge-{id}` opens this view at
- * that offense (useAnchorTarget). A button returns to the story.
+ * "The full damage" (See everything, #/all): one scrolling page. The year (opening, calendar, every
+ * shown beat with its teasers, top artists, the closing line, the fine print), Claude's notes, every
+ * offense with expandable receipts, the score and personality, and the share section.
+ * `#charge-{id}` opens this view at that offense (useAnchorTarget). A button returns to the slideshow.
+ * The silence and quiet-month beats are never shown.
  */
 
 import { useEffect, type CSSProperties } from 'react';
 import type { GitHubShameId, GitHubStats, ShameItem, SightingType, Testimony } from '../../api/types';
+import { topArtists } from '../../lib/artists';
 import { wrongTallyLine } from '../../lib/charges';
-import { formatNumber, pluralize } from '../../lib/format';
+import { claudeEyebrow, COPY, notViewerLine, safeCallbacks, scoreKicker } from '../../lib/copy';
+import { pluralize } from '../../lib/format';
 import { themeVars } from '../../lib/palette';
-import { formatDateSpan, formatDateTime } from '../../lib/period';
-import { PERSONA_HEADING, RESOLUTION_LABEL, storyMarks } from '../../lib/slides';
+import { formatDateSpan, formatDateTime, formatMonthDay } from '../../lib/period';
+import { storyMarks } from '../../lib/slides';
+import { UNSHOWN_BEATS } from '../../lib/themes';
 import { ShareSection } from '../../share/ShareSection';
 import type { ShareSelection } from '../../share/types';
 import { Footnote } from '../evidence/Footnote';
@@ -44,52 +48,33 @@ function prefersReducedMotion(): boolean {
   return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
-function Hero({ github, testimony }: { github?: GitHubStats; testimony?: Testimony }) {
+function Hero({ github, testimony, brand }: { github?: GitHubStats; testimony?: Testimony; brand: string }) {
   if (!github) {
     return (
       <div style={themeVars('violet') as CSSProperties} className="bg-bg text-fg">
         <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 md:py-24">
-          <h1 className="text-5xl font-black tracking-tight md:text-7xl">Connect GitHub to get your Wrapped.</h1>
+          <h1 className="text-5xl font-black tracking-tight md:text-7xl">{COPY.noGitHubTitle}</h1>
           <p className="mt-6 text-xl font-semibold">
-            Install <span className="font-mono font-black">gh</span>, sign in, then run this again:
+            {COPY.noGitHubRun} <span className="rounded-lg bg-panel px-2 py-1 font-mono font-black">gh auth login</span> {COPY.noGitHubAfter}
           </p>
-          <pre className="mt-4 w-fit max-w-full overflow-x-auto rounded-2xl bg-panel px-5 py-4 font-mono text-xl font-bold">gh auth login</pre>
-          {testimony && <p className="mt-6 text-lg font-semibold text-muted">Meanwhile, Claude has notes. Scroll down.</p>}
+          {testimony && <p className="mt-6 text-lg font-semibold text-muted">Claude kept notes anyway. Scroll down.</p>}
         </div>
       </div>
     );
   }
   const { period, login, isViewer } = github.meta;
-  const { totals } = github;
-  const review = [
-    totals.contributions != null ? { n: totals.contributions, label: pluralize(totals.contributions, 'contribution') } : null,
-    totals.commits != null ? { n: totals.commits, label: pluralize(totals.commits, 'commit') } : null,
-    totals.prsMerged != null ? { n: totals.prsMerged, label: `${pluralize(totals.prsMerged, 'PR')} merged` } : null,
-  ].filter((r): r is { n: number; label: string } => r !== null && r.n > 0);
   return (
     <div style={themeVars('violet') as CSSProperties} className="overflow-hidden bg-bg text-fg">
       <div className="relative mx-auto max-w-5xl px-5 py-14 sm:px-8 md:py-20">
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-shape" />
         <h1 className="relative">
-          <span className="block text-sm font-black uppercase tracking-[0.25em]">GitHub Wrapped</span>
-          <span className="mt-2 block font-black leading-[0.85] tracking-tighter text-[clamp(5rem,20vw,11rem)]">{period.label}</span>
+          <span className="block text-sm font-black uppercase tracking-[0.25em]">{brand}</span>
+          <span className="mt-3 block font-black leading-[0.9] tracking-tighter text-[clamp(3.5rem,14vw,8rem)]">{COPY.allTitle}</span>
         </h1>
-        <p className="relative mt-5 break-all text-3xl font-black">@{login}</p>
-        <p className="relative mt-1 text-lg font-semibold text-muted">{formatDateSpan(period.from, period.to)}</p>
-        {!isViewer && <p className="relative mt-3 text-base text-muted">@{login} is another account, not the one signed in to gh.</p>}
-        {review.length > 0 && (
-          <dl className="relative mt-10 grid grid-cols-3 gap-3">
-            {review.map((r) => (
-              <div key={r.label} className="min-w-0 rounded-2xl bg-panel px-3 py-4 sm:px-5">
-                <dt className="sr-only">{r.label}</dt>
-                <dd>
-                  <span className="block text-2xl font-black tabular-nums sm:text-4xl">{formatNumber(r.n)}</span>
-                  <span className="mt-1 block break-words text-[10px] font-bold uppercase tracking-[0.04em] text-muted sm:text-sm sm:tracking-[0.12em]">{r.label}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <p className="relative mt-6 break-all text-3xl font-black">@{login}</p>
+        <p className="relative mt-1 text-sm font-semibold text-muted">{formatDateSpan(period.from, period.to)}</p>
+        <p className="relative mt-5 max-w-2xl text-xl font-semibold">Everything we found, on one page. Scroll at your own risk.</p>
+        {!isViewer && <p className="relative mt-3 text-base font-semibold text-muted">{notViewerLine(login)}</p>}
       </div>
     </div>
   );
@@ -100,7 +85,7 @@ function Year({ github }: { github: GitHubStats }) {
   const { marks, byBeat } = storyMarks(github);
   const charges = new Map<string, ShameItem>(github.shame.items.map((i) => [i.id, i]));
   return (
-    <Section id="year" eyebrow="Your year" title={meta.period.kind === 'custom' ? 'The period' : 'The year'}>
+    <Section id="year" eyebrow="Episodes" title={meta.period.kind === 'custom' ? 'How it went. Regrettably.' : 'How the year went. Regrettably.'}>
       <p className="max-w-4xl text-4xl font-black leading-[1.05] tracking-tight md:text-6xl">
         {story.opening.headline}
         {story.opening.basis === 'sample' && (
@@ -117,18 +102,20 @@ function Year({ github }: { github: GitHubStats }) {
       )}
       <div className="mt-14 space-y-14">
         {story.acts.map((act) => {
-          const full = act.beats.filter((b) => b.kind === 'full');
+          const full = act.beats.filter((b) => b.kind === 'full' && !UNSHOWN_BEATS.has(b.id));
           const teasers = act.beats.filter((b) => b.kind === 'teaser');
+          if (full.length === 0 && teasers.length === 0) return null;
           return (
             <section key={act.id} aria-labelledby={`act-${act.id}`} className="grid gap-6 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-10">
               <header>
                 <h3 id={`act-${act.id}`} className="text-3xl font-black tracking-tight">
                   {act.title}
                 </h3>
-                <p className="mt-2 text-base font-semibold text-muted">{act.intro}</p>
+                {full.length > 0 && <p className="mt-2 text-base font-semibold text-muted">{act.intro}</p>}
               </header>
               <div className="min-w-0 space-y-5">
                 {act.id === 'flings' && calendar.length > 0 && story.months.length > 0 && <FlingStrip months={story.months} />}
+                {act.id === 'flings' && <Artists github={github} />}
                 {full.length > 0 && (
                   <div className={`grid gap-4 ${full.length > 1 ? 'lg:grid-cols-2' : ''}`}>
                     {full.map((beat) => (
@@ -152,6 +139,27 @@ function Year({ github }: { github: GitHubStats }) {
   );
 }
 
+function Artists({ github }: { github: GitHubStats }) {
+  const chart = topArtists(github.story.months);
+  if (!chart) return null;
+  return (
+    <figure className="min-w-0">
+      <figcaption className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-muted">Your top artists</figcaption>
+      <ol className="space-y-1.5">
+        {chart.rows.map((r) => (
+          <li key={r.repo} className="flex min-w-0 flex-wrap items-baseline gap-x-3 text-base">
+            <span className="w-6 shrink-0 font-black tabular-nums">{r.rank}</span>
+            <span className="min-w-0 truncate font-mono font-bold">{r.repo}</span>
+            <span className="shrink-0 text-sm text-muted">
+              {r.months} {pluralize(r.months, 'month')} · {r.caption}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  );
+}
+
 function Claude({
   testimony,
   hidden,
@@ -169,9 +177,9 @@ function Claude({
   return (
     <Section
       id="claude"
-      eyebrow="Sightings"
-      title="Claude has notes."
-      subtitle={<p>{formatDateSpan(testimony.observed.from, testimony.observed.to)}. Earlier chats weren't kept.</p>}
+      eyebrow="Claude kept notes"
+      title="Things you said to a computer."
+      subtitle={<p>{claudeEyebrow(formatMonthDay(testimony.observed.from.slice(0, 10)))}</p>}
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((s) => (
@@ -206,7 +214,7 @@ function Claude({
                 aria-label={`Hide this: ${s.title}`}
                 className="focus-ring rounded-md px-2 py-1 text-xs font-bold text-muted underline underline-offset-4 hover:text-fg"
               >
-                Hide this
+                {COPY.hide}
               </button>
             </div>
           </article>
@@ -214,7 +222,7 @@ function Claude({
       </div>
       {hiddenCount > 0 && (
         <p className="mt-5 text-sm text-muted">
-          {hiddenCount} hidden.{' '}
+          {hiddenCount} hidden, as if that helps.{' '}
           <button
             type="button"
             onClick={() => {
@@ -223,7 +231,7 @@ function Claude({
             }}
             className="focus-ring rounded-sm font-bold text-fg underline underline-offset-4"
           >
-            Show hidden
+            {COPY.showHidden(hiddenCount)}
           </button>
         </p>
       )}
@@ -236,31 +244,33 @@ function Personality({ github }: { github: GitHubStats }) {
   const { persona } = shame;
   const clean = persona.id === 'clean';
   const tally = clean || shame.items.length === 0 ? null : wrongTallyLine(shame.wrongTally);
+  const callbacks = safeCallbacks(shame.callbacks);
   return (
     <div style={themeVars('pink') as CSSProperties} className="bg-bg text-fg">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
-        <Section id="personality" title={PERSONA_HEADING}>
+        <Section id="personality" eyebrow="The verdict, so to speak" title={COPY.revealEyebrow}>
           <div className="grid items-center gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-14">
             <div className="rounded-3xl bg-panel px-6 pb-8 pt-10">
               <ShameMeter score={shame.score} label={shame.scoreLabel} />
+              <p className="mt-3 text-center text-base font-bold">{scoreKicker(shame.score)}</p>
             </div>
             <div className="min-w-0">
               <p className="break-words text-5xl font-black leading-[0.95] tracking-tighter md:text-7xl">{persona.name}</p>
               <p className="mt-3 text-xl font-semibold md:text-2xl">{persona.line}</p>
               {persona.sideOf && !clean && (
                 <p className="mt-2 text-base font-semibold text-muted">
-                  with a side of <span className="font-black text-fg">{persona.sideOf}</span>
+                  {COPY.sideOf} <span className="font-black text-fg">{persona.sideOf}</span>
                 </p>
               )}
               <div className="mt-8 rounded-2xl bg-panel p-5">
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-muted">{RESOLUTION_LABEL}</p>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.resolution}</p>
                 <p className="mt-1 text-xl font-black md:text-2xl">{persona.sentence}</p>
               </div>
             </div>
           </div>
-          {(shame.callbacks.length > 0 || tally) && (
+          {(callbacks.length > 0 || tally) && (
             <div className="mt-10 space-y-2 border-t border-line pt-8">
-              {shame.callbacks.map((line, i) => (
+              {callbacks.map((line, i) => (
                 <p key={i} className="text-lg font-semibold text-muted">
                   {line}
                 </p>
@@ -295,26 +305,26 @@ export function AllView({ github, testimony, brand, hiddenSightings, onHide, onS
       <nav aria-label="Page" className="sticky top-0 z-20 border-b border-line bg-bg">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-5 sm:px-8">
           <p className="min-w-0 truncate text-xs font-black uppercase tracking-[0.2em] sm:text-sm">{brand}</p>
-          <button type="button" onClick={onBack} aria-label="Back to the story" className={`${PILL} shrink-0 bg-fg text-bg`}>
-            <span aria-hidden="true">←</span> Back<span className="hidden sm:inline"> to the story</span>
+          <button type="button" onClick={onBack} className={`${PILL} shrink-0 bg-fg text-bg`}>
+            <span aria-hidden="true">←</span> {COPY.back}
           </button>
         </div>
       </nav>
       <main>
-        <Hero github={github} testimony={testimony} />
+        <Hero github={github} testimony={testimony} brand={brand} />
         <div className="mx-auto max-w-5xl px-5 sm:px-8">
           {github && <Year github={github} />}
           {testimony && <Claude testimony={testimony} hidden={hiddenSightings} onHide={onHide} onShowHidden={onShowHidden} />}
           {github && (
             <Section
               id="offenses"
-              eyebrow="The roast"
-              title={items.length > 0 ? `${items.length} ${pluralize(items.length, 'offense')}` : 'Squeaky clean.'}
-              subtitle={items.length > 0 ? 'Worst first. Open any one for every receipt.' : 'Suspicious, but clean.'}
+              eyebrow="Everything you did"
+              title={items.length > 0 ? `${items.length} ${pluralize(items.length, 'thing')} we noticed.` : COPY.cleanTitle}
+              subtitle={items.length > 0 ? 'Worst first. Every receipt, if you insist.' : COPY.cleanKicker}
             >
               {items.length > 0 && <OffenseList items={items} onShare={share} />}
               {items.some((i) => i.basis === 'sample') && (
-                <Footnote text="Numbers marked * come from what GitHub let us read." marker className="mt-8" />
+                <Footnote text="Numbers marked * come from what GitHub let us read. It was plenty." marker className="mt-8" />
               )}
             </Section>
           )}
@@ -333,12 +343,10 @@ export function AllView({ github, testimony, brand, hiddenSightings, onHide, onS
         )}
       </main>
       <footer className="border-t border-line px-5 py-8 text-center text-xs font-semibold uppercase tracking-[0.2em] text-muted">
-        <p>GitHub Wrapped · made on this machine, stays on this machine</p>
-        {github && !github.meta.isViewer && (
-          <p className="mt-2 normal-case tracking-normal">@{github.meta.login} is another account, not the one signed in to gh.</p>
-        )}
+        <p>GitHub Wrapped · made on this machine, stays on this machine. Unlike your commits.</p>
+        {github && !github.meta.isViewer && <p className="mt-2 normal-case tracking-normal">{notViewerLine(github.meta.login)}</p>}
         <button type="button" onClick={onBack} className="focus-ring mt-4 rounded-sm font-bold normal-case tracking-normal text-fg underline underline-offset-4">
-          Back to the story
+          {COPY.back}
         </button>
       </footer>
     </div>

@@ -12,6 +12,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { COPY } from '../../lib/copy';
 import { themeVars } from '../../lib/palette';
 import { headingIdFor, type Slide } from '../../lib/slides';
 import { SlideFrame } from './SlideFrame';
@@ -30,7 +31,7 @@ export interface DeckProps {
 const INTERACTIVE = 'a,button,input,select,textarea,label,summary,details,canvas,[role="button"],[role="radio"],[data-no-advance]';
 const SWIPE_PX = 50;
 const DRAG_PX = 10;
-const WIDE = new Set<Slide['kind']>(['share', 'offense-rest', 'calendar', 'offense']);
+const WIDE = new Set<Slide['kind']>(['share', 'episodes', 'offense-theme', 'said-did']);
 
 export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckProps) {
   const reduce = useReducedMotion();
@@ -62,8 +63,8 @@ export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckPro
       document.querySelector<HTMLElement>(`[data-slide="${slide.key}"] [data-slide-heading]`)?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- announce only when the slide changes
-  }, [slide.key, current]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- announce when the slide or the total changes ("bring them back")
+  }, [slide.key, current, count]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -187,28 +188,19 @@ export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckPro
           <p className="min-w-0 truncate text-xs font-black uppercase tracking-[0.2em] sm:text-sm">{brand}</p>
           <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <p className="px-1 text-xs font-bold tabular-nums text-muted sm:text-sm">
-              <span className="sr-only">Slide </span>
-              {current}
-              <span aria-hidden="true"> / </span>
-              <span className="sr-only"> of </span>
-              {count}
+              <span className="sr-only">Slide {current} of {count}</span>
+              <span aria-hidden="true">{current >= count ? COPY.lastSlide(count) : `${current} / ${count}`}</span>
             </p>
             <button
               type="button"
               onClick={onSeeAll}
-              aria-label="See everything"
-              className="focus-ring rounded-full px-2 py-1.5 text-xs font-bold underline-offset-4 hover:underline sm:px-3 sm:text-sm"
+              aria-label="I've seen enough: close the slideshow"
+              className="focus-ring flex h-9 items-center gap-2 rounded-full px-2 text-sm font-bold hover:bg-fg hover:text-bg sm:px-3"
             >
-              <span className="sm:hidden">All</span>
-              <span className="hidden sm:inline">See everything</span>
-            </button>
-            <button
-              type="button"
-              onClick={onSeeAll}
-              aria-label="Close the story and see everything"
-              className="focus-ring flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold leading-none hover:bg-fg hover:text-bg"
-            >
-              <span aria-hidden="true">×</span>
+              <span className="hidden sm:inline">{COPY.close}</span>
+              <span aria-hidden="true" className="text-xl leading-none">
+                ×
+              </span>
             </button>
           </div>
         </div>

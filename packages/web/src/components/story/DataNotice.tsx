@@ -37,7 +37,7 @@ export function DataNotice({ github }: { github: GitHubStats }) {
         <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">
           ▸
         </span>
-        <span className="font-semibold text-fg">About this data</span>
+        <span className="font-semibold text-fg">The fine print</span>
         {flags.length > 0 && <span>· {flags.join(' · ')}</span>}
       </summary>
       <div className="space-y-3 px-4 pb-4 pl-9">

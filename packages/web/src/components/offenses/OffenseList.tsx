@@ -159,7 +159,7 @@ export function OffenseList({ items, onShare }: { items: ShameItem[]; onShare(id
       )}
       {mid.length > 0 && (
         <div>
-          <GroupHeading>Also notable</GroupHeading>
+          <GroupHeading>Also notable, regrettably</GroupHeading>
           <div className="grid gap-5 md:grid-cols-2">
             {mid.map((item) => (
               <OffenseCard key={item.id} item={item} onShare={() => onShare(item.id)} />
@@ -169,7 +169,7 @@ export function OffenseList({ items, onShare }: { items: ShameItem[]; onShare(id
       )}
       {tail.length > 0 && (
         <div>
-          <GroupHeading>And the rest</GroupHeading>
+          <GroupHeading>The B-sides</GroupHeading>
           <ul className="divide-y divide-line border-y border-line">
             {tail.map((item) => (
               <OffenseRow key={item.id} item={item} onShare={() => onShare(item.id)} />

@@ -441,8 +441,8 @@
     "story": {
       "shape": "late-surge",
       "opening": {
-        "headline": "3,209 contributions. Half of them in 39 days.",
-        "body": "The other 326 days? We'll get to them.",
+        "headline": "3,209 contributions. Half in 39 days.",
+        "body": "Pacing yourself was considered, and rejected.",
         "basis": "exact"
       },
       "months": [
@@ -581,15 +581,15 @@
         {
           "id": "alibi",
           "title": "The Quiet Bits",
-          "intro": "The year opened quietly.",
+          "intro": "First, the days you were reasonable.",
           "beats": [
             {
               "kind": "full",
               "basis": "exact",
               "receipts": [],
               "id": "silence",
-              "headline": "16 days of silence.",
-              "body": "Feb 4 to Feb 19. Then **26** contributions on the first day back. No notes.",
+              "headline": "16 days off. Then 26 contributions.",
+              "body": "First day back: **26** contributions. Easing in, clearly.",
               "mark": {
                 "from": "2026-02-04",
                 "to": "2026-02-19"
@@ -600,8 +600,8 @@
               "basis": "exact",
               "receipts": [],
               "id": "quiet-month",
-              "headline": "July: 15 contributions.",
-              "body": "A whole month of touching grass.",
+              "headline": "July: 15. Your one reasonable month.",
+              "body": "The other 12 months would not recognise the concept.",
               "mark": {
                 "from": "2026-07-01",
                 "to": "2026-07-31"
@@ -612,15 +612,15 @@
         {
           "id": "flings",
           "title": "Your Favourites",
-          "intro": "Every month had a favourite.",
+          "intro": "Every month, a new favourite. Very healthy.",
           "beats": [
             {
               "kind": "full",
               "basis": "exact",
               "receipts": [],
               "id": "favourites",
-              "headline": "4 favourite repos in 13 months.",
-              "body": "You left **acme/api** and came back twice.",
+              "headline": "4 favourite repos in 13 months. Commitment issues.",
+              "body": "You left **acme/api** and came back twice. It took you back every time.",
               "footnote": "820 contributions went to repos GitHub won't name to us."
             },
             {
@@ -628,8 +628,8 @@
               "basis": "exact",
               "receipts": [],
               "id": "long-fling",
-              "headline": "4 months with one repo.",
-              "body": "**acme/api**. At that point it is a relationship.",
+              "headline": "4 months with one repo. Met the parents?",
+              "body": "**acme/api**. At this point you should be splitting rent.",
               "footnote": "820 contributions went to repos GitHub won't name to us.",
               "mark": {
                 "from": "2026-08-01",
@@ -641,15 +641,15 @@
         {
           "id": "bender",
           "title": "Peak You",
-          "intro": "Then something happened.",
+          "intro": "And then there were days like these.",
           "beats": [
             {
               "kind": "full",
               "basis": "exact",
               "receipts": [],
               "id": "peak-vs-month",
-              "headline": "Oct 14: 187 contributions.",
-              "body": "All of April: **146**.",
+              "headline": "One day in October out-shipped all of April.",
+              "body": "A balanced, healthy relationship with work.",
               "mark": {
                 "from": "2026-10-14",
                 "to": "2026-10-14"
@@ -667,7 +667,7 @@
               "id": "friday-teaser",
               "kind": "teaser",
               "basis": "exact",
-              "headline": "Fridays were a whole thing. More on that later.",
+              "headline": "About those Fridays. We'll circle back.",
               "receipts": [],
               "chargeId": "friday-merges"
             }
@@ -676,7 +676,7 @@
         {
           "id": "paper-trail",
           "title": "In Writing",
-          "intro": "You put it in writing.",
+          "intro": "You put it in writing. Repeatedly.",
           "beats": [
             {
               "kind": "full",
@@ -684,7 +684,7 @@
               "receipts": [],
               "id": "fix-word",
               "headline": "100 commits say \"fix\".",
-              "body": "That is **15%** of them. Your words, not ours."
+              "body": "Some of them even fixed things."
             },
             {
               "kind": "full",
@@ -702,13 +702,13 @@
               "id": "blink-merge",
               "footnote": "From 812 of 1,034 pull requests, read in batches from 13 of 13 months.",
               "headline": "Merged 13 seconds after opening.",
-              "body": "The review was a blink."
+              "body": "A thorough review, by hummingbird standards."
             },
             {
               "id": "accomplice-teaser",
               "kind": "teaser",
               "basis": "exact",
-              "headline": "You had help. More on that later.",
+              "headline": "You had help. Lots of it.",
               "receipts": [],
               "chargeId": "ai-coauthor"
             }
@@ -717,7 +717,7 @@
         {
           "id": "bodies",
           "title": "What You Left Behind",
-          "intro": "Some of this is older than the year. We looked anyway.",
+          "intro": "Some of this is older than this year. Mentioning it anyway.",
           "beats": [
             {
               "kind": "full",
@@ -734,28 +734,28 @@
               ],
               "id": "oldest-repo",
               "headline": "Last push: March 2022.",
-              "body": "**octocat/jquery-plugin-2014** has **46** stars. They are still waiting."
+              "body": "**octocat/jquery-plugin-2014** has **46** stars. They still check in."
             },
             {
               "kind": "full",
               "basis": "exact",
               "receipts": [],
               "id": "closed-unmerged",
-              "headline": "61 pull requests closed without merging.",
-              "body": "Opened with hope. Closed without a word."
+              "headline": "61 PRs closed, unmerged. Brave little ideas.",
+              "body": "Each one seemed like a great idea at the time."
             },
             {
               "id": "waiting-teaser",
               "kind": "teaser",
               "basis": "exact",
-              "headline": "Some people are still waiting for a review. More on that later.",
+              "headline": "Some people are still waiting. Not you, obviously.",
               "receipts": [],
               "chargeId": "ignored-reviews"
             }
           ]
         }
       ],
-      "closing": "Now for the roast. 18 offenses."
+      "closing": "There's more. There's always more."
     },
     "shame": {
       "score": 90,
@@ -766,7 +766,7 @@
           "title": "Mayor of Ghost Town",
           "stat": "83 ghost repos",
           "summary": "**83** of your repos have not seen a push in 6+ months. **21** of them still have open issues.",
-          "shareLine": "Population: zero. Last push: don't ask.",
+          "shareLine": "A thriving portfolio, by headcount.",
           "count": 83,
           "severity": 3,
           "metric": {
@@ -891,7 +891,7 @@
           "title": "Cowboy Merger",
           "stat": "37 unreviewed self-merges",
           "summary": "You merged **37** of your own pull requests in shared repos without a single review. **acme/api** took most of them.",
-          "shareLine": "Approved by the author. Merged by the author.",
+          "shareLine": "Approved by me, merged by me, admired by me.",
           "count": 37,
           "severity": 3,
           "receipts": [
@@ -985,7 +985,7 @@
           "title": "Left on Read",
           "stat": "31 reviews ignored",
           "summary": "**31** PRs were closed without the review they asked you for.",
-          "shareLine": "They asked for a review. They are still asking.",
+          "shareLine": "They asked for a review. It's fine. They're fine.",
           "count": 31,
           "severity": 3,
           "metric": {
@@ -1013,7 +1013,7 @@
           "title": "PR Graveyard",
           "stat": "23 PRs rotting",
           "summary": "**23** of your pull requests are rotting open. The oldest turns **412 days** old today.",
-          "shareLine": "Still open. Technically.",
+          "shareLine": "Still open. Spiritually.",
           "count": 23,
           "severity": 3,
           "metric": {
@@ -1050,7 +1050,7 @@
           "title": "Force Push Enthusiast",
           "stat": "104 force pushes",
           "summary": "**104** force pushes onto your pull requests. History is whatever you say it is.",
-          "shareLine": "History is whatever I say it is.",
+          "shareLine": "History is a first draft.",
           "count": 104,
           "severity": 2,
           "receipts": [
@@ -1087,7 +1087,7 @@
           "title": "Friday Deployer",
           "stat": "96 risky merges",
           "summary": "**96** merges on Friday evening or the weekend, by your clock. That is **13%** of the merges read.",
-          "shareLine": "Merged, then closed the laptop.",
+          "shareLine": "Nothing says \"have a great weekend\" like a fresh merge.",
           "count": 96,
           "severity": 2,
           "receipts": [
@@ -1119,7 +1119,7 @@
           "title": "Ctrl+Z Energy",
           "stat": "6 PRs reverted",
           "summary": "**6** of your merged pull requests got reverted. Fastest: **3h** after merge.",
-          "shareLine": "Shipped it. Unshipped it.",
+          "shareLine": "Efficient, in both directions.",
           "count": 6,
           "severity": 3,
           "metric": {
@@ -1148,7 +1148,7 @@
           "title": "Admin Override",
           "stat": "14 --admin merges",
           "summary": "You ran **gh pr merge --admin** **14** times in your shell history. Branch protection is for other people.",
-          "shareLine": "Branch protection is for other people.",
+          "shareLine": "Branch protection applies to everyone. Mostly.",
           "count": 14,
           "severity": 3,
           "receipts": [
@@ -1196,7 +1196,7 @@
           "title": "Merged on Red",
           "stat": "9 red merges",
           "summary": "**9** pull requests merged with failing checks. CI is a suggestion.",
-          "shareLine": "The checks failed. I did not.",
+          "shareLine": "CI said no. I heard \"not yet\".",
           "count": 9,
           "severity": 2,
           "receipts": [
@@ -1220,7 +1220,7 @@
           "title": "Commit After Midnight",
           "stat": "188 late-night commits",
           "summary": "**188** commits between midnight and 5 AM, by their own clock. Latest: **4:52 AM**.",
-          "shareLine": "Nothing good is committed after 2 AM.",
+          "shareLine": "Everything is fine. Nothing to see.",
           "count": 188,
           "severity": 1,
           "metric": {
@@ -1273,7 +1273,7 @@
           "title": "Dependabot's Best Friend",
           "stat": "64 bot PRs approved",
           "summary": "You approved **64** pull requests written by bots (**dependabot**, **renovate**). The robots thank you for your service.",
-          "shareLine": "The robots thank me for my service.",
+          "shareLine": "Dependabot considers me family.",
           "count": 64,
           "severity": 1,
           "receipts": [
@@ -1297,7 +1297,7 @@
           "title": "Eternal Drafts",
           "stat": "7 forever drafts",
           "summary": "**7** draft pull requests older than two months. The oldest has been almost ready for **298 days**.",
-          "shareLine": "Almost ready since forever.",
+          "shareLine": "Almost ready. Any minute now.",
           "count": 7,
           "severity": 2,
           "receipts": [
@@ -1320,7 +1320,7 @@
           "title": "Humble Pie",
           "stat": "19 concessions",
           "summary": "You said \"good catch\", \"you're right\" or \"my bad\" **19** times.",
-          "shareLine": "\"Good catch,\" I said. Repeatedly.",
+          "shareLine": "\"Good catch,\" I said. In writing. Repeatedly.",
           "count": 19,
           "severity": 1,
           "receipts": [
@@ -1345,13 +1345,13 @@
         "id": "undertaker",
         "name": "The Undertaker",
         "line": "Starts things. Buries them. Starts more things.",
-        "sentence": "Archive one repo a day until the grief passes.",
+        "sentence": "Archive one repo before starting the next.",
         "sideOf": "The Outlaw"
       },
       "callbacks": [
-        "The other 326 days remain unexplained.",
-        "Nobody reviewed it. Nobody saw it.",
-        "Your co-author has declined to comment."
+        "The other 326 days remain a mystery. To us.",
+        "The cowboy still rides alone.",
+        "Claude has declined to comment."
       ],
       "wrongTally": {
         "total": 60,
