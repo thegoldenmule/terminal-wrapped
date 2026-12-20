@@ -38,14 +38,12 @@ Each slide appears only when its data exists, so a full year runs 13 to 16 slide
 
 1. **Cold open.** "GitHub Wrapped {year}", @you and the dates in small print. "We read the whole year. You weren't careful."
 2. **Episodes.** The opening line ("3,209 contributions. Half in 39 days.") over your contribution calendar, with the busiest days lit.
-3. **The Day.** One day that out-shipped a whole month.
-4. **The Announcement.** Your merged PRs as a parody of a professional-network post, with your review count as the reactions.
-5. **Top Artists.** The repos that led each month, as a music chart, ranked by months at No. 1. Repo names stay on the page and never reach a card.
-6. **The Byline.** How often your commits credit an AI.
-7. **Claude kept notes.** Up to three of your funniest Claude Code prompts as chat bubbles, with Claude's reply. **I never typed that** takes one out of the deck and off the share cards.
-8. **Your habits, by theme.** One slide per theme that has anything in it: *Self-Service*, *Rules Were Present*, *In Writing*, *The Graveyard* and *Left on Read*. Each leads with its worst offense, one example receipt, and up to two "Also:" lines, with a **Brag about this** share button. A spotless year gets one "Suspiciously Clean" slide instead.
-9. **The Reveal.** Your GitHub personality ("The Undertaker, with a side of The Outlaw"), your shame score, and your New Year's resolution.
-10. **Share.** Summary, Story or one offense, as a PNG or a humblebrag to paste. Your handle and quotes are left off unless you tick them.
+3. **The Announcement.** Your merges and reviews as a parody of a professional-network post about collaboration, with a **See translation** that does the maths.
+4. **The Byline.** Your AI as Employee of the Month, credited on however many of your commits. You are the runner-up.
+5. **Claude kept notes.** Up to three of your funniest Claude Code prompts as chat bubbles, with Claude's reply. **Hide this prompt** takes one out of the deck and off the share cards, for when you are screen sharing.
+6. **Your habits.** A few one-joke slides (unreviewed self-merges, the fastest merge, blind LGTMs) spread between one slide per theme that has anything in it: *Self-Service*, *Rules Were Present*, *In Writing*, *The Graveyard* and *Left on Read*. A theme leads with its worst offense, one example receipt, and up to two "Also:" lines, with a **Brag about this** share button. A spotless year gets one "Suspiciously Clean" slide instead.
+7. **The Reveal.** Your GitHub personality ("The Undertaker, with a side of The Outlaw"), your shame score, and your New Year's resolution.
+8. **Share.** Summary, Story or one offense, as a PNG or a humblebrag to paste. Your handle and quotes are left off unless you tick them.
 
 **Show me the damage** (top right, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
 

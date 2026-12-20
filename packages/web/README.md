@@ -34,7 +34,7 @@ Query parameters, applied to the mock on the dev server only (`src/lib/devOverri
 | `?gh=partial` | A partial run: the data notice opens by default |
 | `?gh=rest` | The REST fallback: no calendar, no fling strip, sample-based opening |
 | `?quiet=1` | A low-volume year (shape `quiet`) |
-| `?charges=0` | No offenses: "Nothing to report. That's the most suspicious thing on here." and the Clean persona |
+| `?charges=0` | No offenses (and no `blink-merge` beat): "Nothing to report. That's the most suspicious thing on here." and the Clean persona |
 | `?viewer=0` | Like `--gh-user` naming someone else: another login, no Claude, no shell-history offenses, a note on the intro and in the footer |
 | `?score=N` | Force the shame score (0–100) and its label |
 
@@ -44,16 +44,19 @@ Slides are built by `buildSlides()` in `src/lib/slides.ts`. Each appears only wh
 
 1. **Cold open**: year, @login, dates in small print, "We read the whole year. You weren't careful." · or "Nothing to make fun of yet." with `gh auth login` when there is no GitHub data
 2. **Episodes**: `story.opening` over the calendar, the busiest days that hold half the contributions lit (`busiestDays`)
-3. **The Day**: the `peak-vs-month` beat
-4. **The Announcement**: a parody network post from `totals.prsMerged` and `reviewsGiven` (`lib/announcement.ts`)
-5. **Top Artists**: `story.months[].topRepo` as a chart, ranked by months at No. 1, with captions (`lib/artists.ts`); needs 2+ leaders; page only
-6. **The Byline**: the `ai-coauthor` offense alone
-7. **Claude kept notes**: at most 3 slides. Chat bubbles ("Read 2:14 AM", "Claude is typing…", the caption as the reply); at most one **said vs did** (`SAID_DID` in `slides.ts`); shown sightings past the third fold into a strip on the last. **I never typed that.** hides one; **Fine. Bring them back (n).** sits on the first Claude slide (or on the one slide left when every sighting is hidden)
-8. **Themed offense slides**, in order Self-Service, Rules Were Present, In Writing, The Graveyard, Left on Read (`lib/themes.ts`): the best-ranked offense's share line, its stat, one receipt "For example", up to two "Also:" lines (other offenses and folded-in beats), **Brag about this** · or one "Nothing to report." slide when there are no offenses
-9. **The Reveal**: persona, "with a side of", score badge with its band kicker, the resolution, 1–2 callbacks (none about quiet days)
-10. **Share**: `share/ShareSection`, plus **Show me the damage**
+3. **The Announcement**: a parody network post (`lib/announcement.ts`). With 20+ merges and reviews at most a quarter of them: "Collaboration is my love language. 🤝", then an open **See translation**: "I took {merged}. I gave back {reviews}." Otherwise "Humbled to share I merged **n** pull requests…" with "{n}. That's the whole post." No merges, no slide
+4. **The Byline**: the `ai-coauthor` offense as an "Employee of the month" plaque: the name from `metric.label` ("mention Claude" → Claude, else "Your AI"), "Credited on **n%** of your commits.", "Runner-up: @login"
+5. **Claude kept notes**: at most 3 slides. Chat bubbles ("Read 2:14 AM", "Claude is typing…", the caption as the reply); at most one **said vs did** (`SAID_DID` in `slides.ts`); shown sightings past the third fold into a strip on the last. A small **Hide this prompt** link hides one (for screen sharing); **Show hidden prompts (n)** sits on the first Claude slide (or on the one slide left when every sighting is hidden)
+6. **The offense section** (`lib/themes.ts`, `offenseSection`): solo jokes interleaved with themed slides, solo, theme, solo, theme, solo, theme, theme…, skipping any that are absent
+   - **Solos**, in order: `cowboy-merge` (share line, stat, one receipt), the `blink-merge` beat (headline, body as the punchline), `lgtm-huge`
+   - **Themes**, in order Self-Service (what is left of it), Rules Were Present, In Writing, The Graveyard, Left on Read: the best-ranked offense's share line, its stat, one receipt "For example", up to two "Also:" lines (other offenses and folded-in beats), **Brag about this**
+   - or one "Nothing to report." slide when there are no solos, no themes and no Byline
+7. **The Reveal**: persona, "with a side of", score badge with its band kicker, the resolution, 1–2 callbacks (none about quiet days)
+8. **Share**: `share/ShareSection`, plus **Show me the damage**
 
-The page's own words (chrome, the post, chart captions, kickers, theme names) live in `src/lib/copy.ts` and the modules above. Story, offense, persona and sighting text comes from the CLI as is. The silence and quiet-month beats are shown nowhere.
+Top Artists (`lib/artists.ts`) and the `peak-vs-month` beat are on See everything only.
+
+The page's own words (chrome, the post, kickers, theme names) live in `src/lib/copy.ts` and the modules above. Story, offense, persona and sighting text comes from the CLI as is. The silence and quiet-month beats are shown nowhere.
 
 Navigation (`components/deck/Deck.tsx`): tap the right two-thirds to go on, the left third to go back; →/←, Space/Shift+Space, PageDown/PageUp, Home/End; swipe. Buttons, links, form controls and anything marked `data-no-advance` never advance, and a drag (scrolling the calendar, selecting text) is not a tap. Nothing advances on a timer. The last slide's counter reads "16 / 16. You made it."
 

@@ -33,53 +33,41 @@ Each slide appears only when its data exists. Order:
    - Kicker: "Pacing yourself was considered, and rejected."
    - Fallback when the half rule doesn't hold: "Spread across {activeDays} days, like a reasonable person. Mostly."
    - No count chips.
-3. **The Day.** The peak-vs-month beat, reframed:
-   - Headline: "One day in {peakMonth} out-shipped all of {otherMonth}."
-   - Kicker: "A balanced, healthy relationship with work."
-   - Aim at the busy day, never at the quiet month.
-4. **The Announcement.** A parody of a professional-network post.
-   - Layout: an avatar initial, "@login · 1st", a 🚀, and a reactions row.
-   - No real company's name, logo or colours. Only the voice is parodied.
-   - Text: "Thrilled to announce I merged **{prsMerged} pull requests** this year 🚀 Reviewed **{reviewsGiven}** of other people's. Grateful for every one of them. Agree?"
-   - Reactions: "👏 {reviewsGiven}", captioned "Same as your review count. Funny how that works."
-   - Needs `prsMerged > 0`.
-   - If `reviewsGiven` is null or ≥ `prsMerged`, drop the review clause and use: "Excited to share I merged **{n}** PRs. Quality over quantity. Agree?"
-5. **Top Artists.**
-   - The monthly favourite repos (`story.months[].topRepo`) as a music chart, ranked by months at No. 1.
-   - Each row gets a caption from its months count and run: "At this point you should be splitting rent.", "Ghosted in {month}.", "We all have that one."
-   - Heading: "{k} favourites. Commitment issues."
-   - Repo names appear on the page only, never on cards.
-   - Needs at least 2 distinct leaders.
-6. **The Byline.**
-   - The `ai-coauthor` offense alone, as a big laugh.
-   - The heading is its share line. Kicker: "Lead author, in the honorary sense."
-   - Say "credits" or "mentions"; never claim that Claude wrote the code.
-7. **Claude kept notes** (at most 3 slides).
+3. **The Announcement.** A parody of a professional-network post.
+   - Layout: an avatar initial, "@login · 1st", the subtitle "Thought leader · Open to work on main". No reactions row.
+   - No real site's name, logo or colours. Only the voice is parodied.
+   - Text, numbers in bold: "Collaboration is my love language. 🤝" / "This year I merged **{prsMerged}** pull requests and reviewed **{reviewsGiven}** of my teammates'." / "Giving back matters. Agree?"
+   - Under it, a "See translation" row, already open. The translation slides in after a beat (at once under reduced motion), set like an aside: "I took {prsMerged}. I gave back {reviewsGiven}."
+   - Needs `prsMerged ≥ 20`, `reviewsGiven` known and `reviewsGiven × 4 ≤ prsMerged`.
+   - Otherwise, with `prsMerged > 0`: "Humbled to share I merged **{n}** pull requests this year. 🙏 No further questions. Agree?", translated "{n}. That's the whole post."
+   - No merges: no slide. The aria heading is the post's first line.
+4. **The Byline.** The `ai-coauthor` offense as an "Employee of the month" plaque (a frame in the slide's palette; no images).
+   - Eyebrow "EMPLOYEE OF THE MONTH"; the name huge: `metric.label` without its leading "mention " ("Claude"), or "Your AI".
+   - "Credited on **{metric.value}%** of your commits. Never asked for a raise. Never asked what you were doing."
+   - Small, at the bottom: "Runner-up: @{login}" ("Runner-up: you" without a login). "Brag about this" stays.
+   - Say "credited"; never claim that Claude wrote the code.
+5. **Claude kept notes** (at most 3 slides).
    - The first slide's eyebrow: "Claude kept notes. Anything before {from}, Claude has mercifully forgotten."
    - **Chat bubble.** The prompt is a sent chat bubble with "Read {time}" under it (from `at`). Then "Claude is typing…", then the caption as Claude's reply. Don't comment on the hour.
    - **Said vs did.** At most one sighting uses this two-column layout, when its type maps to an offense that exists. Left: "You, to Claude: "{quote}"". Right: "You, on GitHub: {offense stat}".
      - Map: minimum-viable-management → cowboy-merge; restraining-order or territorial-display → force-pushes; trained-human → fix-spiral; full-surrender → ai-coauthor; grunt → commit-crimes.
    - **Extras.** If more than 3 sightings are shown, the extras fold into a strip on the third slide.
-   - **Hiding.** The hide button reads "I never typed that." When something is hidden, a button "Fine. Bring them back ({n})." appears. The aria-live total must update immediately.
+   - **Hiding.** A utility for screen sharing, not a joke: a small, muted "Hide this prompt" link. When something is hidden, "Show hidden prompts ({n})" appears. With everything hidden: "Prompts hidden. Claude still remembers." The aria-live total must update immediately.
    - No metric or timestamp footer.
-8. **Themed offense slides.** These replace the offenses intro, the #1–#3 slides and "And the rest".
-   - **The hero.** Each theme's best-ranked item is the hero. Its `shareLine` is the headline. Its stat sits underneath as the punchline, with a count-up.
-   - **The rest of the slide.** One example receipt, labelled "For example". Up to 2 "Also:" lines (title + stat) from other items in the theme. A "Brag about this" share button.
-   - **Missing themes.** A theme with no items is skipped.
-   - **Themes, in order** (fixed map in the web app; ids not listed appear only in See everything):
-     - **Self-Service**:
-       - offenses cowboy-merge, rubber-stamp, lgtm-huge, bot-babysitter, terminal-approvals, approved-then-reverted;
-       - story beats folded in as "Also:" lines: blink-merge, plus pr-jump with its line "Somebody found the button."
+6. **The offense section.** Solo jokes spread between themed slides.
+   - **Solos**, one joke each, one big number, at most one receipt, no "Also:" lines, in order:
+     - **cowboy-merge**: its `shareLine`, its stat with a count-up, its first receipt "For example";
+     - **blink-merge** (a full story beat): the headline, the body under it as the punchline, no receipt;
+     - **lgtm-huge**: like cowboy-merge.
+   - **Themes.** Each theme's best-ranked item is the hero: its `shareLine` is the headline, its stat the punchline with a count-up, one example receipt "For example", up to 2 "Also:" lines (title + stat) from other items in the theme, and "Brag about this". A theme with no offenses is skipped. Themes, in order (fixed map in the web app; ids not listed appear only in See everything):
+     - **Self-Service**: offenses rubber-stamp, bot-babysitter, terminal-approvals, approved-then-reverted; beat pr-jump folded in ("Somebody found the button.").
      - **Rules Were Present**: merged-red, admin-merges, force-pushes, friday-merges, late-night, reverted, red-pr-rate, ci-babysitter.
-     - **In Writing**:
-       - offenses fix-spiral, commit-crimes, typos, temper, self-revert, concessions;
-       - beat folded in: fix-word.
-     - **The Graveyard**:
-       - offenses ghost-towns, stale-prs, draft-forever, left-to-die, abandoned-new-repos;
-       - beats folded in: oldest-repo, closed-unmerged.
+     - **In Writing**: offenses fix-spiral, commit-crimes, typos, temper, self-revert, concessions; beat fix-word folded in.
+     - **The Graveyard**: offenses ghost-towns, stale-prs, draft-forever, left-to-die, abandoned-new-repos; beats oldest-repo, closed-unmerged folded in.
      - **Left on Read**: ignored-reviews, ghosted-issues, rejected-issues, changes-requested.
-   - **No items at all.** If no theme has any items, show one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
-9. **The Reveal.** Persona and score on one slide; the standalone score slide is cut.
+   - **Order.** solo 1, theme 1, solo 2, theme 2, solo 3, theme 3, theme 4, …, skipping any that are absent and running on with whatever is left. With three solos, no Self-Service remainder and four themes: cowboy-merge, Rules Were Present, blink-merge, In Writing, lgtm-huge, The Graveyard, Left on Read.
+   - **Nothing at all.** With no solos, no themes and no Byline, one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
+7. **The Reveal.** Persona and score on one slide; the standalone score slide is cut.
    - Eyebrow: "After careful review, HR has classified you as…". Then the persona name and "with a side of {secondary}".
    - The line, then a score badge: "{score}/100 · {label}", with a band kicker:
      - Squeaky Clean: "Either flawless or very careful."
@@ -88,12 +76,12 @@ Each slide appears only when its data exists. Order:
      - Legendary Disaster: "Top marks. Wrong exam."
    - "New Year's resolution: {sentence}". Never write a literal year after the period.
    - 1–2 callbacks. Don't use callbacks that comment on quiet days.
-10. **Share.**
+8. **Share.**
     - Eyebrow: "Go on. Show people."
     - The card preview comes first on narrow screens.
     - "Show me the damage" links to See everything.
 
-**Cut from the deck:** the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
+**Cut from the deck:** The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
 
 ## 3. Chrome strings
 
