@@ -46,9 +46,9 @@ export interface ShareData {
 }
 
 export interface ShareOptions {
-  /** the login, without "@"; pass only when "Add my @handle" is checked */
+  /** the login, without "@"; pass only when "Sign it (brave)" is checked */
   handle?: string;
-  /** pass only when "Add one quote" is checked and a quote is chosen */
+  /** pass only when "Add one quote (braver)" is checked and a quote is chosen */
   quote?: string;
 }
 
@@ -167,7 +167,7 @@ export function yearTotals(data: ShareData): [string, string][] {
   return out;
 }
 
-/** "3,209 contributions · 912 PRs merged"; unknown or zero parts are omitted. */
+/** "3,209 contributions · 912 PRs merged"; unknown or zero parts are omitted. No card draws this flat line any more. */
 export function yearLine(data: ShareData): string {
   return yearTotals(data)
     .map(([n, what]) => `${n} ${what}`)
@@ -185,30 +185,50 @@ export function resolutionLine(data: ShareData): string {
   return `${RESOLUTION_LABEL}: ${data.persona.sentence}`;
 }
 
-export const CLEAN_LINE = 'No offenses. Suspicious, but clean.';
+/** What a card says when there is nothing to list. */
+export const CLEAN_LINE = "Nothing to report. That's the suspicious part.";
 
-/** The copied text, which is also the canvas's aria-label. */
+/** The footnote on any card or copied text with a sampled stat. Stays clear that it is a sample. */
+export const SAMPLE_NOTE = '* from a sample. Even we have limits.';
+
+/** The sign-off on every copied humblebrag. */
+export const SIGN_OFF = 'Agree? #grateful #shipping';
+
+/** A sentence for the copied text: trimmed, ending in . ! or ? */
+function sentenceOf(s: string): string {
+  const t = s.trim();
+  return /[.!?…]["”')]*$/.test(t) ? t : `${t}.`;
+}
+
+/**
+ * The copied text, which is also the canvas's aria-label: a humblebrag post (sarcastic-deck §4).
+ *
+ * "Thrilled to share my GitHub Wrapped 2026 🚀 I'm The Undertaker, with a side of The Outlaw.
+ * Shame score: 90 (Legendary Disaster). Key achievements: 83 ghost repos · 71% mention Claude ·
+ * 12 rubber stamps*. New Year's resolution: Archive one repo a day until the grief passes.
+ * Agree? #grateful #shipping"
+ *
+ * No year after "New Year's resolution": only the period label carries one.
+ */
 export function shareText(spec: ShareCardSpec, data: ShareData): string {
   const card = resolveCard(spec, data);
   const charges = chargesFor(card, data);
-  const brand = `My GitHub Wrapped ${data.label}${data.handle ? ` (${data.handle})` : ''}`;
-  const lines: string[] = [];
+  const parts: string[] = [`Thrilled to share my GitHub Wrapped ${data.label}${data.handle ? ` (${data.handle})` : ''} 🚀`];
   if (card.card === 'offense') {
     const c = charges[0];
-    lines.push(`${brand}, offense #${c.rank}: ${c.title}.`);
-    lines.push(starred(c));
-    lines.push(c.shareLine);
-    lines.push(`I'm ${data.persona.name}.`);
+    parts.push(`Humbled to announce lowlight #${c.rank}: ${c.title} (${starred(c)}).`);
+    parts.push(sentenceOf(c.shareLine));
+    parts.push(`I'm ${data.persona.name}.`);
   } else {
-    lines.push(`${brand}: I'm ${personaPhrase(data)}.`);
-    lines.push(`Shame score ${data.score}/100 (${data.scoreLabel})`);
-    if (charges.length) for (const c of charges) lines.push(`${c.rank}. ${starred(c)}`);
-    else lines.push(CLEAN_LINE);
-    lines.push(resolutionLine(data));
+    parts.push(`I'm ${personaPhrase(data)}.`);
+    parts.push(`Shame score: ${data.score} (${data.scoreLabel}).`);
+    parts.push(charges.length ? `Key achievements: ${charges.map(starred).join(' · ')}.` : "Key achievements: none, which is the suspicious part.");
+    parts.push(sentenceOf(resolutionLine(data)));
   }
-  if (data.quote) lines.push(`“${data.quote}”`);
-  if (charges.some((c) => c.sample)) lines.push('* from a sample');
-  return lines.join('\n');
+  if (data.quote) parts.push(`In my own words: “${data.quote}”`);
+  parts.push(SIGN_OFF);
+  const text = parts.join(' ');
+  return charges.some((c) => c.sample) ? `${text}\n${SAMPLE_NOTE}` : text;
 }
 
 /** "2025–26" → "2025-26", "Mar–May 2026" → "mar-may-2026" */
