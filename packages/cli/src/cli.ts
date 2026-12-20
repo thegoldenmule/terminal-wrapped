@@ -107,10 +107,10 @@ export async function runGitHubWrapped(historyPath: string | undefined, rawOptio
     // 3. Assemble
     const stats = assembleStats({ github, testimony, shellUsed: shellEvents.length > 0, quotes: options.quotes });
     if (testimony && !stats.testimony) {
-      logger.log(`Claude sightings skipped: these transcripts are yours, not @${github?.meta.login}'s.`);
+      logger.log(`Claude sightings skipped: these transcripts are yours, not @${github?.meta.login}'s. Nice try.`);
     }
     if (!stats.github && !stats.testimony) {
-      logger.error("GitHub Wrapped needs GitHub. Install gh and run 'gh auth login'.");
+      logger.error("Nothing to make fun of yet. GitHub Wrapped needs GitHub: install gh and run 'gh auth login'.");
       process.exit(1);
       return;
     }
@@ -119,15 +119,15 @@ export async function runGitHubWrapped(historyPath: string | undefined, rawOptio
     if (options.json) {
       const jsonPath = resolve(options.json);
       await writeFile(jsonPath, JSON.stringify(stats, null, 2));
-      logger.log(`Results written to: ${jsonPath}`);
+      logger.log(`Results written to: ${jsonPath}. Handle with care.`);
       if (stats.github && !stats.github.meta.redactedPrivate) {
-        logger.log('Note: output contains private repository names/titles; use --gh-redact-private before sharing.');
+        logger.log('Note: this file names your private repos and their titles. Use --gh-redact-private before showing anyone.');
       }
       return;
     }
 
     // 5. Set up and serve the web UI
-    logger.log('Starting GitHub Wrapped...');
+    logger.log('Pulling up your year. Brace.');
 
     // Create temp directory
     const tempDir = await createTempDir();
@@ -147,7 +147,7 @@ export async function runGitHubWrapped(historyPath: string | undefined, rawOptio
     const { url, close } = await startServer({ dir: tempDir, port });
 
     const label = stats.github?.meta.period.label;
-    logger.log(`\n✨ GitHub Wrapped ${label ? `${label} ` : ''}is ready!`);
+    logger.log(`\n✨ GitHub Wrapped ${label ? `${label} ` : ''}is ready. You were warned.`);
     logger.log(`   ${url}\n`);
 
     // Open browser
@@ -157,11 +157,11 @@ export async function runGitHubWrapped(historyPath: string | undefined, rawOptio
     }
 
     // Keep process running
-    logger.log('Press Ctrl+C to stop the server.');
+    logger.log("Press Ctrl+C when you've seen enough.");
 
     // Handle graceful shutdown
     process.on('SIGINT', () => {
-      logger.log('\nShutting down...');
+      logger.log('\nShutting down. It never happened.');
       close();
       process.exit(0);
     });

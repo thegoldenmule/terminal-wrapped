@@ -1,6 +1,6 @@
 # GitHub Wrapped
 
-Your year on GitHub, wrapped and roasted. GitHub Wrapped reads a year of your GitHub history and plays it back as tap-through stories, Spotify Wrapped style: the story of your year, a few things Claude Code noticed about you, your worst offenses ranked, a shame score, your GitHub personality, and share cards built to be screenshotted.
+A year of your GitHub history, played back Spotify Wrapped style, with the commentary nobody asked for. GitHub Wrapped reads your GitHub activity and turns it into tap-through stories: the busiest days, your monthly favourite repos, what Claude Code noticed about you, your habits grouped by theme, a shame score, your GitHub personality, and share cards built to be screenshotted. Every slide is sarcastic. None of it is straight stats.
 
 ![Screenshot](./screenshot.png)
 
@@ -34,24 +34,30 @@ pnpm passes a literal `--` through to the CLI, which then reads the first option
 
 Full-screen slides, one idea each, in bold colour blocks. Tap the right side (or press → / Space) to go on, the left side (or ←) to go back, or swipe. Nothing advances on its own. The URL keeps your place (`#/7`), so reload and Back work.
 
-1. **Intro.** The year in huge type, @you and the exact dates.
-2. **Your year.** One opening line ("3,209 contributions. Half of them in 39 days."), your contribution calendar with numbered marks, then one slide per moment in up to five chapters: *The Quiet Bits* (silences and quiet months), *Your Favourites* (which repo led each month), *Peak You* (peak days, PR jumps), *In Writing* (what your commit messages admit) and *What You Left Behind* (old repos, closed PRs).
-3. **Claude has notes.** Three to five of your funniest Claude Code prompts, one per slide, each with a dry remark from Claude. **Hide this** takes one out of the deck and off the share cards.
-4. **The roast.** Your top three offenses get a slide each, with a giant number, the best receipt (with a link) and a **Share this** button; the rest share one slide.
-5. **Shame score** and **your GitHub personality** ("The Undertaker, with a side of The Outlaw"), plus your New Year's resolution.
-6. **Share.** Summary, Story or one offense, as a PNG or text. Your handle and quotes are left off unless you tick them.
+Each slide appears only when its data exists, so a full year runs 13 to 16 slides and a light one fewer.
 
-**See everything** (top right, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
+1. **Cold open.** "GitHub Wrapped {year}", @you and the dates in small print. "We read the whole year. You weren't careful."
+2. **Episodes.** The opening line ("3,209 contributions. Half in 39 days.") over your contribution calendar, with the busiest days lit.
+3. **The Day.** One day that out-shipped a whole month.
+4. **The Announcement.** Your merged PRs as a parody of a professional-network post, with your review count as the reactions.
+5. **Top Artists.** The repos that led each month, as a music chart, ranked by months at No. 1. Repo names stay on the page and never reach a card.
+6. **The Byline.** How often your commits credit an AI.
+7. **Claude kept notes.** Up to three of your funniest Claude Code prompts as chat bubbles, with Claude's reply. **I never typed that** takes one out of the deck and off the share cards.
+8. **Your habits, by theme.** One slide per theme that has anything in it: *Self-Service*, *Rules Were Present*, *In Writing*, *The Graveyard* and *Left on Read*. Each leads with its worst offense, one example receipt, and up to two "Also:" lines, with a **Brag about this** share button. A spotless year gets one "Suspiciously Clean" slide instead.
+9. **The Reveal.** Your GitHub personality ("The Undertaker, with a side of The Outlaw"), your shame score, and your New Year's resolution.
+10. **Share.** Summary, Story or one offense, as a PNG or a humblebrag to paste. Your handle and quotes are left off unless you tick them.
+
+**Show me the damage** (top right, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
 
 ## What each source feeds
 
 | Source | Where it reads from | What it feeds | Skip with |
 |---|---|---|---|
 | GitHub (required) | your [`gh`](https://cli.github.com/) CLI, using its login | the story, every offense, the score, the persona, the share cards | `--no-gh` (leaves only the Claude slides) |
-| Claude Code | `~/.claude/projects/**/*.jsonl` (or `--claude-dir`) | the "Claude has notes" slides only: your funniest prompts, never metrics | `--no-claude` |
+| Claude Code | `~/.claude/projects/**/*.jsonl` (or `--claude-dir`) | the "Claude kept notes" slides only: your funniest prompts, never metrics | `--no-claude` |
 | Shell history | `[historyPath]`, or auto-detected from `$SHELL` | a few GitHub jokes only: `gh pr merge --admin`, approving PRs from the terminal, watching CI, `git push --force` | `--no-shell` |
 
-GitHub Wrapped needs GitHub. Without GitHub data and Claude sightings it exits with `GitHub Wrapped needs GitHub. Install gh and run 'gh auth login'.` Shell history alone is not enough.
+GitHub Wrapped needs GitHub. Without GitHub data and Claude sightings it exits with `Nothing to make fun of yet. GitHub Wrapped needs GitHub: install gh and run 'gh auth login'.` Shell history alone is not enough.
 
 The default period is the last 365 days. `--year`, `--since` and `--until` change it; a range longer than a year is cut to its last 365 days. Large accounts are read as a sample spread across every month, and any number from a sample is marked `*` with a footnote saying how much was read.
 
@@ -108,4 +114,4 @@ pnpm cli --no-shell --claude-dir packages/cli/src/claude/__fixtures__ \
   --gh-fixtures packages/cli/src/github/__fixtures__/graphql --json /tmp/out.json
 ```
 
-See [`packages/web/README.md`](./packages/web/README.md) for the page's dev overrides, and `docs/plans/roast-contract.md` for the design.
+See [`packages/web/README.md`](./packages/web/README.md) for the page's dev overrides, and `docs/plans/sarcastic-deck.md` for the deck and its voice.

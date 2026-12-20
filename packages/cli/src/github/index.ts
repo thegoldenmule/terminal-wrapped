@@ -163,8 +163,8 @@ export async function collectGitHubStats(opts: CollectGitHubOptions): Promise<Gi
       if (e instanceof GhUnavailableError) {
         log.log(
           e.reason === 'not-installed'
-            ? 'GitHub: skipped (gh not installed: https://cli.github.com)'
-            : "GitHub: skipped (run 'gh auth login')",
+            ? 'GitHub: skipped (gh not installed: https://cli.github.com). Nothing to make fun of yet.'
+            : "GitHub: skipped (run 'gh auth login'). Nothing to make fun of yet.",
         );
         return undefined;
       }
@@ -218,7 +218,7 @@ export async function collectGitHubStats(opts: CollectGitHubOptions): Promise<Gi
     });
     log.log(
       `GitHub: done in ${fmtSecs(Date.now() - t0)} - ${runner.callsMade} calls${runner.cacheHits ? ` (+${runner.cacheHits} cached)` : ''}, ` +
-        `${fetched.skipped.length} skipped${fetched.partial ? ' (partial)' : ''}, ${stats.shame.items.length} offenses`,
+        `${fetched.skipped.length} skipped${fetched.partial ? ' (partial)' : ''}, ${stats.shame.items.length} things worth mentioning`,
     );
     return stats;
   } catch (e) {
