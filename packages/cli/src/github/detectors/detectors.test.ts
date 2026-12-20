@@ -177,7 +177,7 @@ test('cowboy-merge: otherwise "Self-Service" from 10 unreviewed self-merges in t
   assert.equal(hit.title, 'Self-Service');
   assert.equal(hit.count, 10);
   assert.equal(hit.severity, 1);
-  assert.equal(hit.summary, '**10** pull requests merged by their own author, with no review. Self-checkout.');
+  assert.equal(hit.summary, '**10** pull requests merged by their own author, with no review. Self-checkout, and not one unexpected item in the bagging area.');
   assert.equal(run(cowboyMerge, { authoredPrs: n(9) }), null);
   assert.equal(run(cowboyMerge, { authoredPrs: n(11) })!.count, 11);
   // org repo, nobody else in the dataset: still no witnesses, not a cowboy
@@ -457,8 +457,8 @@ test('friday-merges: severity by share of own merges (10% -> 2, 25% -> 3), "by y
 
 test('ignored-reviews: closed requests use the contract line, pluralized', () => {
   const counts = (ignoredClosed: number) => ({ prsOpened: 0, prsMerged: 0, prsClosedUnmerged: 0, prsReviewed: 0, issuesOpened: 0, issuesNotPlanned: 0, ignoredClosed, pendingRequests: 0 });
-  assert.equal(run(ignoredReviews, { pendingReviewRequests: [], counts: counts(4) })!.summary, '**4** PRs were closed without the review they asked you for.');
-  assert.equal(run(ignoredReviews, { pendingReviewRequests: [], counts: counts(1) })!.summary, '**1** PR was closed without the review it asked you for.');
+  assert.equal(run(ignoredReviews, { pendingReviewRequests: [], counts: counts(4) })!.summary, '**4** PRs were closed without the review they asked you for. Low-maintenance teammates.');
+  assert.equal(run(ignoredReviews, { pendingReviewRequests: [], counts: counts(1) })!.summary, '**1** PR was closed without the review it asked you for. Low-maintenance teammates.');
 });
 
 test('self-revert: commits and Revert "…" PRs, deduped by title; never says it was your own work', () => {
@@ -524,7 +524,7 @@ test('ai-coauthor: exact from commit words over the commit total; count is the p
   assert.equal(hit.basis, 'exact');
   assert.equal(hit.stat, '64% mention Claude');
   assert.equal(hit.count, 64);
-  assert.equal(hit.summary, "**640** of your **1,000** commits mention **Claude**. You're listed as author out of politeness.");
+  assert.equal(hit.summary, '**640** of your **1,000** commits mention **Claude**. Generous billing for a colleague who skips standup.');
   assert.equal(run(aiCoauthor, { commitWords: { claude: 3, copilot: 90 }, coverage: total(100), commits: [] })!.stat, '90% mention Copilot');
   // threshold 10%: at, under, over
   assert.equal(run(aiCoauthor, { commitWords: { claude: 100 }, coverage: total(1000), commits: [] })!.count, 10);
@@ -578,7 +578,7 @@ test('every id has an axis, a title and a share line; share lines and titles are
   assert.deepEqual(Object.keys(shareCopy).sort(), [...ids].sort());
   assert.deepEqual(Object.keys(chargeTitle).sort(), [...ids].sort());
   assert.equal(NO_WITNESSES_TITLE, 'Self-Service');
-  assert.equal(shareCopy['cowboy-merge'], 'Approved by the author. Merged by the author.');
+  assert.equal(shareCopy['cowboy-merge'], 'Approved by me. Merged by me. Admired by me.');
   assert.equal(shareCopy['late-night'], 'Nothing good is committed after 2 AM.');
   const axes = new Set(Object.values(CHARGE_AXIS));
   assert.equal(axes.size, 9, 'every persona but clean has a charge');

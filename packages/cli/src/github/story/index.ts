@@ -61,26 +61,26 @@ function opening(ds: GitHubDataset, ctx: DetectorContext, cal: CalendarFacts | n
   const half = usesHalfOpening(cal);
   if (half) {
     return {
-      headline: `${plural(half.total, 'contribution')}. Half of them in ${plural(half.halfDays, 'day')}.`,
-      body: `We'd like to ask about the other ${fmt(half.periodDays - half.halfDays)}.`,
+      headline: `${plural(half.total, 'contribution')}. Half in ${plural(half.halfDays, 'day')}.`,
+      body: 'Pacing yourself was considered, and rejected.',
       basis: 'exact',
     };
   }
   if (cal && cal.total > 0) {
     return {
-      headline: `${plural(cal.total, 'contribution')} across ${plural(cal.activeDays, 'day')}.`,
-      body: 'We have questions about most of them.',
+      headline: `${plural(cal.total, 'contribution')}, spread across ${plural(cal.activeDays, 'day')} like a reasonable person.`,
+      body: 'Mostly. We checked.',
       basis: 'exact',
     };
   }
-  if (cal) return { headline: 'No contributions. Not one.', body: 'Either very relaxed or very careful.', basis: 'exact' };
+  if (cal) return { headline: 'No contributions. A spotless record, technically.', body: 'Nothing to review, nothing to revert. Efficient.', basis: 'exact' };
   // No calendar: say what was read, never what exists.
   const prs = (ds.authoredPrs ?? []).filter((p) => inRange(p.createdAt, ctx)).length;
   const commits = (ds.commits ?? []).filter((c) => inRange(c.authoredAt, ctx)).length;
   const read = [prs ? plural(prs, 'pull request') : '', commits ? plural(commits, 'commit') : ''].filter(Boolean);
   return {
-    headline: read.length ? `${read.join(' and ')} found.` : 'No calendar this time.',
-    body: 'GitHub kept the calendar to itself. We carried on without it.',
+    headline: read.length ? `${read.join(' and ')} on file. The ones GitHub admitted to.` : 'No calendar. GitHub is protecting you.',
+    body: 'GitHub kept the calendar to itself. Rude, but relatable.',
     basis: 'sample',
   };
 }
@@ -135,7 +135,7 @@ function silence({ cal }: Inputs): Candidate | null {
   const f = cal.days[from].date;
   const t = cal.days[to].date;
   return {
-    beat: full('silence', `${fmt(g)} days of silence.`, `${fmtDay(f)} to ${fmtDay(t)}. Then ${plural(back, 'contribution')} on the first day back. No notes.`, {
+    beat: full('silence', `${fmt(g)} blank days, then a comeback.`, `${fmtDay(f)} to ${fmtDay(t)}. First day back: ${plural(back, 'contribution')}. ${back >= 5 ? 'Easing in, clearly.' : 'A gentle return. Very out of character.'}`, {
       mark: { from: f, to: t },
     }),
     nums: [g, back],
@@ -152,7 +152,7 @@ function quietMonth({ cal, months }: Inputs): Candidate | null {
   if (low.contributions > 0.25 * med) return null;
   const n = low.contributions;
   return {
-    beat: full('quiet-month', n === 0 ? `${monthName(low.from)}: nothing.` : `${monthName(low.from)}: ${plural(n, 'contribution')}.`, "We'll just leave that there.", {
+    beat: full('quiet-month', n === 0 ? `${monthName(low.from)}: nothing. The one month with boundaries.` : `${monthName(low.from)}: ${plural(n, 'contribution')}. Your one reasonable month.`, 'The other months did not take the hint.', {
       mark: { from: low.from, to: low.to },
     }),
     nums: n ? [n] : [],
@@ -164,8 +164,8 @@ function weekend({ cal }: Inputs): Candidate | null {
   const wk = sum(cal.days.filter((d) => [0, 6].includes(weekdayOf(d.date))).map((d) => d.count));
   const share = wk / cal.total;
   const p = pct(wk, cal.total);
-  if (share <= 0.05) return { beat: full('weekend', `${p}% on weekends.`, 'Whatever this was, it happened on a weekday.'), nums: [`${p}%`] };
-  if (share >= 0.35) return { beat: full('weekend', `${p}% on weekends.`, 'Saturday has asked for overtime.'), nums: [`${p}%`] };
+  if (share <= 0.05) return { beat: full('weekend', `${p}% on weekends. Boundaries. How quaint.`, 'HR would like to frame this.'), nums: [`${p}%`] };
+  if (share >= 0.35) return { beat: full('weekend', `${p}% on weekends. Saturday is a workday now.`, 'Your weekends have been reassigned to the backlog.'), nums: [`${p}%`] };
   return null;
 }
 
@@ -181,7 +181,7 @@ function streak({ cal }: Inputs, shown: Set<string>): Candidate | null {
   const f = cal.days[best.end - best.len + 1].date;
   const t = cal.days[best.end].date;
   return {
-    beat: full('streak', `${fmt(best.len)} days in a row.`, `${fmtDay(f)} to ${fmtDay(t)}. Nobody asked for that.`, { mark: { from: f, to: t } }),
+    beat: full('streak', `${fmt(best.len)} days in a row. Very well-adjusted.`, `${fmtDay(f)} to ${fmtDay(t)}. Rest days are for people with fewer branches.`, { mark: { from: f, to: t } }),
     nums: [best.len],
   };
 }
@@ -190,7 +190,7 @@ function streak({ cal }: Inputs, shown: Set<string>): Candidate | null {
 
 function privacyFootnote(ds: GitHubDataset): string | undefined {
   const n = ds.months ? sum(ds.months.map((m) => m.restricted)) : (ds.contributions?.restricted ?? 0);
-  return n > 0 ? `${plural(n, 'contribution')} went to repos GitHub won't name to us.` : undefined;
+  return n > 0 ? `${plural(n, 'contribution')} went to repos GitHub won't name to us. Your best work, surely.` : undefined;
 }
 
 const times = (r: number) => (r === 1 ? 'once' : r === 2 ? 'twice' : `${fmt(r)} times`);
@@ -215,9 +215,9 @@ function favourites({ ds, ctx }: Inputs): Candidate | null {
     .filter(([, r]) => r >= 2)
     .sort((a, b) => b[1] - a[1] || named.filter((x) => x === b[0]).length - named.filter((x) => x === a[0]).length || a[0].localeCompare(b[0]));
   const body = runs.length
-    ? `You left **${ctx.repoName(runs[0][0])}** and came back ${times(runs[0][1] - 1)}.`
+    ? `You left **${ctx.repoName(runs[0][0])}** and came back ${times(runs[0][1] - 1)}. It took you back. Of course it did.`
     : 'None of them were told about the others.';
-  return { beat: full('favourites', `${fmt(k)} favourite repos in ${fmt(named.length)} months.`, body), nums: [k, named.length] };
+  return { beat: full('favourites', `${fmt(k)} favourites. Commitment issues.`, body), nums: [k, named.length] };
 }
 
 function longFling({ ds, ctx }: Inputs): Candidate | null {
@@ -233,7 +233,7 @@ function longFling({ ds, ctx }: Inputs): Candidate | null {
   });
   if (best.len < 3) return null;
   return {
-    beat: full('long-fling', `${fmt(best.len)} months with one repo.`, `**${ctx.repoName(best.name)}**. At that point it is a relationship.`),
+    beat: full('long-fling', `${fmt(best.len)} months with one repo. Met the parents?`, `**${ctx.repoName(best.name)}**. At this point you should be splitting rent.`),
     nums: [best.len],
   };
 }
@@ -242,7 +242,7 @@ function monogamy({ ds, ctx }: Inputs, shown: Set<string>): Candidate | null {
   if (shown.has('favourites')) return null;
   const named = leaders(ds).filter((l): l is string => l !== null);
   if (named.length < 3 || new Set(named).size !== 1) return null;
-  return { beat: full('monogamy', 'One repo, every month.', `**${ctx.repoName(named[0])}**. Loyal, or trapped.`), nums: [] };
+  return { beat: full('monogamy', 'One repo, every month. Loyal, or trapped.', `**${ctx.repoName(named[0])}** never once had to share you. Must be nice.`), nums: [] };
 }
 
 // ----------------------------------------------------------------- bender
@@ -260,7 +260,7 @@ function peakVsMonth({ cal, months }: Inputs): Candidate | null {
   if (!beaten.length) return null;
   const m = beaten.reduce((a, b) => (b.contributions > a.contributions ? b : a));
   return {
-    beat: full('peak-vs-month', `${fmtDay(best.date)}: ${plural(best.count, 'contribution')}.`, `All of ${monthName(m.from)}: ${fmt(m.contributions)}.`, {
+    beat: full('peak-vs-month', `${fmtDay(best.date)}: ${plural(best.count, 'contribution')}. More than all of ${monthName(m.from)}.`, `All of ${monthName(m.from)}: ${fmt(m.contributions)}. A balanced, healthy relationship with work.`, {
       mark: { from: best.date, to: best.date },
     }),
     nums: [best.count, m.contributions],
@@ -274,7 +274,7 @@ function peakDay({ cal }: Inputs, shown: Set<string>): Candidate | null {
   const med = median(cal.days.filter((d) => d.count > 0).map((d) => d.count)) ?? 0;
   if (!(med > 0) || best.count < 3 * med) return null;
   return {
-    beat: full('peak-day', `${fmtDay(best.date)}: ${plural(best.count, 'contribution')}.`, `A normal active day is ${fmt(med)}.`, {
+    beat: full('peak-day', `${fmtDay(best.date)}: ${plural(best.count, 'contribution')}. Normal behaviour.`, `A typical active day is ${fmt(med)}. This was not a typical day.`, {
       mark: { from: best.date, to: best.date },
     }),
     nums: [best.count, Math.round(med)],
@@ -291,7 +291,7 @@ function prJump({ months }: Inputs): Candidate | null {
   if (!best) return null;
   const { a, b } = best;
   return {
-    beat: full('pr-jump', `${monthName(a.from)}: ${plural(a.prsOpened!, 'PR')}. ${monthName(b.from)}: ${fmt(b.prsOpened!)}.`, 'Somebody found the button.'),
+    beat: full('pr-jump', `${monthName(a.from)}: ${plural(a.prsOpened!, 'PR')}. ${monthName(b.from)}: ${fmt(b.prsOpened!)}. Subtle.`, 'Somebody found the button.'),
     nums: [a.prsOpened!, b.prsOpened!],
   };
 }
@@ -309,7 +309,7 @@ function mergeRate({ ds, ctx }: Inputs, shown: Set<string>): Candidate | null {
   const m = ds.counts?.prsMerged;
   if (m === undefined || m === null || m < 50) return null;
   return {
-    beat: full('merge-rate', `${plural(m, 'pull request')} merged.`, `One every ${every(ctx.period.days / m)}. The assembly line sends its regards.`),
+    beat: full('merge-rate', `${plural(m, 'pull request')} merged. Main stopped asking questions.`, `One every ${every(ctx.period.days / m)}. Very sustainable. Nobody is worried.`),
     nums: [m],
   };
 }
@@ -325,7 +325,7 @@ function fixWord({ ds }: Inputs): Candidate | null {
   const total = commitTotal(ds);
   if (n === undefined || !total || n < 20 || n > total || n / total < 0.05) return null;
   const p = pct(n, total);
-  return { beat: full('fix-word', `${fmt(n)} commits say "fix".`, `That is ${p}% of them, in your own words.`), nums: [n, `${p}%`] };
+  return { beat: full('fix-word', `${fmt(n)} commits say "fix". Some of them even fixed things.`, `That's ${p}% of them. Your words, not ours.`), nums: [n, `${p}%`] };
 }
 
 function blinkMerge({ ds, ctx }: Inputs): Candidate | null {
@@ -342,7 +342,7 @@ function blinkMerge({ ds, ctx }: Inputs): Candidate | null {
   const { pr } = best;
   const receipt = ctx.receipt({ repo: pr.repo, suffix: `#${pr.number}`, title: pr.title, url: pr.url, at: pr.mergedAt, metric: `merged ${s}s after opening` });
   return {
-    beat: full('blink-merge', s < 1 ? 'Merged in under a second.' : `Merged ${plural(s, 'second')} after opening.`, 'The review was a blink.', {
+    beat: full('blink-merge', s < 1 ? 'Merged in under a second. Diligent.' : `Merged ${plural(s, 'second')} after opening. Diligent.`, s < 1 ? 'Trust, perfected.' : 'A thorough review, by hummingbird standards.', {
       ...basisOf(ds, ['prs']),
       receipts: [receipt],
     }),
@@ -354,7 +354,7 @@ function wipWord({ ds }: Inputs, shown: Set<string>): Candidate | null {
   if (shown.has('fix-word')) return null;
   const n = ds.commitWords?.wip;
   if (n === undefined || n < 10) return null;
-  return { beat: full('wip-word', `${fmt(n)} commits say "wip".`, 'Work, allegedly, in progress.'), nums: [n] };
+  return { beat: full('wip-word', `${fmt(n)} commits say "wip". The progress is implied.`, 'Pushed as-is. Bold.'), nums: [n] };
 }
 
 // ----------------------------------------------------------------- bodies
@@ -369,10 +369,10 @@ function oldestRepo({ ds, ctx }: Inputs): Candidate | null {
   const name = ctx.repoName(old.name);
   const days = (ctx.now.getTime() - ms(old.pushedAt)) / DAY_MS;
   const s = old.stars;
-  const body = s > 0 ? `**${name}** has ${plural(s, 'star')}. ${s === 1 ? 'It is' : 'They are'} still waiting.` : `**${name}**. Nobody has told it.`;
+  const body = s > 0 ? `**${name}** has ${plural(s, 'star')}. ${s === 1 ? 'It still thinks' : 'They still think'} you're coming back.` : `**${name}**. Nobody has had the heart to tell it.`;
   const receipt = ctx.receipt({ repo: old.name, title: old.description, url: old.url, at: old.pushedAt, metric: `last push ${fmt(days)} days ago` });
   return {
-    beat: full('oldest-repo', `Last push: ${monthYear(localDate(old.pushedAt))}.`, body, { receipts: [receipt] }),
+    beat: full('oldest-repo', `Last push: ${monthYear(localDate(old.pushedAt))}. Any day now.`, body, { receipts: [receipt] }),
     nums: s > 0 ? [s] : [],
   };
 }
@@ -380,25 +380,25 @@ function oldestRepo({ ds, ctx }: Inputs): Candidate | null {
 function closedUnmerged({ ds }: Inputs): Candidate | null {
   const n = ds.counts?.prsClosedUnmerged;
   if (n === undefined || n === null || n < 10) return null;
-  return { beat: full('closed-unmerged', `${plural(n, 'pull request')} closed without merging.`, 'We never found the bodies.'), nums: [n] };
+  return { beat: full('closed-unmerged', `${plural(n, 'pull request')} closed, unmerged. Each one a brave idea.`, 'They all seemed great at the time.'), nums: [n] };
 }
 
 // ---------------------------------------------------------------- teasers
 
 const TEASERS: Record<Exclude<ActId, 'alibi' | 'flings' | 'quiet-year'>, [GitHubShameId, string][]> = {
   bender: [
-    ['friday-merges', 'About those Fridays. More on that later.'],
-    ['force-pushes', 'History was altered. More on that later.'],
+    ['friday-merges', 'About those Fridays. We\'ll circle back.'],
+    ['force-pushes', 'History was edited. We\'ll get there.'],
   ],
   'paper-trail': [
-    ['ai-coauthor', 'You had help. More on that later.'],
-    ['commit-crimes', 'The commit messages speak for themselves. We will read a few out later.'],
-    ['fix-spiral', 'One fix led to another.'],
+    ['ai-coauthor', 'You had help. Lots of it.'],
+    ['commit-crimes', 'We read your commit messages. We have regrets.'],
+    ['fix-spiral', 'One fix led to another. And another.'],
   ],
   bodies: [
-    ['ignored-reviews', 'Some people are still waiting for a review.'],
-    ['stale-prs', 'Some pull requests are still open. Technically.'],
-    ['ghost-towns', 'There are more where that came from.'],
+    ['ignored-reviews', 'Some people are still waiting on a review. From you.'],
+    ['stale-prs', 'Some pull requests are still open. Optimistically.'],
+    ['ghost-towns', 'It has neighbours. Equally lively.'],
   ],
 };
 
@@ -464,31 +464,31 @@ function intro(id: ActId, inp: Inputs): string {
   const year = custom ? 'The period' : 'The year';
   switch (id) {
     case 'alibi':
-      return inp.shape === 'late-surge' ? `${year} opened quietly.` : inp.shape === 'early-burnout' ? 'It ended quietly.' : 'First, the days nobody is asking about.';
+      return inp.shape === 'late-surge' ? `${year} saved itself for the end. Fashionably late.` : inp.shape === 'early-burnout' ? `${year} front-loaded everything. Bold strategy.` : 'First, some scheduling choices. Bold ones.';
     case 'flings':
-      return 'Every month had a favourite.';
+      return 'Every month had a favourite. We kept track, unfortunately.';
     case 'bender':
-      return inp.shape === 'late-surge' ? 'Then something happened.' : inp.shape === 'early-burnout' ? 'It started strong.' : 'And then there were days like these.';
+      return inp.shape === 'late-surge' ? 'Then something got into you.' : inp.shape === 'early-burnout' ? 'It started strong. Very strong. Too strong.' : 'And then there were days like these.';
     case 'paper-trail':
-      return 'You put it in writing.';
+      return 'You put it in writing. Repeatedly.';
     case 'bodies':
-      return 'Some of this predates the period. We are bringing it up anyway.';
+      return 'Some of this predates the period. Mentioning it anyway, because we can.';
     case 'quiet-year':
-      return 'You kept a low profile.';
+      return 'A low profile. We looked anyway.';
   }
 }
 
 const TITLES: Record<ActId, string> = {
-  alibi: 'The Quiet Bits',
-  flings: 'Your Favourites',
+  alibi: 'Scheduling Choices',
+  flings: 'Situationships',
   bender: 'Peak You',
   'paper-trail': 'In Writing',
-  bodies: 'What You Left Behind',
-  'quiet-year': 'The Quiet Year',
+  bodies: 'The Graveyard',
+  'quiet-year': 'The Low-Profile Year',
 };
 
 function act(id: ActId, beats: StoryBeat[], inp: Inputs): StoryAct {
-  const title = id === 'quiet-year' && inp.ctx.period.kind === 'custom' ? 'The Quiet Period' : TITLES[id];
+  const title = id === 'quiet-year' && inp.ctx.period.kind === 'custom' ? 'The Low-Profile Period' : TITLES[id];
   return { id, title, intro: intro(id, inp), beats };
 }
 
@@ -499,14 +499,14 @@ function quietBeats(inp: Inputs, taken: Set<Num>): StoryBeat[] {
       const best = bestDay(cal);
       if (!best || best.count < 5) return null;
       return {
-        beat: full('quiet-day', `${fmtDay(best.date)}: ${plural(best.count, 'contribution')}.`, 'The wild night.', { mark: { from: best.date, to: best.date } }),
+        beat: full('quiet-day', `${fmtDay(best.date)}: ${plural(best.count, 'contribution')}. Steady on.`, "Let's not get carried away.", { mark: { from: best.date, to: best.date } }),
         nums: [best.count],
       };
     },
     () => {
       if (!cal || cal.activeDays === 0) return null;
       return {
-        beat: full('quiet-count', `${plural(cal.activeDays, 'active day')} out of ${fmt(cal.periodDays)}.`, 'We respect it.'),
+        beat: full('quiet-count', `${plural(cal.activeDays, 'active day')} out of ${fmt(cal.periodDays)}. Very curated.`, 'Quality over quantity, we assume.'),
         nums: [cal.activeDays, cal.periodDays],
       };
     },
@@ -557,6 +557,6 @@ export function buildStory(ds: GitHubDataset, ctx: DetectorContext, drafts: Sham
     opening: opening(ds, ctx, cal),
     months: inp.months,
     acts,
-    closing: n ? `Now for the roast. ${plural(n, 'offense')} ${n === 1 ? 'follows' : 'follow'}.` : 'Nothing to roast. We checked twice.',
+    closing: n ? `${plural(n, 'thing')} we couldn't help noticing. Worst first.` : "Nothing to report. That's the most suspicious thing on here.",
   };
 }

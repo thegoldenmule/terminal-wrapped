@@ -5,7 +5,7 @@ const program = new Command();
 
 program
   .name('terminal-wrapped')
-  .description('GitHub Wrapped: your year on GitHub, roasted')
+  .description('GitHub Wrapped: a year of your GitHub history, played back with the commentary nobody asked for')
   .argument('[historyPath]', 'Shell history file, used only for jokes about your gh and git habits (default: auto-detected from $SHELL)')
   .option('--year <number>', 'Wrap a calendar year (default: the last 365 days)', (v) => parseInt(v, 10))
   .option('--since <date>', 'Include activity on or after this date (YYYY-MM-DD)')
@@ -16,7 +16,7 @@ program
   .option('--verbose', 'Enable verbose logging')
   .option('--json <path>', 'Write the results as JSON instead of starting the UI')
   // sources
-  .option('--no-shell', 'Skip shell history (feeds the admin-merge, terminal-approval and CI-watching roasts)')
+  .option('--no-shell', 'Skip shell history (feeds the jokes about --admin merges, terminal approvals and CI watching)')
   .option('--no-claude', 'Skip Claude Code transcripts (feeds the Claude sightings, your funniest prompts)')
   .option('--claude-dir <path>', 'Claude config dir (contains projects/) or the projects dir itself')
   .option('--no-gh', 'Skip GitHub, which leaves only the Claude sightings')

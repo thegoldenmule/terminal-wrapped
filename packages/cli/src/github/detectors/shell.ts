@@ -13,7 +13,7 @@ export function adminMerges(ds: GitHubDataset, ctx: DetectorContext): ShameDraft
     id: 'admin-merges',
     title: chargeTitle['admin-merges'],
     stat: plural(n, '--admin merge'),
-    summary: `**gh pr merge --admin** appears **${n === 1 ? 'once' : `${fmt(n)} times`}** in your shell history. Branch protection stepped aside each time.`,
+    summary: `**gh pr merge --admin** appears **${n === 1 ? 'once' : `${fmt(n)} times`}** in your shell history. Branch protection applies to everyone. Almost.`,
     count: n,
     severity: tier(n, 3, 10),
     receipts: [shellReceipt(ctx, `gh pr merge --admin ×${fmt(n)}`)],
@@ -32,7 +32,7 @@ export function terminalApprovals(ds: GitHubDataset, ctx: DetectorContext): Sham
     stat: plural(n, 'terminal approval'),
     summary:
       `**gh pr review --approve** appears **${n === 1 ? 'once' : `${fmt(n)} times`}** in your shell history` +
-      (lgtm ? `, **${fmt(lgtm)}** of them with no comment beyond an LGTM. No browser was involved.` : '. No browser was involved.'),
+      (lgtm ? `, **${fmt(lgtm)}** of them with no comment beyond an LGTM. Diffs are for browsers, apparently.` : '. Diffs are for browsers, apparently.'),
     count: n,
     severity: lgtm >= 5 ? 3 : n >= 5 ? 2 : 1,
     receipts: [shellReceipt(ctx, `gh pr review --approve ×${fmt(n)}${lgtm ? ` (${fmt(lgtm)} LGTM)` : ''}`)],
@@ -48,7 +48,7 @@ export function ciBabysitter(ds: GitHubDataset, ctx: DetectorContext): ShameDraf
     id: 'ci-babysitter',
     title: chargeTitle['ci-babysitter'],
     stat: plural(n, 'CI watch', 'CI watches'),
-    summary: `CI was watched or re-run **${fmt(n)}** times in your shell history. The pipeline did not go faster.`,
+    summary: `CI was watched or re-run **${fmt(n)}** times in your shell history. It did not go faster. It never does.`,
     count: n,
     severity: tier(n, 30, 100),
     receipts: [shellReceipt(ctx, `gh run watch / rerun / pr checks --watch ×${fmt(n)}`)],

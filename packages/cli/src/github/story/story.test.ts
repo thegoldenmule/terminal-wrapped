@@ -165,23 +165,23 @@ describe('opening', () => {
 
   test('N >= 100 and H/D <= 0.25: half of them in H days', () => {
     const s = story(halfIn(91));
-    assert.equal(s.opening.headline, '364 contributions. Half of them in 91 days.');
-    assert.equal(s.opening.body, "We'd like to ask about the other 274.");
+    assert.equal(s.opening.headline, '364 contributions. Half in 91 days.');
+    assert.equal(s.opening.body, 'Pacing yourself was considered, and rejected.');
     assert.equal(s.opening.basis, 'exact');
-    assert.equal(story(halfIn(92)).opening.headline, '368 contributions across 276 days.', 'H/D = 0.252');
+    assert.equal(story(halfIn(92)).opening.headline, '368 contributions, spread across 276 days like a reasonable person.', 'H/D = 0.252');
   });
 
   test('calendar with contributions, calendar with none, no calendar', () => {
     const flat = story(cal(FLAT));
-    assert.equal(flat.opening.headline, '730 contributions across 365 days.');
-    assert.equal(flat.opening.body, 'We have questions about most of them.');
+    assert.equal(flat.opening.headline, '730 contributions, spread across 365 days like a reasonable person.');
+    assert.equal(flat.opening.body, 'Mostly. We checked.');
     const none = story(cal(() => 0));
-    assert.deepEqual(none.opening, { headline: 'No contributions. Not one.', body: 'Either very relaxed or very careful.', basis: 'exact' });
+    assert.deepEqual(none.opening, { headline: 'No contributions. A spotless record, technically.', body: 'Nothing to review, nothing to revert. Efficient.', basis: 'exact' });
     const rest = story(makeDataset({ authoredPrs: [makePr({}), makePr({})], commits: [] }));
-    assert.equal(rest.opening.headline, '2 pull requests found.');
-    assert.equal(rest.opening.body, 'GitHub kept the calendar to itself. We carried on without it.');
+    assert.equal(rest.opening.headline, '2 pull requests on file. The ones GitHub admitted to.');
+    assert.equal(rest.opening.body, 'GitHub kept the calendar to itself. Rude, but relatable.');
     assert.equal(rest.opening.basis, 'sample');
-    assert.equal(story(makeDataset()).opening.headline, 'No calendar this time.', 'no zero claims');
+    assert.equal(story(makeDataset()).opening.headline, 'No calendar. GitHub is protecting you.', 'no zero claims');
   });
 });
 
@@ -193,13 +193,13 @@ describe('alibi', () => {
   test('silence: 10+ zero days strictly between two active days', () => {
     const s = story(gap(10));
     const b = beat(s, 'silence')!;
-    assert.equal(b.headline, '10 days of silence.');
-    assert.equal(b.body, `${'Mar 31'} to ${'Apr 9'}. Then 3 contributions on the first day back. No notes.`);
+    assert.equal(b.headline, '10 blank days, then a comeback.');
+    assert.equal(b.body, `${'Mar 31'} to ${'Apr 9'}. First day back: 3 contributions. A gentle return. Very out of character.`);
     assert.deepEqual(b.mark, { from: DATES[100], to: DATES[109] });
     assert.equal(b.basis, 'exact');
     assert.equal(has(story(gap(9)), 'silence'), false);
-    assert.equal(beat(story(gap(11)), 'silence')!.headline, '11 days of silence.');
-    assert.match(beat(story(gap(12, 1)), 'silence')!.body!, /Then 1 contribution on/);
+    assert.equal(beat(story(gap(11)), 'silence')!.headline, '11 blank days, then a comeback.');
+    assert.match(beat(story(gap(12, 1)), 'silence')!.body!, /First day back: 1 contribution\. /);
     // a gap at the edge of the period is not between two active days
     assert.equal(has(story(cal((_, i) => (i < 40 ? 0 : 2))), 'silence'), false);
   });
@@ -208,13 +208,13 @@ describe('alibi', () => {
     // full months of 2/day: median 60 once July is replaced
     const july = (n: number) => cal((d) => (d.startsWith('2026-07') ? (d === '2026-07-01' ? n : 0) : 2));
     const at = beat(story(july(15)), 'quiet-month')!;
-    assert.equal(at.headline, 'July: 15 contributions.');
-    assert.equal(at.body, "We'll just leave that there.");
+    assert.equal(at.headline, 'July: 15 contributions. Your one reasonable month.');
+    assert.equal(at.body, 'The other months did not take the hint.');
     assert.deepEqual(at.mark, { from: '2026-07-01', to: '2026-07-31' });
     assert.ok(has(story(july(14)), 'quiet-month'));
     assert.equal(has(story(july(16)), 'quiet-month'), false);
-    assert.equal(beat(story(cal((d) => (d.startsWith('2026-07') ? 0 : 2))), 'quiet-month')!.headline, 'July: nothing.');
-    assert.equal(beat(story(july(1)), 'quiet-month')!.headline, 'July: 1 contribution.');
+    assert.equal(beat(story(cal((d) => (d.startsWith('2026-07') ? 0 : 2))), 'quiet-month')!.headline, 'July: nothing. The one month with boundaries.');
+    assert.equal(beat(story(july(1)), 'quiet-month')!.headline, 'July: 1 contribution. Your one reasonable month.');
   });
 
   test('quiet-month needs three full months', () => {
@@ -239,13 +239,13 @@ describe('alibi', () => {
       return cal((d) => m.get(d) ?? 0);
     };
     const low = beat(story(split(95, 5)), 'weekend')!;
-    assert.equal(low.headline, '5% on weekends.');
-    assert.equal(low.body, 'Whatever this was, it happened on a weekday.');
+    assert.equal(low.headline, '5% on weekends. Boundaries. How quaint.');
+    assert.equal(low.body, 'HR would like to frame this.');
     assert.ok(has(story(split(96, 4)), 'weekend'));
     assert.equal(has(story(split(94, 6)), 'weekend'), false);
     const high = beat(story(split(65, 35)), 'weekend')!;
-    assert.equal(high.headline, '35% on weekends.');
-    assert.equal(high.body, 'Saturday has asked for overtime.');
+    assert.equal(high.headline, '35% on weekends. Saturday is a workday now.');
+    assert.equal(high.body, 'Your weekends have been reassigned to the backlog.');
     assert.ok(has(story(split(64, 36)), 'weekend'));
     assert.equal(has(story(split(66, 34)), 'weekend'), false);
   });
@@ -255,9 +255,9 @@ describe('alibi', () => {
     const runs = (zeroAt: number) => cal((_, i) => (i === 13 ? (zeroAt === 13 ? 0 : 2) : i === zeroAt ? 0 : i % 7 === 6 ? 0 : 2));
     assert.equal(has(story(runs(13)), 'streak'), false, 'longest run 6');
     const at = beat(story(runs(14)), 'streak')!;
-    assert.equal(at.headline, '7 days in a row.');
-    assert.equal(at.body, 'Dec 28 to Jan 3. Nobody asked for that.');
-    assert.equal(beat(story(runs(15)), 'streak')!.headline, '8 days in a row.');
+    assert.equal(at.headline, '7 days in a row. Very well-adjusted.');
+    assert.equal(at.body, 'Dec 28 to Jan 3. Rest days are for people with fewer branches.');
+    assert.equal(beat(story(runs(15)), 'streak')!.headline, '8 days in a row. Very well-adjusted.');
     // silence shows, so the streak does not
     const both = cal((_, i) => (i >= 100 && i < 115 ? 0 : 2));
     assert.ok(has(story(both), 'silence'));
@@ -280,40 +280,40 @@ describe('flings', () => {
   test('favourites: 3+ different monthly leaders', () => {
     const s = story(withLeaders(['a', 'b', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c', 'c']));
     const b = beat(s, 'favourites')!;
-    assert.equal(b.headline, '3 favourite repos in 13 months.');
+    assert.equal(b.headline, '3 favourites. Commitment issues.');
     assert.equal(b.body, 'None of them were told about the others.');
     assert.equal(has(story(withLeaders(['a', 'b', 'a', 'b', null, null, null, null, null, null, null, null, null])), 'favourites'), false);
-    assert.equal(beat(story(withLeaders(['a', 'b', 'c', 'd'])), 'favourites')!.headline, '4 favourite repos in 4 months.');
+    assert.equal(beat(story(withLeaders(['a', 'b', 'c', 'd'])), 'favourites')!.headline, '4 favourites. Commitment issues.');
   });
 
   test('favourites: a repo that led in separate runs was left and came back', () => {
     const body = (ls: Leader[]) => beat(story(withLeaders(ls)), 'favourites')!.body;
-    assert.equal(body(['a', 'b', 'a', 'c']), `You left **${r('a')}** and came back once.`);
-    assert.equal(body(['a', 'b', 'a', 'c', 'a']), `You left **${r('a')}** and came back twice.`);
-    assert.equal(body(['a', 'b', 'a', 'c', 'a', 'b', 'a']), `You left **${r('a')}** and came back 3 times.`);
+    assert.equal(body(['a', 'b', 'a', 'c']), `You left **${r('a')}** and came back once. It took you back. Of course it did.`);
+    assert.equal(body(['a', 'b', 'a', 'c', 'a']), `You left **${r('a')}** and came back twice. It took you back. Of course it did.`);
+    assert.equal(body(['a', 'b', 'a', 'c', 'a', 'b', 'a']), `You left **${r('a')}** and came back 3 times. It took you back. Of course it did.`);
     assert.equal(body(['a', null, 'a', 'b', 'c']), 'None of them were told about the others.', 'an unnamed month is not leaving');
   });
 
   test('long-fling: one repo leads 3+ months in a row', () => {
     const b = beat(story(withLeaders(['a', 'a', 'a', 'b', 'c'])), 'long-fling')!;
-    assert.equal(b.headline, '3 months with one repo.');
-    assert.equal(b.body, `**${r('a')}**. At that point it is a relationship.`);
+    assert.equal(b.headline, '3 months with one repo. Met the parents?');
+    assert.equal(b.body, `**${r('a')}**. At this point you should be splitting rent.`);
     assert.equal(has(story(withLeaders(['a', 'a', 'b', 'b', 'a', 'a'])), 'long-fling'), false);
-    assert.equal(beat(story(withLeaders(['b', 'a', 'a', 'a', 'a'])), 'long-fling')!.headline, '4 months with one repo.');
+    assert.equal(beat(story(withLeaders(['b', 'a', 'a', 'a', 'a'])), 'long-fling')!.headline, '4 months with one repo. Met the parents?');
   });
 
   test('monogamy: one repo leads every named month (3+); never alongside long-fling', () => {
     const s = story(withLeaders(['a', 'a', 'a', null]));
     assert.deepEqual(s.acts.find((a) => a.id === 'flings')!.beats.map((b) => b.id), ['monogamy']);
-    assert.equal(beat(s, 'monogamy')!.headline, 'One repo, every month.');
-    assert.equal(beat(s, 'monogamy')!.body, `**${r('a')}**. Loyal, or trapped.`);
+    assert.equal(beat(s, 'monogamy')!.headline, 'One repo, every month. Loyal, or trapped.');
+    assert.equal(beat(s, 'monogamy')!.body, `**${r('a')}** never once had to share you. Must be nice.`);
     assert.equal(has(story(withLeaders(['a', 'a'])), 'monogamy'), false);
     assert.equal(has(story(withLeaders(['a', 'b', 'c'])), 'monogamy'), false, 'favourites showed');
   });
 
   test('privacy footnote when GitHub withheld repo names', () => {
     const s = story(withLeaders(['a', 'b', 'c'], 112));
-    assert.equal(beat(s, 'favourites')!.footnote, "112 contributions went to repos GitHub won't name to us.");
+    assert.equal(beat(s, 'favourites')!.footnote, "112 contributions went to repos GitHub won't name to us. Your best work, surely.");
     assert.equal(beat(story(withLeaders(['a', 'b', 'c'])), 'favourites')!.footnote, undefined);
   });
 
@@ -321,7 +321,7 @@ describe('flings', () => {
     const s = story(withLeaders(['a', 'a', 'a', 'b', 'c'], 112));
     const beats = s.acts.find((a) => a.id === 'flings')!.beats;
     assert.deepEqual(beats.map((b) => b.id), ['favourites', 'long-fling']);
-    assert.deepEqual(beats.map((b) => b.footnote), ["112 contributions went to repos GitHub won't name to us.", undefined]);
+    assert.deepEqual(beats.map((b) => b.footnote), ["112 contributions went to repos GitHub won't name to us. Your best work, surely.", undefined]);
   });
 
   test('leaders are aliased under --gh-redact-private', () => {
@@ -342,17 +342,17 @@ describe('bender', () => {
 
   test('peak-vs-month: the best day beats a full month; the largest month it beats', () => {
     const at = beat(story(peak(57)), 'peak-vs-month')!;
-    assert.equal(at.headline, 'Dec 24: 57 contributions.');
-    assert.equal(at.body, 'All of February: 56.');
+    assert.equal(at.headline, 'Dec 24: 57 contributions. More than all of February.');
+    assert.equal(at.body, 'All of February: 56. A balanced, healthy relationship with work.');
     assert.deepEqual(at.mark, { from: '2025-12-24', to: '2025-12-24' });
-    assert.equal(beat(story(peak(63)), 'peak-vs-month')!.body, 'All of January: 62.');
+    assert.equal(beat(story(peak(63)), 'peak-vs-month')!.body, 'All of January: 62. A balanced, healthy relationship with work.');
     assert.equal(has(story(peak(56)), 'peak-vs-month'), false, 'a tie does not beat');
   });
 
   test('peak-day: best day at least 3x the median active day, when peak-vs-month did not show', () => {
     const at = beat(story(peak(6)), 'peak-day')!;
-    assert.equal(at.headline, 'Dec 24: 6 contributions.');
-    assert.equal(at.body, 'A normal active day is 2.');
+    assert.equal(at.headline, 'Dec 24: 6 contributions. Normal behaviour.');
+    assert.equal(at.body, 'A typical active day is 2. This was not a typical day.');
     assert.equal(has(story(peak(5)), 'peak-day'), false);
     assert.ok(has(story(peak(7)), 'peak-day'));
     assert.equal(has(story(peak(57)), 'peak-day'), false, 'peak-vs-month showed');
@@ -368,35 +368,35 @@ describe('bender', () => {
 
   test('pr-jump: consecutive full months, later >= 20 and >= 5x max(1, earlier)', () => {
     const at = beat(story(jump(4, 20)), 'pr-jump')!;
-    assert.equal(at.headline, 'April: 4 PRs. May: 20.');
+    assert.equal(at.headline, 'April: 4 PRs. May: 20. Subtle.');
     assert.equal(at.body, 'Somebody found the button.');
     assert.equal(has(story(jump(4, 19)), 'pr-jump'), false, 'under 20');
     assert.equal(has(story(jump(5, 24)), 'pr-jump'), false, 'under 5x');
     assert.ok(has(story(jump(5, 25)), 'pr-jump'));
-    assert.equal(beat(story(jump(1, 21)), 'pr-jump')!.headline, 'April: 1 PR. May: 21.');
-    assert.equal(beat(story(jump(0, 20)), 'pr-jump')!.headline, 'April: 0 PRs. May: 20.');
+    assert.equal(beat(story(jump(1, 21)), 'pr-jump')!.headline, 'April: 1 PR. May: 21. Subtle.');
+    assert.equal(beat(story(jump(0, 20)), 'pr-jump')!.headline, 'April: 0 PRs. May: 20. Subtle.');
     const partial = prs([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 40]);
     assert.equal(has(story(partial), 'pr-jump'), false, 'a partial month does not count');
     const two = prs([0, 0, 0, 1, 20, 0, 1, 30]);
-    assert.equal(beat(story(two), 'pr-jump')!.headline, 'June: 1 PR. July: 30.', 'the largest later month');
+    assert.equal(beat(story(two), 'pr-jump')!.headline, 'June: 1 PR. July: 30. Subtle.', 'the largest later month');
   });
 
   test('merge-rate: 50+ merged, when pr-jump did not show', () => {
     const at = beat(story(prs([], 50)), 'merge-rate')!;
-    assert.equal(at.headline, '50 pull requests merged.');
-    assert.equal(at.body, 'One every 7.3 days. The assembly line sends its regards.');
+    assert.equal(at.headline, '50 pull requests merged. Main stopped asking questions.');
+    assert.equal(at.body, 'One every 7.3 days. Very sustainable. Nobody is worried.');
     assert.equal(has(story(prs([], 49)), 'merge-rate'), false);
     assert.ok(has(story(prs([], 51)), 'merge-rate'));
-    assert.equal(beat(story(prs([], 400)), 'merge-rate')!.body, 'One every 21.9 hours. The assembly line sends its regards.');
+    assert.equal(beat(story(prs([], 400)), 'merge-rate')!.body, 'One every 21.9 hours. Very sustainable. Nobody is worried.');
     assert.equal(has(story(prs([0, 0, 0, 0, 2, 40], 400)), 'merge-rate'), false, 'pr-jump showed');
   });
 
   test('teaser: friday-merges, else force-pushes; no number, no receipts', () => {
     const t = (ids: GitHubShameId[]) => story(cal(FLAT), ids.map((id) => draft(id, '12 things'))).acts.find((a) => a.id === 'bender')?.beats.find((b) => b.kind === 'teaser');
-    assert.equal(t(['friday-merges', 'force-pushes'])!.headline, 'About those Fridays. More on that later.');
+    assert.equal(t(['friday-merges', 'force-pushes'])!.headline, "About those Fridays. We'll circle back.");
     assert.equal(t(['friday-merges'])!.chargeId, 'friday-merges');
     const force = t(['force-pushes'])!;
-    assert.equal(force.headline, 'History was altered. More on that later.');
+    assert.equal(force.headline, "History was edited. We'll get there.");
     assert.equal(force.chargeId, 'force-pushes');
     assert.equal(force.body, undefined);
     assert.deepEqual(force.receipts, []);
@@ -411,8 +411,8 @@ describe('paper trail', () => {
 
   test('fix-word: 20+ commits and 5%+ of the commit total', () => {
     const at = beat(story(words({ fix: 20 })), 'fix-word')!;
-    assert.equal(at.headline, '20 commits say "fix".');
-    assert.equal(at.body, 'That is 5% of them, in your own words.');
+    assert.equal(at.headline, '20 commits say "fix". Some of them even fixed things.');
+    assert.equal(at.body, "That's 5% of them. Your words, not ours.");
     assert.equal(has(story(words({ fix: 19 })), 'fix-word'), false);
     assert.ok(has(story(words({ fix: 21 })), 'fix-word'));
     assert.equal(has(story(words({ fix: 20 }, 401)), 'fix-word'), false, '4.99%');
@@ -421,8 +421,8 @@ describe('paper trail', () => {
 
   test('wip-word: 10+ commits, when fix-word did not show', () => {
     const at = beat(story(words({ wip: 10 })), 'wip-word')!;
-    assert.equal(at.headline, '10 commits say "wip".');
-    assert.equal(at.body, 'Work, allegedly, in progress.');
+    assert.equal(at.headline, '10 commits say "wip". The progress is implied.');
+    assert.equal(at.body, 'Pushed as-is. Bold.');
     assert.equal(has(story(words({ wip: 9 })), 'wip-word'), false);
     assert.ok(has(story(words({ wip: 11 })), 'wip-word'));
     assert.equal(has(story(words({ fix: 40, wip: 30 })), 'wip-word'), false);
@@ -436,13 +436,13 @@ describe('paper trail', () => {
 
   test('blink-merge: your own non-bot PR merged under 60 seconds after opening', () => {
     const at = beat(story(cal(FLAT, { authoredPrs: [merged(59), merged(300)], coverage: coverage(true) })), 'blink-merge')!;
-    assert.equal(at.headline, 'Merged 59 seconds after opening.');
-    assert.equal(at.body, 'The review was a blink.');
+    assert.equal(at.headline, 'Merged 59 seconds after opening. Diligent.');
+    assert.equal(at.body, 'A thorough review, by hummingbird standards.');
     assert.equal(at.receipts.length, 1);
     assert.equal(at.basis, 'exact');
     assert.equal(has(story(cal(FLAT, { authoredPrs: [merged(60)] })), 'blink-merge'), false);
-    assert.equal(beat(story(cal(FLAT, { authoredPrs: [merged(61), merged(1)] })), 'blink-merge')!.headline, 'Merged 1 second after opening.');
-    assert.equal(beat(story(cal(FLAT, { authoredPrs: [merged(0.2)] })), 'blink-merge')!.headline, 'Merged in under a second.');
+    assert.equal(beat(story(cal(FLAT, { authoredPrs: [merged(61), merged(1)] })), 'blink-merge')!.headline, 'Merged 1 second after opening. Diligent.');
+    assert.equal(beat(story(cal(FLAT, { authoredPrs: [merged(0.2)] })), 'blink-merge')!.headline, 'Merged in under a second. Diligent.');
     assert.equal(has(story(cal(FLAT, { authoredPrs: [merged(5, { author: 'dependabot[bot]', authorIsBot: true })] })), 'blink-merge'), false);
     const sample = beat(story(cal(FLAT, { authoredPrs: [merged(20)], coverage: coverage(false) })), 'blink-merge')!;
     assert.equal(sample.basis, 'sample');
@@ -451,9 +451,9 @@ describe('paper trail', () => {
 
   test('teaser: ai-coauthor, else commit-crimes, else fix-spiral', () => {
     const t = (ids: GitHubShameId[]) => story(cal(FLAT), ids.map((id) => draft(id))).acts.find((a) => a.id === 'paper-trail')?.beats[0];
-    assert.equal(t(['fix-spiral', 'commit-crimes', 'ai-coauthor'])!.headline, 'You had help. More on that later.');
-    assert.equal(t(['fix-spiral', 'commit-crimes'])!.headline, 'The commit messages speak for themselves. We will read a few out later.');
-    assert.equal(t(['fix-spiral'])!.headline, 'One fix led to another.');
+    assert.equal(t(['fix-spiral', 'commit-crimes', 'ai-coauthor'])!.headline, 'You had help. Lots of it.');
+    assert.equal(t(['fix-spiral', 'commit-crimes'])!.headline, 'We read your commit messages. We have regrets.');
+    assert.equal(t(['fix-spiral'])!.headline, 'One fix led to another. And another.');
   });
 });
 
@@ -464,13 +464,13 @@ describe('bodies', () => {
 
   test('oldest-repo: owned, unarchived, non-fork, untouched for 2+ years', () => {
     const at = beat(story(cal(FLAT, { repos: [repo(730, { stars: 12 }), makeRepo({ pushedAt: daysAgo(800), isArchived: true })] })), 'oldest-repo')!;
-    assert.equal(at.headline, 'Last push: December 2024.');
-    assert.equal(at.body, `**${LOGIN}/relic** has 12 stars. They are still waiting.`);
+    assert.equal(at.headline, 'Last push: December 2024. Any day now.');
+    assert.equal(at.body, `**${LOGIN}/relic** has 12 stars. They still think you're coming back.`);
     assert.equal(at.receipts.length, 1);
     assert.equal(has(story(cal(FLAT, { repos: [repo(729)] })), 'oldest-repo'), false);
     assert.ok(has(story(cal(FLAT, { repos: [repo(731)] })), 'oldest-repo'));
-    assert.equal(beat(story(cal(FLAT, { repos: [repo(900, { stars: 1 })] })), 'oldest-repo')!.body, `**${LOGIN}/relic** has 1 star. It is still waiting.`);
-    assert.equal(beat(story(cal(FLAT, { repos: [repo(900)] })), 'oldest-repo')!.body, `**${LOGIN}/relic**. Nobody has told it.`);
+    assert.equal(beat(story(cal(FLAT, { repos: [repo(900, { stars: 1 })] })), 'oldest-repo')!.body, `**${LOGIN}/relic** has 1 star. It still thinks you're coming back.`);
+    assert.equal(beat(story(cal(FLAT, { repos: [repo(900)] })), 'oldest-repo')!.body, `**${LOGIN}/relic**. Nobody has had the heart to tell it.`);
     const excluded = [repo(900, { isFork: true }), repo(900, { isArchived: true }), makeRepo({ name: 'acme/old', pushedAt: daysAgo(900) })];
     assert.equal(has(story(cal(FLAT, { repos: excluded })), 'oldest-repo'), false);
     const two = [repo(800, { name: `${LOGIN}/newer` }), repo(1200, { name: `${LOGIN}/older` })];
@@ -481,17 +481,17 @@ describe('bodies', () => {
 
   test('closed-unmerged: 10+', () => {
     const at = beat(story(cal(FLAT, { counts: counts(10) })), 'closed-unmerged')!;
-    assert.equal(at.headline, '10 pull requests closed without merging.');
-    assert.equal(at.body, 'We never found the bodies.');
+    assert.equal(at.headline, '10 pull requests closed, unmerged. Each one a brave idea.');
+    assert.equal(at.body, 'They all seemed great at the time.');
     assert.equal(has(story(cal(FLAT, { counts: counts(9) })), 'closed-unmerged'), false);
     assert.ok(has(story(cal(FLAT, { counts: counts(11) })), 'closed-unmerged'));
   });
 
   test('teaser: ignored-reviews, else stale-prs, else ghost-towns; an act of only a teaser stays', () => {
     const t = (ids: GitHubShameId[]) => story(cal(FLAT), ids.map((id) => draft(id))).acts.find((a) => a.id === 'bodies');
-    assert.equal(t(['ghost-towns', 'stale-prs', 'ignored-reviews'])!.beats[0].headline, 'Some people are still waiting for a review.');
-    assert.equal(t(['ghost-towns', 'stale-prs'])!.beats[0].headline, 'Some pull requests are still open. Technically.');
-    assert.equal(t(['ghost-towns'])!.beats[0].headline, 'There are more where that came from.');
+    assert.equal(t(['ghost-towns', 'stale-prs', 'ignored-reviews'])!.beats[0].headline, 'Some people are still waiting on a review. From you.');
+    assert.equal(t(['ghost-towns', 'stale-prs'])!.beats[0].headline, 'Some pull requests are still open. Optimistically.');
+    assert.equal(t(['ghost-towns'])!.beats[0].headline, 'It has neighbours. Equally lively.');
     assert.equal(t(['typos']), undefined, 'an act with no beats is dropped');
   });
 });
@@ -502,12 +502,12 @@ describe('acts', () => {
   test('acts are numbered by position, in order; titles and intros by shape', () => {
     const s = story(cal(FLAT, { repos: [makeRepo({ name: `${LOGIN}/relic`, pushedAt: daysAgo(900) })] }, { leaders: ['a', 'b', 'c'].map((x) => `${LOGIN}/${x}`) }), [draft('friday-merges'), draft('ai-coauthor')]);
     assert.deepEqual(actIds(s), ['alibi', 'flings', 'bender', 'paper-trail', 'bodies']);
-    assert.deepEqual(s.acts.map((a) => a.title), ['The Quiet Bits', 'Your Favourites', 'Peak You', 'In Writing', 'What You Left Behind']);
-    assert.equal(s.acts[0].intro, 'First, the days nobody is asking about.');
-    assert.equal(beat(s, 'streak')!.headline, '365 days in a row.');
-    assert.equal(s.acts[1].intro, 'Every month had a favourite.');
+    assert.deepEqual(s.acts.map((a) => a.title), ['Scheduling Choices', 'Situationships', 'Peak You', 'In Writing', 'The Graveyard']);
+    assert.equal(s.acts[0].intro, 'First, some scheduling choices. Bold ones.');
+    assert.equal(beat(s, 'streak')!.headline, '365 days in a row. Very well-adjusted.');
+    assert.equal(s.acts[1].intro, 'Every month had a favourite. We kept track, unfortunately.');
     assert.equal(s.acts[2].intro, 'And then there were days like these.');
-    assert.equal(s.acts[4].intro, 'Some of this predates the period. We are bringing it up anyway.');
+    assert.equal(s.acts[4].intro, 'Some of this predates the period. Mentioning it anyway, because we can.');
   });
 
   test('late-surge intros; a custom period says "The period", not "The year"', () => {
@@ -515,25 +515,25 @@ describe('acts', () => {
     const custom = story(cal(surge), [], customCtx);
     assert.equal(custom.shape, 'late-surge');
     const alibi = custom.acts.find((a) => a.id === 'alibi')!;
-    assert.equal(alibi.intro, 'The period opened quietly.');
+    assert.equal(alibi.intro, 'The period saved itself for the end. Fashionably late.');
     assert.deepEqual(alibi.beats.map((b) => b.id), ['streak']);
     assert.ok(!JSON.stringify(custom).match(/[Yy]ear/));
     const rolling = story(cal((_, i) => (i >= 243 ? 3 : i % 3 === 0 ? 1 : 0)), [draft('force-pushes')]);
     assert.equal(rolling.shape, 'late-surge');
-    assert.equal(rolling.acts.find((a) => a.id === 'alibi')!.intro, 'The year opened quietly.');
-    assert.equal(rolling.acts.find((a) => a.id === 'bender')!.intro, 'Then something happened.');
+    assert.equal(rolling.acts.find((a) => a.id === 'alibi')!.intro, 'The year saved itself for the end. Fashionably late.');
+    assert.equal(rolling.acts.find((a) => a.id === 'bender')!.intro, 'Then something got into you.');
   });
 
   test('early-burnout intros', () => {
     const s = story(cal((_, i) => (i < 122 ? 3 : i % 3 === 0 ? 1 : 0)), [draft('force-pushes')]);
     assert.equal(s.shape, 'early-burnout');
-    assert.equal(s.acts.find((a) => a.id === 'bender')!.intro, 'It started strong.');
+    assert.equal(s.acts.find((a) => a.id === 'bender')!.intro, 'It started strong. Very strong. Too strong.');
   });
 
   test('closing', () => {
-    assert.equal(story(cal(FLAT)).closing, 'Nothing to roast. We checked twice.');
-    assert.equal(story(cal(FLAT), [draft('typos')]).closing, 'Now for the roast. 1 offense follows.');
-    assert.equal(story(cal(FLAT), [draft('typos'), draft('temper')]).closing, 'Now for the roast. 2 offenses follow.');
+    assert.equal(story(cal(FLAT)).closing, "Nothing to report. That's the most suspicious thing on here.");
+    assert.equal(story(cal(FLAT), [draft('typos')]).closing, "1 thing we couldn't help noticing. Worst first.");
+    assert.equal(story(cal(FLAT), [draft('typos'), draft('temper')]).closing, "2 things we couldn't help noticing. Worst first.");
   });
 
   test('months: labels, PR counts or null, top repo', () => {
@@ -555,28 +555,28 @@ describe('quiet and unknown paths', () => {
     const s = story(quiet(5), [], {});
     assert.equal(s.shape, 'quiet');
     assert.equal(s.acts[0].id, 'quiet-year');
-    assert.equal(s.acts[0].title, 'The Quiet Year');
-    assert.equal(s.acts[0].intro, 'You kept a low profile.');
+    assert.equal(s.acts[0].title, 'The Low-Profile Year');
+    assert.equal(s.acts[0].intro, 'A low profile. We looked anyway.');
     const day = beat(s, 'quiet-day')!;
-    assert.equal(day.headline, 'Feb 9: 5 contributions.');
-    assert.equal(day.body, 'The wild night.');
-    assert.equal(beat(s, 'quiet-count')!.headline, '40 active days out of 365.');
-    assert.equal(beat(s, 'quiet-count')!.body, 'We respect it.');
+    assert.equal(day.headline, 'Feb 9: 5 contributions. Steady on.');
+    assert.equal(day.body, "Let's not get carried away.");
+    assert.equal(beat(s, 'quiet-count')!.headline, '40 active days out of 365. Very curated.');
+    assert.equal(beat(s, 'quiet-count')!.body, 'Quality over quantity, we assume.');
     assert.equal(has(story(quiet(4)), 'quiet-day'), false);
     assert.ok(has(story(quiet(6)), 'quiet-day'));
     assert.deepEqual(actIds(s), ['quiet-year']);
     const withBodies = story(cal((_, i) => (i === 50 ? 5 : 0), { repos: [makeRepo({ name: `${LOGIN}/relic`, pushedAt: daysAgo(900) })] }));
     assert.deepEqual(actIds(withBodies), ['quiet-year', 'bodies']);
-    assert.equal(beat(withBodies, 'quiet-count')!.headline, '1 active day out of 365.');
+    assert.equal(beat(withBodies, 'quiet-count')!.headline, '1 active day out of 365. Very curated.');
   });
 
   test('quiet: custom periods get The Quiet Period; nothing at all leaves only the opening', () => {
     const s = story(cal((d) => (d === '2026-04-10' ? 6 : 0)), [], customCtx);
-    assert.equal(s.acts[0].title, 'The Quiet Period');
-    assert.equal(beat(s, 'quiet-count')!.headline, '1 active day out of 92.');
+    assert.equal(s.acts[0].title, 'The Low-Profile Period');
+    assert.equal(beat(s, 'quiet-count')!.headline, '1 active day out of 92. Very curated.');
     const none = story(cal(() => 0));
     assert.deepEqual(none.acts, []);
-    assert.equal(none.opening.headline, 'No contributions. Not one.');
+    assert.equal(none.opening.headline, 'No contributions. A spotless record, technically.');
   });
 
   test('quiet never mocks: no low-volume words', () => {
@@ -656,11 +656,11 @@ describe('callbacks', () => {
   };
 
   test('in order, each only if its source was shown, at most three', () => {
-    assert.deepEqual(run(halfYear(), ['cowboy-merge', 'ai-coauthor']), ['The other 305 days remain unexplained.', 'The cowboy rides alone.', 'Your co-author has declined to comment.']);
-    assert.deepEqual(run(halfYear(), ['ai-coauthor']), ['The other 305 days remain unexplained.', 'Your co-author has declined to comment.', 'The stargazers are still waiting.']);
-    assert.deepEqual(run(cal(FLAT), []), [], 'no half opening, no charges, no oldest repo');
+    assert.deepEqual(run(halfYear(), ['cowboy-merge', 'ai-coauthor']), ['The cowboy still rides alone.', 'Your co-author has declined to comment.', 'The stargazers are still waiting. Bless them.']);
+    assert.deepEqual(run(halfYear(), ['ai-coauthor']), ['Your co-author has declined to comment.', 'The stargazers are still waiting. Bless them.']);
+    assert.deepEqual(run(cal(FLAT), []), [], 'no charges, no oldest repo');
     const noStars = cal(FLAT, { repos: [makeRepo({ name: `${LOGIN}/relic`, pushedAt: daysAgo(900) })] });
-    assert.deepEqual(run(noStars, ['cowboy-merge']), ['The cowboy rides alone.']);
+    assert.deepEqual(run(noStars, ['cowboy-merge']), ['The cowboy still rides alone.']);
   });
 });
 

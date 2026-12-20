@@ -133,6 +133,8 @@ const BANNED = new RegExp(
     ')\\b',
   'i',
 );
+/** sarcastic-deck §1: the whole app is the joke, so it never calls itself one. */
+const ROAST = /\broast(s|ed|ing)?\b/i;
 /** Identifier values (ids, enums) and user-written text (receipts, quotes) are not our copy. */
 const NOT_COPY = new Set(['id', 'tier', 'kind', 'basis', 'shape', 'type', 'chargeId', 'source', 'receipts', 'quote', 'prompt', 'url']);
 
@@ -144,16 +146,20 @@ function copyStrings(v: unknown, path: string, out: { path: string; text: string
   }
 }
 
-test('no courtroom words in stats.json copy or the --help text', async () => {
+test('no courtroom words and no "roast" in stats.json copy or the --help text', async () => {
   for (const [name, s] of Object.entries(runs)) {
     const strings: { path: string; text: string }[] = [];
     copyStrings(s, name, strings);
     assert.ok(strings.length > 50, `${name}: scanned real copy`);
-    for (const { path, text: t } of strings) assert.doesNotMatch(t, BANNED, path);
+    for (const { path, text: t } of strings) {
+      assert.doesNotMatch(t, BANNED, path);
+      assert.doesNotMatch(t, ROAST, path);
+    }
   }
   const { stdout } = await run(process.execPath, ['--import', 'tsx', join(__dirname, 'index.ts'), '--help'], { cwd: CLI_ROOT });
-  assert.match(stdout, /GitHub Wrapped: your year on GitHub, roasted/);
+  assert.match(stdout, /^GitHub Wrapped: /m);
   assert.doesNotMatch(stdout, BANNED);
+  assert.doesNotMatch(stdout, ROAST);
 });
 
 test('no internal keys anywhere', () => {
@@ -232,7 +238,7 @@ const MONTH = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1
 const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/;
 const YEAR = /\b(19|20)\d{2}\b/;
 
-test('default share content (all three cards and the copied text): no private details, no dates outside the period line', async () => {
+test('default share content (all three cards and the copied text): no private details, no "roast", no dates outside the period line', async () => {
   const data: ShareModule = await import(pathToFileURL(join(WEB_SHARE, 'data.ts')).href);
   const layout: LayoutModule = await import(pathToFileURL(join(WEB_SHARE, 'layout.ts')).href);
   for (const [name, s] of Object.entries(runs)) {
@@ -259,6 +265,8 @@ test('default share content (all three cards and the copied text): no private de
       const label = `${name}/${spec.card}${'chargeId' in spec ? `/${spec.chargeId}` : ''}`;
       const all = texts.join('\n');
       assert.ok(all.includes(share.dates), `${label}: the exact dates travel with the label`);
+      // Card text is built from share-safe fields only (no repo names, receipts or quotes by default).
+      assert.doesNotMatch(all, ROAST, label);
       for (const b of bad) {
         const re = new RegExp(`\\b${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
         assert.ok(!re.test(all), `${label}: contains ${b}`);

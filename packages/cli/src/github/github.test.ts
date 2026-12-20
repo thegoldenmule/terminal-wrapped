@@ -102,7 +102,7 @@ test('buildGitHubStats: meta, exact totals, calendar, story, ranked charges, per
   assert.ok(!('weekday' in s.calendar[0]));
   assert.ok(s.story.acts.length >= 4, 'acceptance: a story with 4+ acts');
   assert.equal(s.story.months.length, 13);
-  assert.match(s.story.closing, /^Now for the roast\. \d+ offenses follow\.$/);
+  assert.match(s.story.closing, /^\d+ things we couldn't help noticing\. Worst first\.$/);
   assert.notEqual(s.shame.persona.id, 'clean');
   assert.ok(s.shame.callbacks.length >= 1 && s.shame.callbacks.length <= 3);
   assert.ok(s.shame.score >= 0 && s.shame.score <= 100);

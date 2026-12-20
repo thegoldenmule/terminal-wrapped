@@ -52,7 +52,7 @@ describe('persona', () => {
     const clean = buildPersona([], 0);
     assert.equal(clean.id, 'clean');
     assert.equal(clean.name, 'Suspiciously Clean');
-    assert.equal(clean.sentence, 'Do something worth roasting.');
+    assert.equal(clean.sentence, 'Make one mistake publicly. For morale.');
     const low = buildPersona([item('force-pushes', 10), item('late-night', 9)], 14);
     assert.equal(low.id, 'clean');
     assert.equal(low.sideOf, undefined);

@@ -1,4 +1,4 @@
-/** Calendar facts and date wording shared by the story and the callbacks. Pure. */
+/** Calendar facts and date wording for the story. Pure. */
 import type { DayCount } from '../../analytics/models';
 import type { DetectorContext, GitHubDataset } from '../types';
 

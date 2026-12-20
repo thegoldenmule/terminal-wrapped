@@ -21,10 +21,10 @@ export function ghostTowns(ds: GitHubDataset, ctx: DetectorContext): ShameDraft 
   const n = ghosts.length;
   // Repo pages left unread hold the oldest repos, so an incomplete list is a lower bound.
   const lead = ds.reposComplete ? `**${fmt(n)}**` : `At least **${fmt(n)}**`;
-  let summary = `${lead} of your repos ${n === 1 ? 'has' : 'have'} had no push in six months or more.`;
-  if (withIssues) summary += ` **${fmt(withIssues)}** of them still ${withIssues === 1 ? 'has' : 'have'} open issues.`;
-  else if (starred) summary += ` **${fmt(starred)}** of them still ${starred === 1 ? 'has' : 'have'} stargazers.`;
-  if (dusty) summary += ` Another **${fmt(dusty)}** ${dusty === 1 ? 'is' : 'are'} gathering dust.`;
+  let summary = `${lead} of your repos ${n === 1 ? 'has' : 'have'} had no push in six months or more. A thriving portfolio.`;
+  if (withIssues) summary += ` **${fmt(withIssues)}** of them still ${withIssues === 1 ? 'has' : 'have'} open issues. Very patient issues.`;
+  else if (starred) summary += ` **${fmt(starred)}** of them still ${starred === 1 ? 'has' : 'have'} stargazers. Bless them.`;
+  if (dusty) summary += ` Another **${fmt(dusty)}** ${dusty === 1 ? 'is' : 'are'} gathering dust. Give it time.`;
   return makeItem({
     id: 'ghost-towns',
     title: chargeTitle['ghost-towns'],
@@ -60,7 +60,7 @@ export function abandonedNewRepos(ds: GitHubDataset, ctx: DetectorContext): Sham
     id: 'abandoned-new-repos',
     title: chargeTitle['abandoned-new-repos'],
     stat: plural(hits.length, 'repo') + ' abandoned in a week',
-    summary: `**${fmt(hits.length)}** ${hits.length === 1 ? 'repo' : 'repos'} created ${periodPhrase(ctx.period)}, pushed to for a week at most, then left alone for two months or more.`,
+    summary: `**${fmt(hits.length)}** ${hits.length === 1 ? 'repo' : 'repos'} created ${periodPhrase(ctx.period)}, pushed to for a week at most, then left alone for two months or more. Big plans, short attention span.`,
     count: hits.length,
     severity: hits.length >= 10 ? 3 : hits.length >= 5 ? 2 : 1,
     basis: 'exact',

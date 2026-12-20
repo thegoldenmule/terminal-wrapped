@@ -39,16 +39,16 @@ export const CHARGE_AXIS: Record<GitHubShameId, Axis> = {
 
 /** In table order: ties between axes go to the earlier one. */
 export const PERSONAS: Record<PersonaId, Omit<Persona, 'id' | 'sideOf'>> = {
-  outlaw: { name: 'The Outlaw', line: 'Rules were present. They were not consulted.', sentence: 'Go 90 days without --force.' },
+  outlaw: { name: 'The Outlaw', line: 'Rules were present. They were not consulted.', sentence: 'Go 90 days without --force. Supervised.' },
   undertaker: { name: 'The Undertaker', line: 'Starts things. Buries them. Starts more things.', sentence: 'Archive one repo a day until the grief passes.' },
-  'rubber-stamp': { name: 'The Human Rubber Stamp', line: 'Trusts everyone. Reads nothing.', sentence: 'Leave one real comment per review.' },
+  'rubber-stamp': { name: 'The Human Rubber Stamp', line: 'Trusts everyone. Reads nothing.', sentence: 'Read one diff to the end. Any diff.' },
   ghost: { name: 'The Ghost', line: 'Was requested. Did not appear.', sentence: 'Reply to everyone. Start with "sorry for the delay".' },
-  arsonist: { name: 'The Arsonist Firefighter', line: 'First on the scene. Every time.', sentence: 'Get one green build before each opinion.' },
-  retraction: { name: 'The Walking Retraction', line: 'Confident, then corrected.', sentence: 'Measure for twenty hours. Then cut.' },
-  'robot-manager': { name: 'The Middle Manager of Robots', line: 'Delegates upward, downward and to a language model.', sentence: 'Write one function by hand. Unassisted.' },
-  'commit-poet': { name: 'The Commit Poet', line: 'Says very little. Says it badly.', sentence: 'Write a body paragraph on every commit.' },
+  arsonist: { name: 'The Arsonist Firefighter', line: 'First on the scene. Every time.', sentence: 'Wait for green once. See how it feels.' },
+  retraction: { name: 'The Walking Retraction', line: 'Confident, then corrected.', sentence: 'Be right the first time. Once. Pick a day.' },
+  'robot-manager': { name: 'The Middle Manager of Robots', line: 'Delegates upward, downward and to a language model.', sentence: 'Write one function by hand. Tell nobody.' },
+  'commit-poet': { name: 'The Commit Poet', line: 'Says very little. Says it badly.', sentence: 'Write one commit message with a verb and an object.' },
   vampire: { name: 'The Vampire', line: 'Ships in the dark.', sentence: 'Commit once in daylight. Supervised.' },
-  clean: { name: 'Suspiciously Clean', line: 'Nobody is this tidy.', sentence: 'Do something worth roasting.' },
+  clean: { name: 'Suspiciously Clean', line: 'Nobody is this tidy.', sentence: 'Make one mistake publicly. For morale.' },
 };
 
 const AXIS_ORDER = Object.keys(PERSONAS).filter((k) => k !== 'clean') as Axis[];

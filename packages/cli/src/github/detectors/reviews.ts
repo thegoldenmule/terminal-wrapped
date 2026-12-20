@@ -51,7 +51,7 @@ export function rubberStamp(ds: GitHubDataset, ctx: DetectorContext): ShameDraft
     id: 'rubber-stamp',
     title: chargeTitle['rubber-stamp'],
     stat: plural(hits.length, 'rubber stamp'),
-    summary: `**${fmt(hits.length)}** pull ${hits.length === 1 ? 'request' : 'requests'} approved faster than a person reads. Record${onFile(b)}: **${fmt(top.lines)} lines** in **${fmtDuration(top.secs)}**, or **${fmt(top.lpm)} lines a minute**. Zero comments.`,
+    summary: `**${fmt(hits.length)}** pull ${hits.length === 1 ? 'request' : 'requests'} approved faster than a person reads. Record${onFile(b)}: **${fmt(top.lines)} lines** in **${fmtDuration(top.secs)}**, or **${fmt(top.lpm)} lines a minute**. Zero comments. Speed-reading is clearly a gift.`,
     count: hits.length,
     severity: tier(maxLines, 500, 1000),
     ...b,
@@ -87,7 +87,7 @@ export function lgtmHuge(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | 
     id: 'lgtm-huge',
     title: chargeTitle['lgtm-huge'],
     stat: plural(hits.length, 'blind approval'),
-    summary: `**${fmt(hits.length)}** ${hits.length === 1 ? 'approval' : 'approvals'} on diffs of 1,000+ lines or 40+ files, with **zero** inline comments. The largest${onFile(b)}: **${fmt(hits[0].lines)} lines**. No questions were asked.`,
+    summary: `**${fmt(hits.length)}** ${hits.length === 1 ? 'approval' : 'approvals'} on diffs of 1,000+ lines or 40+ files, with **zero** inline comments. The largest${onFile(b)}: **${fmt(hits[0].lines)} lines**. It must have been perfect.`,
     count: hits.length,
     severity: tier(hits.length, 2, 5),
     ...b,
@@ -181,8 +181,8 @@ export function ignoredReviews(ds: GitHubDataset, ctx: DetectorContext): ShameDr
   const oldest = flagged[0]?.days ?? 0;
   const pendingTotal = Math.max(flagged.length, 0);
   const parts: string[] = [];
-  if (pendingTotal) parts.push(`**${fmt(pendingTotal)}** review ${pendingTotal === 1 ? 'request is' : 'requests are'} still waiting on you, the oldest for **${fmt(oldest)} ${Math.round(oldest) === 1 ? 'day' : 'days'}**.`);
-  if (closed) parts.push(`**${fmt(closed)}** ${closed === 1 ? 'PR was' : 'PRs were'} closed without the review ${closed === 1 ? 'it' : 'they'} asked you for.`);
+  if (pendingTotal) parts.push(`**${fmt(pendingTotal)}** review ${pendingTotal === 1 ? 'request is' : 'requests are'} still waiting on you, the oldest for **${fmt(oldest)} ${Math.round(oldest) === 1 ? 'day' : 'days'}**. It's fine. They're fine.`);
+  if (closed) parts.push(`**${fmt(closed)}** ${closed === 1 ? 'PR was' : 'PRs were'} closed without the review ${closed === 1 ? 'it' : 'they'} asked you for. Low-maintenance teammates.`);
   return makeItem({
     id: 'ignored-reviews',
     title: chargeTitle['ignored-reviews'],
