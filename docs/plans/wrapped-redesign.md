@@ -1,3 +1,5 @@
+> Deck order, voice and copy: superseded by sarcastic-deck.md.
+
 # GitHub Wrapped: stories redesign
 
 This file wins over `roast-contract.md` on **presentation, voice and copy**. Everything else in that contract stands: data, fetch, ranking, scoring, persona axes, privacy, truth rules (section 0), share privacy (`toShareData` is the only path to share content, `shareLine` never `summary`, opt-ins off by default).
