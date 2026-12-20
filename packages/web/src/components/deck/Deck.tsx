@@ -31,7 +31,7 @@ export interface DeckProps {
 const INTERACTIVE = 'a,button,input,select,textarea,label,summary,details,canvas,[role="button"],[role="radio"],[data-no-advance]';
 const SWIPE_PX = 50;
 const DRAG_PX = 10;
-const WIDE = new Set<Slide['kind']>(['share', 'episodes', 'offense-theme', 'said-did', 'byline']);
+const WIDE = new Set<Slide['kind']>(['share', 'episodes', 'offense-theme', 'solo', 'solo-beat', 'said-did', 'byline']);
 
 export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckProps) {
   const reduce = useReducedMotion();

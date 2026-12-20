@@ -114,7 +114,8 @@ function noCharges(gh: GitHubStats): void {
   gh.shame.persona = { ...CLEAN };
   gh.shame.callbacks = [];
   gh.shame.wrongTally = { total: 0, reverted: 0, selfReverts: 0, concessions: 0, notPlanned: 0, changesRequested: 0 };
-  for (const act of gh.story.acts) act.beats = act.beats.filter((b) => b.kind !== 'teaser');
+  // blink-merge is a solo slide; without it the deck shows the clean state
+  for (const act of gh.story.acts) act.beats = act.beats.filter((b) => b.kind !== 'teaser' && b.id !== 'blink-merge');
   gh.story.closing = 'Nothing to report. Suspicious.';
 }
 

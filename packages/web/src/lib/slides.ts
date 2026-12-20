@@ -4,7 +4,8 @@
  *
  * Order (a slide appears only when its data exists):
  *   cold open → Episodes → The Announcement → The Byline →
- *   up to 3 Claude slides (one may be said-vs-did) → themed offense slides (or Suspiciously Clean)
+ *   up to 3 Claude slides (one may be said-vs-did) → the offense section: solo jokes (cowboy-merge,
+ *   blink-merge, lgtm-huge) interleaved with the themed slides (or Suspiciously Clean)
  *   → The Reveal → Share.
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
  *
@@ -12,12 +13,12 @@
  * share are always ink.
  */
 
-import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, Testimony } from '../api/types';
+import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
-import { aiName, BYLINE_ID, themeGroups, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
+import { aiName, BYLINE_ID, offenseSection, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
 
 interface Base {
   /** stable across renders; the React key and the slide's DOM marker */
@@ -46,6 +47,8 @@ export type Slide = Base &
     | ({ kind: 'sighting' } & ClaudeSlideBase)
     | ({ kind: 'said-did'; item: ShameItem } & ClaudeSlideBase)
     | { kind: 'claude-hidden'; hiddenCount: number }
+    | { kind: 'solo'; item: ShameItem }
+    | { kind: 'solo-beat'; beat: StoryBeat }
     | { kind: 'offense-theme'; def: OffenseThemeDef; hero: ShameItem; also: AlsoLine[] }
     | { kind: 'clean' }
     | { kind: 'reveal' }
@@ -104,19 +107,18 @@ export function buildSlides({ github, testimony, hidden }: DeckInput): Slide[] {
 
   pushClaude(slides, testimony, hidden, items, nextTheme);
 
-  const groups = themeGroups(github);
-  for (const g of groups) {
-    slides.push({
-      key: `theme-${g.def.id}`,
-      kind: 'offense-theme',
-      theme: nextTheme(),
-      heading: g.hero.shareLine,
-      def: g.def,
-      hero: g.hero,
-      also: g.also,
-    });
+  const section = offenseSection(github);
+  for (const e of section) {
+    const theme = nextTheme();
+    if (e.type === 'theme') {
+      slides.push({ key: `theme-${e.def.id}`, kind: 'offense-theme', theme, heading: e.hero.shareLine, def: e.def, hero: e.hero, also: e.also });
+    } else if (e.kind === 'offense') {
+      slides.push({ key: `solo-${e.item.id}`, kind: 'solo', theme, heading: e.item.shareLine, item: e.item });
+    } else {
+      slides.push({ key: `solo-${e.beat.id}`, kind: 'solo-beat', theme, heading: plainText(e.beat.headline), beat: e.beat });
+    }
   }
-  if (groups.length === 0 && !byline) {
+  if (section.length === 0 && !byline) {
     slides.push({ key: 'clean', kind: 'clean', theme: nextTheme(), heading: `${COPY.cleanTitle} ${COPY.cleanKicker}` });
   }
 

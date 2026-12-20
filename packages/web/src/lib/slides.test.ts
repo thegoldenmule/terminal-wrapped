@@ -7,7 +7,7 @@ import { busiestDays } from './calendar.ts';
 import { COPY, revealCallbacks, runnerUp, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
 import { buildSlides, slideNumberOf, storyMarks, type Slide } from './slides.ts';
-import { aiName, OFFENSE_THEMES, themeGroups } from './themes.ts';
+import { aiName, interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
 
 const mock = JSON.parse(readFileSync(new URL('../../public/stats.json', import.meta.url), 'utf8')) as Stats;
 const none = new Set<SightingType>();
@@ -46,6 +46,7 @@ test('full mock: the deck order of the spec', () => {
   assert.ok(firsts.every((i) => i >= 0), `every kind present: ${k.join(',')}`);
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 5);
+  assert.deepEqual(k.filter((x) => x === 'solo' || x === 'solo-beat'), ['solo', 'solo-beat']);
   assert.ok(k.length >= 13 && k.length <= 16, `13–16 slides, got ${k.length}`);
   for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona', 'day', 'artists']) {
     assert.ok(!(k as string[]).includes(cut), cut);
@@ -71,19 +72,100 @@ test('headings are plain text', () => {
 });
 
 test('themes: grouped by the fixed map, hero is the best rank, beats fold in as also-lines', () => {
-  const g = withItems([item('rubber-stamp', 4), item('cowboy-merge', 2), item('lgtm-huge', 7), item('bot-babysitter', 9), item('merged-red', 1)]);
+  const g = withItems([item('rubber-stamp', 4), item('terminal-approvals', 2), item('bot-babysitter', 9), item('merged-red', 1)]);
   const groups = themeGroups(g);
   assert.deepEqual(groups.map((x) => x.def.id), ['self-service', 'rules']);
   const self = groups[0];
-  assert.equal(self.hero.id, 'cowboy-merge');
+  assert.equal(self.hero.id, 'terminal-approvals');
   assert.equal(self.also.length, 2);
   assert.deepEqual(self.also[0], { kind: 'offense', item: g.shame.items[0] });
   assert.equal(self.also[1].kind, 'beat');
-  assert.equal(self.also[1].kind === 'beat' && self.also[1].beat.id, 'blink-merge');
+  assert.equal(self.also[1].kind === 'beat' && self.also[1].beat.id, 'pr-jump');
   const slides = buildSlides({ github: g, hidden: none });
   const theme = slides.find((s) => s.kind === 'offense-theme');
   assert.ok(theme && theme.kind === 'offense-theme');
-  assert.equal(theme.heading, 'Share cowboy-merge');
+  assert.equal(theme.heading, 'Share terminal-approvals');
+});
+
+/** The offense section's slides as short tags: solo ids and theme ids. */
+function section(slides: Slide[]): string[] {
+  return slides.flatMap((s) =>
+    s.kind === 'solo' ? [s.item.id] : s.kind === 'solo-beat' ? [s.beat.id] : s.kind === 'offense-theme' ? [s.def.id] : [],
+  );
+}
+
+/** Keep only these full beats in the story. */
+function withBeats(g: GitHubStats, ids: string[]): GitHubStats {
+  const copy = clone(g);
+  for (const act of copy.story.acts) act.beats = act.beats.filter((b) => b.kind === 'teaser' || ids.includes(b.id));
+  return copy;
+}
+
+test('solos: cowboy-merge, blink-merge and lgtm-huge leave Self-Service and get a slide each', () => {
+  for (const t of OFFENSE_THEMES) {
+    for (const id of ['cowboy-merge', 'lgtm-huge']) assert.ok(!(t.offenses as string[]).includes(id), `${t.id} ${id}`);
+    assert.ok(!t.beats.includes('blink-merge'), t.id);
+  }
+  const g = withItems([item('cowboy-merge', 1, { receipts: [{ source: 'github', label: 'me/a#1' }, { source: 'github', label: 'me/a#2' }] }), item('lgtm-huge', 2)]);
+  const slides = buildSlides({ github: g, hidden: none });
+  const cowboy = slides.find((s) => s.key === 'solo-cowboy-merge');
+  assert.ok(cowboy && cowboy.kind === 'solo' && cowboy.heading === 'Share cowboy-merge');
+  const blink = slides.find((s) => s.key === 'solo-blink-merge');
+  assert.ok(blink && blink.kind === 'solo-beat');
+  assert.equal(blink.heading, 'Merged 13 seconds after opening.');
+  assert.equal(blink.beat.body, 'A thorough review, by hummingbird standards.');
+  // pr-jump on its own does not make a Self-Service slide: it needs an offense
+  assert.deepEqual(section(slides), ['cowboy-merge', 'blink-merge', 'lgtm-huge']);
+});
+
+test('the offense section: solos and themes interleave, absent ones skipped', () => {
+  // the real-data shape: three solos, no Self-Service remainder, four themes
+  const real = withItems([
+    item('cowboy-merge', 3),
+    item('lgtm-huge', 6),
+    item('merged-red', 1),
+    item('force-pushes', 4),
+    item('commit-crimes', 2),
+    item('stale-prs', 5),
+    item('ignored-reviews', 7),
+    item('ai-coauthor', 8),
+  ]);
+  assert.deepEqual(section(buildSlides({ github: real, hidden: none })), [
+    'cowboy-merge',
+    'rules',
+    'blink-merge',
+    'in-writing',
+    'lgtm-huge',
+    'graveyard',
+    'left-on-read',
+  ]);
+  assert.deepEqual(
+    offenseSection(real).map((e) => e.type),
+    ['solo', 'theme', 'solo', 'theme', 'solo', 'theme', 'theme'],
+  );
+
+  // the mock: no lgtm-huge, a Self-Service remainder
+  assert.deepEqual(section(deck(mock)), ['cowboy-merge', 'self-service', 'blink-merge', 'rules', 'in-writing', 'graveyard', 'left-on-read']);
+
+  // a missing solo closes the gap; solos left over run on after the themes
+  const noBlink = withBeats(real, []);
+  assert.deepEqual(section(buildSlides({ github: noBlink, hidden: none })), ['cowboy-merge', 'rules', 'lgtm-huge', 'in-writing', 'graveyard', 'left-on-read']);
+  const oneTheme = withItems([item('cowboy-merge', 1), item('lgtm-huge', 2), item('ghost-towns', 3)]);
+  assert.deepEqual(section(buildSlides({ github: oneTheme, hidden: none })), ['cowboy-merge', 'graveyard', 'blink-merge', 'lgtm-huge']);
+  assert.deepEqual(interleave(['a', 'b', 'c'], [1, 2, 3, 4]), ['a', 1, 'b', 2, 'c', 3, 4]);
+  assert.deepEqual(interleave([], [1, 2]), [1, 2]);
+  assert.deepEqual(interleave(['a', 'b'], []), ['a', 'b']);
+});
+
+test('the offense section: only solos means no Self-Service slide, and no clean slide', () => {
+  const g = withItems([item('cowboy-merge', 1)]);
+  const k = buildSlides({ github: g, hidden: none }).map((s) => s.kind);
+  assert.ok(!k.includes('offense-theme') && !k.includes('clean'));
+  assert.deepEqual(section(buildSlides({ github: g, hidden: none })), ['cowboy-merge', 'blink-merge']);
+  // only the blink-merge beat still counts as something to report
+  const beatOnly = withItems([]);
+  assert.deepEqual(section(buildSlides({ github: beatOnly, hidden: none })), ['blink-merge']);
+  assert.ok(!buildSlides({ github: beatOnly, hidden: none }).some((s) => s.kind === 'clean'));
 });
 
 test('themes: empty themes are skipped, ids appear in at most one theme', () => {

@@ -1,11 +1,13 @@
 /**
- * The offenses, by theme. The Byline (ai-coauthor) gets its own slide. Each themed slide leads with
+ * The offenses. The Byline (ai-coauthor) gets its own slide, a plaque. Three solo jokes get a slide
+ * each: an offense's share line, its stat (count-up) and one receipt "For example"; or a story beat's
+ * headline with its body as the punchline. Each themed slide leads with
  * its best-ranked offense's share line, its stat as the punchline (count-up), one receipt "For
  * example", up to two "Also:" lines and "Brag about this". No offense at all → "Nothing to report."
  * Every offense links to #charge-{id} in See everything.
  */
 
-import type { ShameItem } from '../../../api/types';
+import type { ShameItem, StoryBeat } from '../../../api/types';
 import { chargeAnchorId, splitStat } from '../../../lib/charges';
 import { COPY, runnerUp } from '../../../lib/copy';
 import { aiName, type AlsoLine, type OffenseThemeDef } from '../../../lib/themes';
@@ -15,7 +17,7 @@ import { CountUpText } from '../../motion/CountUp';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
-import { PRIMARY, SECONDARY, TITLE } from '../styles';
+import { DISPLAY, PRIMARY, SECONDARY, TITLE } from '../styles';
 
 const COMPACT = 'px-4 py-2 text-sm sm:px-6 sm:py-3 sm:text-base';
 
@@ -93,6 +95,86 @@ export function BylineSlide({ item, login, onShare, headingId }: { item: ShameIt
   );
 }
 
+/** The receipt box, "For example". */
+function Example({ receipt }: { receipt: ShameItem['receipts'][number] }) {
+  return (
+    <Reveal className="rounded-2xl bg-panel p-3 sm:p-5">
+      <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.forExample}</p>
+      <ReceiptItem receipt={receipt} size="lg" />
+    </Reveal>
+  );
+}
+
+/** Brag + the paper trail, for an offense that leads a slide. */
+function OffenseButtons({ item, onShare }: { item: ShameItem; onShare(): void }) {
+  return (
+    <Reveal className="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
+      <BragButton item={item} onShare={onShare} compact />
+      <a href={`#${chargeAnchorId(item.id)}`} className={`${SECONDARY} ${COMPACT}`}>
+        The paper trail
+      </a>
+    </Reveal>
+  );
+}
+
+/** One offense, one joke: the share line, the stat, one receipt. */
+export function SoloSlide({ item, onShare, headingId }: { item: ShameItem; onShare(): void; headingId: string }) {
+  const example = item.receipts[0];
+  const sampled = item.basis === 'sample' && !!item.footnote;
+  return (
+    <div className="grid min-w-0 gap-y-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-center md:gap-x-12">
+      <div className="min-w-0">
+        <Reveal>
+          <SlideHeading id={headingId} className={DISPLAY}>
+            {item.shareLine}
+          </SlideHeading>
+        </Reveal>
+        <Reveal className="mt-5 sm:mt-6">
+          <HeroStat stat={item.stat} sampled={sampled} />
+        </Reveal>
+      </div>
+      <div className="min-w-0">
+        {example && <Example receipt={example} />}
+        {sampled && (
+          <Reveal>
+            <Footnote text={COPY.sampleNote} marker className="mt-4" />
+          </Reveal>
+        )}
+        <OffenseButtons item={item} onShare={onShare} />
+      </div>
+    </div>
+  );
+}
+
+/** One story beat, one joke: the headline big, the body under it as the punchline. */
+export function SoloBeatSlide({ beat, headingId }: { beat: StoryBeat; headingId: string }) {
+  const sampled = beat.basis === 'sample' && !!beat.footnote;
+  return (
+    <div className="min-w-0">
+      <Reveal pop>
+        <SlideHeading id={headingId} className="max-w-5xl font-black leading-[0.92] tracking-tighter text-[clamp(2.8rem,min(11vw,11vh),6.5rem)]">
+          <RichText text={beat.headline} />
+          {sampled && (
+            <span aria-hidden="true" className="align-top text-[0.4em] text-muted">
+              *
+            </span>
+          )}
+        </SlideHeading>
+      </Reveal>
+      {beat.body && (
+        <Reveal>
+          <RichText as="p" text={beat.body} className={`mt-6 max-w-3xl ${TITLE}`} />
+        </Reveal>
+      )}
+      {beat.footnote && (
+        <Reveal>
+          <Footnote text={beat.footnote} marker={sampled} className="mt-5" />
+        </Reveal>
+      )}
+    </div>
+  );
+}
+
 function Also({ line }: { line: AlsoLine }) {
   if (line.kind === 'beat') {
     const { beat } = line;
@@ -151,12 +233,7 @@ export function ThemeSlide({
         </Reveal>
       </div>
       <div className="min-w-0">
-        {example && (
-          <Reveal className="rounded-2xl bg-panel p-3 sm:p-5">
-            <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.forExample}</p>
-            <ReceiptItem receipt={example} size="lg" />
-          </Reveal>
-        )}
+        {example && <Example receipt={example} />}
         {also.length > 0 && (
           <Reveal className="mt-5">
             <p className="text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.also}</p>
@@ -172,12 +249,7 @@ export function ThemeSlide({
             <Footnote text={COPY.sampleNote} marker className="mt-4" />
           </Reveal>
         )}
-        <Reveal className="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
-          <BragButton item={hero} onShare={onShare} compact />
-          <a href={`#${chargeAnchorId(hero.id)}`} className={`${SECONDARY} ${COMPACT}`}>
-            The paper trail
-          </a>
-        </Reveal>
+        <OffenseButtons item={hero} onShare={onShare} />
       </div>
     </div>
   );

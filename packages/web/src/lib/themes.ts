@@ -1,8 +1,9 @@
 /**
- * Offense themes: the fixed map from offense ids (and a few story beats) to the deck's themed
- * slides. Each theme's best-ranked offense is the hero; the other offenses and the folded-in beats
- * become at most two "Also:" lines. A theme with no offenses is skipped. Ids not listed here
- * (ai-coauthor has its own slide) appear only in See everything.
+ * The offense section: three solo jokes (cowboy-merge, blink-merge, lgtm-huge), each on its own
+ * slide, and the fixed map from offense ids (and a few story beats) to the themed slides. Each
+ * theme's best-ranked offense is the hero; the other offenses and the folded-in beats become at most
+ * two "Also:" lines. A theme with no offenses is skipped. Solos and themes interleave so the solos
+ * are spread out. Ids not listed here (ai-coauthor has its own slide) appear only in See everything.
  * Pure; type imports only (runs under node --test).
  */
 
@@ -21,8 +22,8 @@ export const OFFENSE_THEMES: OffenseThemeDef[] = [
   {
     id: 'self-service',
     name: 'Self-Service',
-    offenses: ['cowboy-merge', 'rubber-stamp', 'lgtm-huge', 'bot-babysitter', 'terminal-approvals', 'approved-then-reverted'],
-    beats: ['blink-merge', 'pr-jump'],
+    offenses: ['rubber-stamp', 'bot-babysitter', 'terminal-approvals', 'approved-then-reverted'],
+    beats: ['pr-jump'],
   },
   {
     id: 'rules',
@@ -48,6 +49,14 @@ export const OFFENSE_THEMES: OffenseThemeDef[] = [
     offenses: ['ignored-reviews', 'ghosted-issues', 'rejected-issues', 'changes-requested'],
     beats: [],
   },
+];
+
+/** One joke per slide, in this order: an offense (share line, stat, one receipt) or a full beat. */
+export type SoloDef = { kind: 'offense'; id: GitHubShameId } | { kind: 'beat'; id: string };
+export const SOLOS: SoloDef[] = [
+  { kind: 'offense', id: 'cowboy-merge' },
+  { kind: 'beat', id: 'blink-merge' },
+  { kind: 'offense', id: 'lgtm-huge' },
 ];
 
 /** The offense with its own slide (The Byline). */
@@ -107,4 +116,43 @@ export function themeGroups(github: GitHubStats): ThemeGroup[] {
     groups.push({ def, hero, also });
   }
   return groups;
+}
+
+export type Solo = { kind: 'offense'; item: ShameItem } | { kind: 'beat'; beat: StoryBeat };
+
+/** The solos that exist, in SOLOS order. */
+export function solos(github: GitHubStats): Solo[] {
+  const byId = new Map(github.shame.items.map((i) => [i.id, i]));
+  const beats = fullBeats(github);
+  const out: Solo[] = [];
+  for (const def of SOLOS) {
+    if (def.kind === 'offense') {
+      const item = byId.get(def.id);
+      if (item) out.push({ kind: 'offense', item });
+    } else {
+      const beat = beats.get(def.id);
+      if (beat) out.push({ kind: 'beat', beat });
+    }
+  }
+  return out;
+}
+
+/** solo1, theme1, solo2, theme2, …, then whatever is left of the longer list. */
+export function interleave<S, T>(solos: S[], themes: T[]): (S | T)[] {
+  const out: (S | T)[] = [];
+  for (let i = 0; i < Math.max(solos.length, themes.length); i++) {
+    if (i < solos.length) out.push(solos[i]);
+    if (i < themes.length) out.push(themes[i]);
+  }
+  return out;
+}
+
+export type SectionEntry = ({ type: 'solo' } & Solo) | ({ type: 'theme' } & ThemeGroup);
+
+/** The offense section in deck order. */
+export function offenseSection(github: GitHubStats): SectionEntry[] {
+  return interleave<SectionEntry, SectionEntry>(
+    solos(github).map((s) => ({ type: 'solo', ...s })),
+    themeGroups(github).map((g) => ({ type: 'theme', ...g })),
+  );
 }
