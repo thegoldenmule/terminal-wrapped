@@ -1,0 +1,158 @@
+{
+  "data": {
+    "rateLimit": {
+      "cost": 2,
+      "remaining": 4900,
+      "resetAt": "2026-12-20T13:00:00Z"
+    },
+    "openAuthored": {
+      "issueCount": 2,
+      "nodes": [
+        {
+          "number": 101,
+          "title": "WIP: new auth flow",
+          "url": "https://github.com/acme/api/pull/101",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2025-11-03T12:00:00.000Z",
+          "updatedAt": "2025-11-03T12:00:00.000Z",
+          "mergedAt": null,
+          "closedAt": null,
+          "additions": 50,
+          "deletions": 10,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/api",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          }
+        },
+        {
+          "number": 160,
+          "title": "Try a CSS-in-JS rewrite",
+          "url": "https://github.com/acme/web/pull/160",
+          "state": "OPEN",
+          "isDraft": true,
+          "createdAt": "2026-08-22T12:00:00.000Z",
+          "updatedAt": "2026-08-22T12:00:00.000Z",
+          "mergedAt": null,
+          "closedAt": null,
+          "additions": 50,
+          "deletions": 10,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          }
+        }
+      ]
+    },
+    "pending": {
+      "issueCount": 2,
+      "nodes": [
+        {
+          "number": 210,
+          "title": "Add OpenAPI spec",
+          "url": "https://github.com/acme/api/pull/210",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2026-07-23T12:00:00.000Z",
+          "updatedAt": "2026-07-23T12:00:00.000Z",
+          "mergedAt": null,
+          "closedAt": null,
+          "additions": 50,
+          "deletions": 10,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "erin",
+            "__typename": "User"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/api",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          },
+          "requests": {
+            "nodes": [
+              {
+                "__typename": "ReviewRequestedEvent",
+                "createdAt": "2026-07-30T12:00:00.000Z",
+                "requestedReviewer": {
+                  "__typename": "User",
+                  "login": "octocat"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "number": 170,
+          "title": "Accessibility fixes",
+          "url": "https://github.com/acme/web/pull/170",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2026-11-30T12:00:00.000Z",
+          "updatedAt": "2026-11-30T12:00:00.000Z",
+          "mergedAt": null,
+          "closedAt": null,
+          "additions": 50,
+          "deletions": 10,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "frank",
+            "__typename": "User"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "requests": {
+            "nodes": []
+          }
+        }
+      ]
+    }
+  }
+}

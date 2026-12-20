@@ -1,0 +1,84 @@
+{
+  "data": {
+    "rateLimit": {
+      "cost": 1,
+      "remaining": 4900,
+      "resetAt": "2026-12-20T13:00:00Z"
+    },
+    "user": {
+      "repositories": {
+        "totalCount": 6,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        },
+        "nodes": [
+          {
+            "nameWithOwner": "octocat/todo-app-9000",
+            "url": "https://github.com/octocat/todo-app-9000",
+            "isPrivate": false,
+            "isArchived": false,
+            "isFork": false,
+            "pushedAt": "2026-03-03T18:00:00Z",
+            "createdAt": "2026-03-01T09:00:00Z",
+            "stargazerCount": 0,
+            "description": "The last todo app I will ever write",
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            },
+            "languages": {
+              "edges": [
+                {
+                  "size": 3000,
+                  "node": {
+                    "name": "TypeScript",
+                    "color": "#3178c6"
+                  }
+                }
+              ]
+            },
+            "openIssues": {
+              "totalCount": 0
+            },
+            "openPrs": {
+              "totalCount": 0
+            }
+          },
+          {
+            "nameWithOwner": "octocat/fork-of-thing",
+            "url": "https://github.com/octocat/fork-of-thing",
+            "isPrivate": false,
+            "isArchived": false,
+            "isFork": true,
+            "pushedAt": "2024-07-03T12:00:00.000Z",
+            "createdAt": "2024-07-03T12:00:00.000Z",
+            "stargazerCount": 0,
+            "description": null,
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            },
+            "languages": {
+              "edges": [
+                {
+                  "size": 10000,
+                  "node": {
+                    "name": "TypeScript",
+                    "color": "#3178c6"
+                  }
+                }
+              ]
+            },
+            "openIssues": {
+              "totalCount": 0
+            },
+            "openPrs": {
+              "totalCount": 0
+            }
+          }
+        ]
+      }
+    }
+  }
+}

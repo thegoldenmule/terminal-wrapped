@@ -15,6 +15,7 @@ import { parseBashHistory } from './parsers/bash';
 import { parseFishHistory } from './parsers/fish';
 import { parseSimpleHistory } from './parsers/simple';
 import { HistoryFileNotFoundError, HistoryParseError } from '../util/errors';
+import { resolveDateRange, isInRange, isUnbounded, type DateFilters } from '../util/dateRange';
 
 export interface ParseHistoryOptions {
   /** Maximum number of commands to return (most recent N) */
@@ -89,45 +90,17 @@ export async function parseHistory(
 }
 
 /**
- * Filter events by date range
+ * Filter events by date range (inclusive; events without timestamps are kept)
  */
 export function filterEventsByDate(
   events: CommandEvent[],
-  options: {
-    since?: Date;
-    until?: Date;
-    year?: number;
-  }
+  options: DateFilters
 ): CommandEvent[] {
-  let { since, until } = options;
-  const { year } = options;
-
-  // Convert year to date range
-  if (year !== undefined) {
-    since = new Date(year, 0, 1); // Jan 1
-    until = new Date(year, 11, 31, 23, 59, 59, 999); // Dec 31
-  }
-
-  if (!since && !until) {
+  const range = resolveDateRange(options);
+  if (isUnbounded(range)) {
     return events;
   }
-
-  return events.filter(event => {
-    // If event has no timestamp, include it (we can't filter)
-    if (!event.timestamp) {
-      return true;
-    }
-
-    if (since && event.timestamp < since) {
-      return false;
-    }
-
-    if (until && event.timestamp > until) {
-      return false;
-    }
-
-    return true;
-  });
+  return events.filter(event => isInRange(event.timestamp, range));
 }
 
 // Re-export types and utilities

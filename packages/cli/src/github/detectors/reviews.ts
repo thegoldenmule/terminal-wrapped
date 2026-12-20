@@ -1,0 +1,192 @@
+/** Review detectors: rubber-stamp, lgtm-huge, approved-then-reverted, bot-babysitter, ignored-reviews. */
+import { LGTM_RE } from '../../analytics/text';
+import { inRange } from '../range';
+import type { DetectorContext, GhPullRequest, GhReview, GhShameResult, GitHubDataset } from '../types';
+import { daysBetween, fmt, fmtDuration, HOUR_MS, isBotPr, linesOf, ms, myReviews, plural, reviewAnchor } from '../util';
+import { makeItem, tier } from './common';
+
+const isEmptyOrLgtm = (body: string | undefined) => !body || !body.trim() || LGTM_RE.test(body.trim());
+
+function myApprovals(pr: GhPullRequest, ctx: DetectorContext): GhReview[] {
+  return myReviews(pr, ctx.login).filter((r) => r.state === 'APPROVED' && inRange(r.submittedAt, ctx));
+}
+
+export interface StampHit {
+  pr: GhPullRequest;
+  review: GhReview;
+  lines: number;
+  secs: number;
+  lpm: number;
+}
+
+/** Approvals that were (almost certainly) not read. */
+export function findRubberStamps(ds: GitHubDataset, ctx: DetectorContext): StampHit[] {
+  const hits: StampHit[] = [];
+  for (const pr of ds.reviewedPrs ?? []) {
+    if (isBotPr(pr)) continue;
+    const lines = linesOf(pr);
+    if (lines === null || lines < 100) continue;
+    for (const r of myApprovals(pr, ctx)) {
+      const anchor = reviewAnchor(pr, r, ctx.login);
+      const secs = Math.max(0, (ms(r.submittedAt) - anchor) / 1000);
+      if (!Number.isFinite(secs)) continue;
+      const lpm = lines / Math.max(secs / 60, 0.25);
+      if (r.inlineComments === 0 && isEmptyOrLgtm(r.body) && (lpm >= 200 || (lines >= 500 && secs <= 120))) {
+        hits.push({ pr, review: r, lines, secs, lpm });
+        break; // one per PR
+      }
+    }
+  }
+  return hits.sort((a, b) => b.lpm - a.lpm);
+}
+
+export function rubberStamp(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+  const hits = findRubberStamps(ds, ctx);
+  if (!hits.length) return null;
+  const maxLines = Math.max(...hits.map((h) => h.lines));
+  const top = hits[0];
+  return makeItem({
+    id: 'rubber-stamp',
+    title: 'Rubber Stamp Award',
+    stat: plural(hits.length, 'rubber stamp'),
+    summary: `You approved **${fmt(hits.length)}** PRs faster than humanly readable. Record: **${fmt(top.lines)} lines** in **${fmtDuration(top.secs)}** (that's **${fmt(top.lpm)} lines/min**). Zero comments.`,
+    count: hits.length,
+    severity: tier(maxLines, 500, 1000),
+    metric: { label: 'fastest read', value: Math.round(top.lpm), unit: 'lines/min' },
+    receipts: hits.map((h) =>
+      ctx.receipt({
+        repo: h.pr.repo,
+        suffix: `#${h.pr.number}`,
+        title: h.pr.title,
+        url: h.review.url ?? h.pr.url,
+        at: h.review.submittedAt,
+        metric: `${fmt(h.lines)} lines in ${fmtDuration(h.secs)}`,
+        quote: h.review.body,
+      }),
+    ),
+    facts: { n: hits.length, lines: fmt(top.lines), secs: fmtDuration(top.secs) },
+  });
+}
+
+export function lgtmHuge(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+  const hits: { pr: GhPullRequest; r: GhReview; lines: number }[] = [];
+  for (const pr of ds.reviewedPrs ?? []) {
+    if (isBotPr(pr)) continue;
+    const lines = linesOf(pr) ?? 0;
+    if (!(lines >= 1000 || (pr.changedFiles ?? 0) >= 40)) continue;
+    const r = myApprovals(pr, ctx).find((x) => x.inlineComments === 0);
+    if (r) hits.push({ pr, r, lines });
+  }
+  if (!hits.length) return null;
+  hits.sort((a, b) => b.lines - a.lines);
+  return makeItem({
+    id: 'lgtm-huge',
+    title: 'LGTM, Allegedly',
+    stat: plural(hits.length, 'blind approval'),
+    summary: `**${fmt(hits.length)}** approvals on 1,000+ line diffs with **zero** inline comments. The biggest: **${fmt(hits[0].lines)} lines**. You either trust everyone or read nothing.`,
+    count: hits.length,
+    severity: tier(hits.length, 2, 5),
+    metric: { label: 'biggest blind approval', value: hits[0].lines, unit: 'lines' },
+    receipts: hits.map((h) =>
+      ctx.receipt({
+        repo: h.pr.repo,
+        suffix: `#${h.pr.number}`,
+        title: h.pr.title,
+        url: h.r.url ?? h.pr.url,
+        at: h.r.submittedAt,
+        metric: `${fmt(h.lines)} lines · ${fmt(h.pr.changedFiles ?? 0)} files · 0 comments`,
+        quote: h.r.body,
+      }),
+    ),
+    facts: { n: hits.length, lines: fmt(hits[0].lines) },
+  });
+}
+
+export function approvedThenReverted(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+  const hits: { pr: GhPullRequest; r: GhReview; hours: number | null }[] = [];
+  for (const pr of ds.reviewedPrs ?? []) {
+    if (pr.state !== 'MERGED' || !pr.revertedBy?.length) continue;
+    const r = myApprovals(pr, ctx)[0];
+    if (!r) continue;
+    const rev = pr.revertedBy[0];
+    const h = rev.mergedAt && pr.mergedAt ? (ms(rev.mergedAt) - ms(pr.mergedAt)) / HOUR_MS : null;
+    hits.push({ pr, r, hours: h !== null && Number.isFinite(h) ? h : null });
+  }
+  if (!hits.length) return null;
+  hits.sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
+  return makeItem({
+    id: 'approved-then-reverted',
+    title: 'Approved, Then Reverted',
+    stat: plural(hits.length, 'approval', 'approvals') + ' reverted',
+    summary: `You put your name on **${fmt(hits.length)}** PRs that later got reverted. Great review. Very thorough.`,
+    count: hits.length,
+    severity: hits.length >= 3 ? 3 : 2,
+    receipts: hits.map((h) =>
+      ctx.receipt({
+        repo: h.pr.repo,
+        suffix: `#${h.pr.number}`,
+        title: h.pr.title,
+        url: h.pr.url,
+        at: h.r.submittedAt,
+        metric: h.hours !== null ? `you approved; reverted ${fmtDuration(h.hours * 3600)} after merge` : 'you approved; later reverted',
+      }),
+    ),
+    facts: { n: hits.length },
+  });
+}
+
+export function botBabysitter(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+  const hits: { pr: GhPullRequest; r: GhReview }[] = [];
+  for (const pr of ds.reviewedPrs ?? []) {
+    if (!isBotPr(pr)) continue;
+    const r = myApprovals(pr, ctx)[0];
+    if (r) hits.push({ pr, r });
+  }
+  if (hits.length < 10) return null;
+  hits.sort((a, b) => b.r.submittedAt.localeCompare(a.r.submittedAt));
+  const bots = new Set(hits.map((h) => h.pr.author.replace(/\[bot\]$/, '')));
+  return makeItem({
+    id: 'bot-babysitter',
+    title: "Dependabot's Best Friend",
+    stat: plural(hits.length, 'bot PR') + ' approved',
+    summary: `You approved **${fmt(hits.length)}** PRs written by bots (${[...bots].slice(0, 3).map((b) => `**${b}**`).join(', ')}). The robots thank you for your service.`,
+    count: hits.length,
+    severity: 1,
+    receipts: hits.map((h) =>
+      ctx.receipt({ repo: h.pr.repo, suffix: `#${h.pr.number}`, title: h.pr.title, url: h.pr.url, at: h.r.submittedAt, metric: `approved a ${h.pr.author} PR` }),
+    ),
+    facts: { n: hits.length },
+  });
+}
+
+export function ignoredReviews(ds: GitHubDataset, ctx: DetectorContext): GhShameResult | null {
+  const flagged: { pr: GhPullRequest; days: number; since: string }[] = [];
+  for (const pr of ds.pendingReviewRequests ?? []) {
+    if (pr.state !== 'OPEN' || pr.author.toLowerCase() === ctx.login.toLowerCase()) continue;
+    const since = pr.reviewRequestedAt?.[ctx.login] ?? pr.createdAt;
+    const days = daysBetween(since, ctx.now);
+    if (days >= 7) flagged.push({ pr, days, since });
+  }
+  const closed = ds.counts?.ignoredClosed ?? 0;
+  const count = flagged.length + closed;
+  if (!count) return null;
+  flagged.sort((a, b) => b.days - a.days);
+  const oldest = flagged[0]?.days ?? 0;
+  const pendingTotal = Math.max(flagged.length, 0);
+  const parts: string[] = [];
+  if (pendingTotal) parts.push(`**${fmt(pendingTotal)}** review ${pendingTotal === 1 ? 'request is' : 'requests are'} still waiting on you, the oldest for **${fmt(oldest)} days**.`);
+  if (closed) parts.push(`**${fmt(closed)}** PRs gave up and closed while still waiting on you.`);
+  return makeItem({
+    id: 'ignored-reviews',
+    title: 'Left on Read',
+    stat: plural(count, 'review') + ' ignored',
+    summary: parts.join(' '),
+    count,
+    severity: oldest >= 90 || closed >= 20 ? 3 : oldest >= 30 || closed >= 5 ? 2 : 1,
+    metric: oldest ? { label: 'longest wait', value: Math.round(oldest), unit: 'days' } : undefined,
+    receipts: flagged.map((f) =>
+      ctx.receipt({ repo: f.pr.repo, suffix: `#${f.pr.number}`, title: f.pr.title, url: f.pr.url, at: f.since, metric: `waiting ${fmt(f.days)} days` }),
+    ),
+    facts: { pending: pendingTotal, days: fmt(oldest), closed },
+  });
+}

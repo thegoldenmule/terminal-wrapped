@@ -142,7 +142,7 @@ export function generateHighlights(stats: Partial<Stats>): Highlight[] {
   }
 
   // Clean coder (low destructive count relative to total)
-  if (stats.quirky && stats.meta) {
+  if (stats.quirky && stats.meta && stats.meta.totalCommands > 0) {
     const destructiveRatio = stats.quirky.destructiveCount / stats.meta.totalCommands;
     if (destructiveRatio < 0.001 && stats.meta.totalCommands > 1000) {
       highlights.push({

@@ -1,0 +1,731 @@
+{
+  "data": {
+    "rateLimit": {
+      "cost": 3,
+      "remaining": 4900,
+      "resetAt": "2026-12-20T13:00:00Z"
+    },
+    "search": {
+      "issueCount": 16,
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "cursor:2"
+      },
+      "nodes": [
+        {
+          "number": 600,
+          "title": "Hotfix prod config",
+          "url": "https://github.com/acme/api/pull/600",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-12-12T11:00:00.000Z",
+          "updatedAt": "2026-12-12T12:00:00Z",
+          "mergedAt": "2026-12-12T12:00:00Z",
+          "closedAt": "2026-12-12T12:00:00Z",
+          "additions": 40,
+          "deletions": 4,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "octocat"
+          },
+          "repository": {
+            "nameWithOwner": "acme/api",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-12-12T11:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 0,
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {
+          "number": 601,
+          "title": "Disable flaky test",
+          "url": "https://github.com/acme/api/pull/601",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-11-28T11:00:00.000Z",
+          "updatedAt": "2026-11-28T12:00:00Z",
+          "mergedAt": "2026-11-28T12:00:00Z",
+          "closedAt": "2026-11-28T12:00:00Z",
+          "additions": 50,
+          "deletions": 4,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "octocat"
+          },
+          "repository": {
+            "nameWithOwner": "acme/api",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-11-28T11:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 0,
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {
+          "number": 602,
+          "title": "Bump timeout",
+          "url": "https://github.com/acme/api/pull/602",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-11-14T11:00:00.000Z",
+          "updatedAt": "2026-11-14T12:00:00Z",
+          "mergedAt": "2026-11-14T12:00:00Z",
+          "closedAt": "2026-11-14T12:00:00Z",
+          "additions": 60,
+          "deletions": 4,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "octocat"
+          },
+          "repository": {
+            "nameWithOwner": "acme/api",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-11-14T11:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 0,
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {
+          "number": 603,
+          "title": "Quick fix for login",
+          "url": "https://github.com/acme/api/pull/603",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-10-31T11:00:00.000Z",
+          "updatedAt": "2026-10-31T12:00:00Z",
+          "mergedAt": "2026-10-31T12:00:00Z",
+          "closedAt": "2026-10-31T12:00:00Z",
+          "additions": 70,
+          "deletions": 4,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "octocat"
+          },
+          "repository": {
+            "nameWithOwner": "acme/api",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-10-31T11:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 0,
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {
+          "number": 12,
+          "title": "Solo change",
+          "url": "https://github.com/octocat/tool/pull/12",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-11-10T12:00:00.000Z",
+          "updatedAt": "2026-11-10T12:00:00.000Z",
+          "mergedAt": "2026-11-10T12:00:00.000Z",
+          "closedAt": "2026-11-10T12:00:00.000Z",
+          "additions": 50,
+          "deletions": 10,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "octocat"
+          },
+          "repository": {
+            "nameWithOwner": "octocat/tool",
+            "isPrivate": false,
+            "owner": {
+              "login": "octocat"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-11-10T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 0,
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {
+          "number": 140,
+          "title": "Refactor build pipeline",
+          "url": "https://github.com/acme/web/pull/140",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-10-11T12:00:00.000Z",
+          "updatedAt": "2026-10-12T12:00:00.000Z",
+          "mergedAt": "2026-10-12T12:00:00.000Z",
+          "closedAt": "2026-10-12T12:00:00.000Z",
+          "additions": 300,
+          "deletions": 120,
+          "changedFiles": 18,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "alice"
+          },
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-10-11T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1,
+            "nodes": [
+              {
+                "author": {
+                  "login": "alice",
+                  "__typename": "User"
+                },
+                "state": "APPROVED",
+                "submittedAt": "2026-10-12T00:00:00.000Z",
+                "comments": {
+                  "totalCount": 0
+                }
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "ERROR"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 14
+          }
+        },
+        {
+          "number": 420,
+          "title": "Add retry logic to webhooks",
+          "url": "https://github.com/acme/api/pull/420",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-10-31T12:00:00.000Z",
+          "updatedAt": "2026-11-10T12:00:00.000Z",
+          "mergedAt": "2026-11-10T12:00:00.000Z",
+          "closedAt": "2026-11-10T12:00:00.000Z",
+          "additions": 50,
+          "deletions": 10,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "bob"
+          },
+          "repository": {
+            "nameWithOwner": "acme/api",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-10-31T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 4,
+            "nodes": [
+              {
+                "author": {
+                  "login": "bob",
+                  "__typename": "User"
+                },
+                "state": "CHANGES_REQUESTED",
+                "submittedAt": "2026-11-01T12:00:00.000Z",
+                "comments": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "author": {
+                  "login": "bob",
+                  "__typename": "User"
+                },
+                "state": "CHANGES_REQUESTED",
+                "submittedAt": "2026-11-04T12:00:00.000Z",
+                "comments": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "author": {
+                  "login": "carol",
+                  "__typename": "User"
+                },
+                "state": "CHANGES_REQUESTED",
+                "submittedAt": "2026-11-06T12:00:00.000Z",
+                "comments": {
+                  "totalCount": 0
+                }
+              },
+              {
+                "author": {
+                  "login": "bob",
+                  "__typename": "User"
+                },
+                "state": "APPROVED",
+                "submittedAt": "2026-11-09T12:00:00.000Z",
+                "comments": {
+                  "totalCount": 0
+                }
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {
+          "number": 431,
+          "title": "Switch to new ORM",
+          "url": "https://github.com/acme/api/pull/431",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-11-20T12:00:00.000Z",
+          "updatedAt": "2026-11-21T12:00:00.000Z",
+          "mergedAt": "2026-11-21T12:00:00.000Z",
+          "closedAt": "2026-11-21T12:00:00.000Z",
+          "additions": 12034,
+          "deletions": 8201,
+          "changedFiles": 214,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "carol"
+          },
+          "repository": {
+            "nameWithOwner": "acme/api",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "TypeScript",
+              "color": "#3178c6"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-11-20T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              },
+              {
+                "createdAt": "2026-11-21T15:00:00.000Z",
+                "source": {
+                  "__typename": "PullRequest",
+                  "title": "Revert \"Switch to new ORM\"",
+                  "url": "https://github.com/acme/api/pull/432",
+                  "merged": true,
+                  "mergedAt": "2026-11-21T15:00:00.000Z",
+                  "author": {
+                    "login": "carol"
+                  }
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1,
+            "nodes": [
+              {
+                "author": {
+                  "login": "carol",
+                  "__typename": "User"
+                },
+                "state": "APPROVED",
+                "submittedAt": "2026-11-21T07:12:00.000Z",
+                "comments": {
+                  "totalCount": 0
+                }
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {
+          "number": 150,
+          "title": "Experiment: dark mode v1",
+          "url": "https://github.com/acme/web/pull/150",
+          "state": "CLOSED",
+          "isDraft": false,
+          "createdAt": "2026-08-22T12:00:00.000Z",
+          "updatedAt": "2026-10-08T12:00:00.000Z",
+          "mergedAt": null,
+          "closedAt": "2026-10-08T12:00:00.000Z",
+          "additions": 50,
+          "deletions": 10,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-08-22T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 0,
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {
+          "number": 7,
+          "title": "Top secret launch plan",
+          "url": "https://github.com/octocat/secret-sauce/pull/7",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-12-05T12:00:00.000Z",
+          "updatedAt": "2026-12-06T12:00:00.000Z",
+          "mergedAt": "2026-12-06T12:00:00.000Z",
+          "closedAt": "2026-12-06T12:00:00.000Z",
+          "additions": 50,
+          "deletions": 10,
+          "changedFiles": 3,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "octocat",
+            "__typename": "User"
+          },
+          "mergedBy": {
+            "login": "octocat"
+          },
+          "repository": {
+            "nameWithOwner": "octocat/secret-sauce",
+            "isPrivate": true,
+            "owner": {
+              "login": "octocat"
+            },
+            "primaryLanguage": {
+              "name": "Go",
+              "color": "#00ADD8"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-12-05T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1,
+            "nodes": [
+              {
+                "author": {
+                  "login": "alice",
+                  "__typename": "User"
+                },
+                "state": "APPROVED",
+                "submittedAt": "2026-12-06T00:00:00.000Z",
+                "comments": {
+                  "totalCount": 0
+                }
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "oid": "ffffffffffffffffffffffffffffffffffffffff",
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          },
+          "forcePushes": {
+            "totalCount": 0
+          }
+        },
+        {}
+      ]
+    }
+  }
+}

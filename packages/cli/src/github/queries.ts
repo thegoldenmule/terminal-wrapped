@@ -1,0 +1,214 @@
+/**
+ * GraphQL operations (written against the public GitHub schema).
+ *
+ * NOTE: GraphQL could not be exercised live in the development sandbox; these shapes are
+ * covered by hand-built fixtures only. Every operation declares only the variables it uses
+ * (GraphQL rejects unused variables) and requests rateLimit where it is cheap.
+ */
+
+export const REPO_FIELDS = /* GraphQL */ `
+fragment RepoFields on Repository {
+  nameWithOwner url isPrivate isArchived isFork pushedAt createdAt stargazerCount
+  description primaryLanguage { name color }
+  languages(first: 5, orderBy: {field: SIZE, direction: DESC}) { edges { size node { name color } } }
+  openIssues: issues(states: OPEN) { totalCount }
+  openPrs: pullRequests(states: OPEN) { totalCount }
+}`;
+
+export const PR_CORE = /* GraphQL */ `
+fragment PrCore on PullRequest {
+  number title url state isDraft createdAt updatedAt mergedAt closedAt
+  additions deletions changedFiles totalCommentsCount
+  author { login __typename }
+  mergedBy { login }
+  repository { nameWithOwner isPrivate owner { login } primaryLanguage { name color } }
+}`;
+
+export const XREFS = /* GraphQL */ `
+fragment Xrefs on PullRequest {
+  xrefs: timelineItems(itemTypes: [CROSS_REFERENCED_EVENT], last: 10) {
+    nodes {
+      ... on CrossReferencedEvent {
+        createdAt
+        source { __typename ... on PullRequest { title url merged mergedAt author { login } } }
+      }
+    }
+  }
+}`;
+
+const REPOS_CONNECTION = `
+    repositories(first: 100, after: $after, ownerAffiliations: [OWNER], isFork: false,
+                 orderBy: {field: PUSHED_AT, direction: DESC}) {
+      totalCount pageInfo { hasNextPage endCursor } nodes { ...RepoFields }
+    }`;
+
+export const PROFILE_QUERY = /* GraphQL */ `
+query Profile($login: String!, $from: DateTime!, $to: DateTime!, $after: String) {
+  rateLimit { cost remaining resetAt }
+  user(login: $login) {
+    login name avatarUrl createdAt
+    contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions totalIssueContributions totalPullRequestContributions
+      totalPullRequestReviewContributions totalRepositoriesWithContributedCommits
+      totalRepositoryContributions restrictedContributionsCount
+      contributionCalendar { totalContributions weeks { contributionDays { date weekday contributionCount } } }
+      commitContributionsByRepository(maxRepositories: 25) {
+        contributions { totalCount }
+        repository { nameWithOwner url isPrivate primaryLanguage { name color } }
+      }
+      pullRequestContributionsByRepository(maxRepositories: 25) {
+        contributions { totalCount } repository { nameWithOwner url isPrivate primaryLanguage { name color } }
+      }
+      pullRequestReviewContributionsByRepository(maxRepositories: 25) {
+        contributions { totalCount } repository { nameWithOwner url isPrivate primaryLanguage { name color } }
+      }
+    }${REPOS_CONNECTION}
+  }
+}
+${REPO_FIELDS}`;
+
+export const REPOS_QUERY = /* GraphQL */ `
+query Repos($login: String!, $after: String) {
+  rateLimit { cost remaining resetAt }
+  user(login: $login) {${REPOS_CONNECTION}
+  }
+}
+${REPO_FIELDS}`;
+
+/** Aliased issueCount searches. Keys = GhCounts fields. */
+export const COUNT_KEYS = [
+  'prsOpened',
+  'prsMerged',
+  'prsClosedUnmerged',
+  'prsReviewed',
+  'issuesOpened',
+  'issuesNotPlanned',
+  'ignoredClosed',
+  'revertPrs',
+  'pendingRequests',
+] as const;
+export type CountKey = (typeof COUNT_KEYS)[number];
+
+export const COUNTS_QUERY = /* GraphQL */ `
+query Counts(${COUNT_KEYS.map((k) => `$${k}: String!`).join(', ')}) {
+  rateLimit { cost remaining resetAt }
+${COUNT_KEYS.map((k) => `  ${k}: search(query: $${k}, type: ISSUE, first: 1) { issueCount }`).join('\n')}
+}`;
+
+export const AUTHORED_PRS_QUERY = /* GraphQL */ `
+query AuthoredPrs($q: String!, $first: Int!, $after: String) {
+  rateLimit { cost remaining resetAt }
+  search(query: $q, type: ISSUE, first: $first, after: $after) {
+    issueCount pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        ...PrCore ...Xrefs
+        reviews(first: 30) { totalCount nodes { author { login __typename } state submittedAt comments { totalCount } } }
+        commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
+        forcePushes: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], first: 1) { totalCount }
+      }
+    }
+  }
+}
+${PR_CORE}
+${XREFS}`;
+
+export const REVIEWED_PRS_QUERY = /* GraphQL */ `
+query ReviewedPrs($q: String!, $login: String!, $first: Int!, $after: String) {
+  rateLimit { cost remaining resetAt }
+  search(query: $q, type: ISSUE, first: $first, after: $after) {
+    issueCount pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        ...PrCore ...Xrefs
+        reviews(first: 1) { totalCount }
+        myReviews: reviews(author: $login, first: 10) {
+          nodes {
+            state submittedAt body url commit { committedDate }
+            comments(first: 10) { totalCount nodes { body createdAt url } }
+          }
+        }
+        requests: timelineItems(itemTypes: [REVIEW_REQUESTED_EVENT, READY_FOR_REVIEW_EVENT], first: 15) {
+          nodes {
+            __typename
+            ... on ReviewRequestedEvent { createdAt requestedReviewer { __typename ... on User { login } } }
+            ... on ReadyForReviewEvent { createdAt }
+          }
+        }
+      }
+    }
+  }
+}
+${PR_CORE}
+${XREFS}`;
+
+export const OPEN_LISTS_QUERY = /* GraphQL */ `
+query OpenLists($qOpen: String!, $qPending: String!) {
+  rateLimit { cost remaining resetAt }
+  openAuthored: search(query: $qOpen, type: ISSUE, first: 30) {
+    issueCount
+    nodes { ... on PullRequest { ...PrCore } }
+  }
+  pending: search(query: $qPending, type: ISSUE, first: 30) {
+    issueCount
+    nodes {
+      ... on PullRequest {
+        ...PrCore
+        requests: timelineItems(itemTypes: [REVIEW_REQUESTED_EVENT], last: 5) {
+          nodes { ... on ReviewRequestedEvent { createdAt requestedReviewer { __typename ... on User { login } } } }
+        }
+      }
+    }
+  }
+}
+${PR_CORE}`;
+
+export const AUTHORED_ISSUES_QUERY = /* GraphQL */ `
+query AuthoredIssues($q: String!, $after: String) {
+  rateLimit { cost remaining resetAt }
+  search(query: $q, type: ISSUE, first: 50, after: $after) {
+    issueCount pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on Issue {
+        number title url state stateReason createdAt closedAt
+        repository { nameWithOwner isPrivate owner { login } }
+        comments(first: 20) { totalCount nodes { author { login } createdAt } }
+      }
+    }
+  }
+}`;
+
+export const MY_COMMENTS_QUERY = /* GraphQL */ `
+query MyComments($login: String!, $after: String) {
+  rateLimit { cost remaining resetAt }
+  user(login: $login) {
+    issueComments(first: 100, after: $after, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        body createdAt updatedAt url
+        repository { nameWithOwner isPrivate owner { login } }
+        issue { number title }
+        pullRequest { number title }
+      }
+    }
+  }
+}`;
+
+/** --gh-deep: review-thread replies + per-commit CI on your own PRs. */
+export const AUTHORED_PR_THREADS_QUERY = /* GraphQL */ `
+query AuthoredPrThreads($q: String!, $first: Int!, $after: String) {
+  rateLimit { cost remaining resetAt }
+  search(query: $q, type: ISSUE, first: $first, after: $after) {
+    issueCount pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        url number title
+        repository { nameWithOwner isPrivate owner { login } }
+        reviewThreads(first: 30) {
+          nodes { comments(first: 10) { nodes { author { login } body createdAt url } } }
+        }
+        commits(last: 20) { nodes { commit { statusCheckRollup { state } } } }
+      }
+    }
+  }
+}`;

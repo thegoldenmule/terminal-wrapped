@@ -12,6 +12,7 @@ import { aggregateParameters } from './aggregates/parameters';
 import { aggregateSecrets } from './aggregates/secrets';
 import { aggregateQuirky } from './aggregates/quirky';
 import { generateHighlights } from './highlights';
+import { resolveDateRange, isInRange, isUnbounded, formatLocalDate } from '../util/dateRange';
 
 // Version from package.json (will be updated during build)
 const VERSION = '0.1.0';
@@ -23,6 +24,8 @@ export interface CalculateStatsOptions {
   since?: Date;
   /** Include commands on or before this date */
   until?: Date;
+  /** Set when `events` were already filtered with the same options (skips re-filtering) */
+  preFiltered?: boolean;
 }
 
 /**
@@ -33,7 +36,7 @@ export function calculateStats(
   options: CalculateStatsOptions = {}
 ): Stats {
   // Apply date filters
-  const filteredEvents = filterByDate(events, options);
+  const filteredEvents = options.preFiltered ? events : filterByDate(events, options);
 
   // Run all aggregations
   const { topCommands, topFullCommands, totalCommands, distinctCommands } = aggregateCommands(filteredEvents);
@@ -61,8 +64,8 @@ export function calculateStats(
       },
       filters: {
         year: options.year,
-        since: options.since?.toISOString().split('T')[0],
-        until: options.until?.toISOString().split('T')[0],
+        since: options.since ? formatLocalDate(options.since) : undefined,
+        until: options.until ? formatLocalDate(options.until) : undefined,
       },
       sources: { shell: totalCommands > 0, claude: false, github: false },
     },
@@ -94,41 +97,17 @@ export function calculateStats(
 }
 
 /**
- * Filter events by date range
+ * Filter events by date range (inclusive; events without timestamps are kept)
  */
 function filterByDate(
   events: CommandEvent[],
   options: CalculateStatsOptions
 ): CommandEvent[] {
-  let { since, until } = options;
-  const { year } = options;
-
-  // Convert year to date range
-  if (year !== undefined) {
-    since = new Date(year, 0, 1);
-    until = new Date(year, 11, 31, 23, 59, 59, 999);
-  }
-
-  if (!since && !until) {
+  const range = resolveDateRange(options);
+  if (isUnbounded(range)) {
     return events;
   }
-
-  return events.filter(event => {
-    // If event has no timestamp, include it (can't filter)
-    if (!event.timestamp) {
-      return true;
-    }
-
-    if (since && event.timestamp < since) {
-      return false;
-    }
-
-    if (until && event.timestamp > until) {
-      return false;
-    }
-
-    return true;
-  });
+  return events.filter(event => isInRange(event.timestamp, range));
 }
 
 // Re-export types

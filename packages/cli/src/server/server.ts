@@ -24,6 +24,9 @@ export interface ServerResult {
 
 const MAX_PORT_ATTEMPTS = 5;
 
+/** Only listen on loopback: stats.json can contain private repo names and quotes. */
+const HOST = '127.0.0.1';
+
 /**
  * Start the Express server to serve the web app
  */
@@ -69,7 +72,7 @@ export async function startServer(options: StartServerOptions): Promise<ServerRe
     throw new ServerStartError('Failed to start server after multiple attempts', initialPort);
   }
 
-  const url = `http://localhost:${actualPort}`;
+  const url = `http://${HOST}:${actualPort}`;
 
   return {
     url,
@@ -84,7 +87,7 @@ export async function startServer(options: StartServerOptions): Promise<ServerRe
  */
 function tryListen(app: express.Application, port: number): Promise<Server> {
   return new Promise((resolve, reject) => {
-    const server = app.listen(port, () => {
+    const server = app.listen(port, HOST, () => {
       resolve(server);
     });
 

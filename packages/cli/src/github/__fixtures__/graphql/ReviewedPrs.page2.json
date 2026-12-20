@@ -1,0 +1,390 @@
+{
+  "data": {
+    "rateLimit": {
+      "cost": 3,
+      "remaining": 4900,
+      "resetAt": "2026-12-20T13:00:00Z"
+    },
+    "search": {
+      "issueCount": 16,
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": null
+      },
+      "nodes": [
+        {
+          "number": 505,
+          "title": "Bump lodash from 4.17.5 to 4.17.6",
+          "url": "https://github.com/acme/web/pull/505",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-10-16T12:00:00.000Z",
+          "updatedAt": "2026-10-16T13:00:00.000Z",
+          "mergedAt": "2026-10-16T13:00:00.000Z",
+          "closedAt": "2026-10-16T13:00:00.000Z",
+          "additions": 3,
+          "deletions": 3,
+          "changedFiles": 2,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "dependabot[bot]",
+            "__typename": "Bot"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-10-16T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1
+          },
+          "myReviews": {
+            "nodes": [
+              {
+                "state": "APPROVED",
+                "submittedAt": "2026-10-16T12:30:00.000Z",
+                "body": "",
+                "url": "https://github.com/acme/web/pull/505#pullrequestreview-505",
+                "commit": null,
+                "comments": {
+                  "totalCount": 0,
+                  "nodes": []
+                }
+              }
+            ]
+          },
+          "requests": {
+            "nodes": []
+          }
+        },
+        {
+          "number": 506,
+          "title": "Bump lodash from 4.17.6 to 4.17.7",
+          "url": "https://github.com/acme/web/pull/506",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-10-07T12:00:00.000Z",
+          "updatedAt": "2026-10-07T13:00:00.000Z",
+          "mergedAt": "2026-10-07T13:00:00.000Z",
+          "closedAt": "2026-10-07T13:00:00.000Z",
+          "additions": 3,
+          "deletions": 3,
+          "changedFiles": 2,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "dependabot[bot]",
+            "__typename": "Bot"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-10-07T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1
+          },
+          "myReviews": {
+            "nodes": [
+              {
+                "state": "APPROVED",
+                "submittedAt": "2026-10-07T12:30:00.000Z",
+                "body": "",
+                "url": "https://github.com/acme/web/pull/506#pullrequestreview-506",
+                "commit": null,
+                "comments": {
+                  "totalCount": 0,
+                  "nodes": []
+                }
+              }
+            ]
+          },
+          "requests": {
+            "nodes": []
+          }
+        },
+        {
+          "number": 507,
+          "title": "Bump lodash from 4.17.7 to 4.17.8",
+          "url": "https://github.com/acme/web/pull/507",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-09-28T12:00:00.000Z",
+          "updatedAt": "2026-09-28T13:00:00.000Z",
+          "mergedAt": "2026-09-28T13:00:00.000Z",
+          "closedAt": "2026-09-28T13:00:00.000Z",
+          "additions": 3,
+          "deletions": 3,
+          "changedFiles": 2,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "dependabot[bot]",
+            "__typename": "Bot"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-09-28T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1
+          },
+          "myReviews": {
+            "nodes": [
+              {
+                "state": "APPROVED",
+                "submittedAt": "2026-09-28T12:30:00.000Z",
+                "body": "",
+                "url": "https://github.com/acme/web/pull/507#pullrequestreview-507",
+                "commit": null,
+                "comments": {
+                  "totalCount": 0,
+                  "nodes": []
+                }
+              }
+            ]
+          },
+          "requests": {
+            "nodes": []
+          }
+        },
+        {
+          "number": 508,
+          "title": "Bump lodash from 4.17.8 to 4.17.9",
+          "url": "https://github.com/acme/web/pull/508",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-09-19T12:00:00.000Z",
+          "updatedAt": "2026-09-19T13:00:00.000Z",
+          "mergedAt": "2026-09-19T13:00:00.000Z",
+          "closedAt": "2026-09-19T13:00:00.000Z",
+          "additions": 3,
+          "deletions": 3,
+          "changedFiles": 2,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "dependabot[bot]",
+            "__typename": "Bot"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-09-19T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1
+          },
+          "myReviews": {
+            "nodes": [
+              {
+                "state": "APPROVED",
+                "submittedAt": "2026-09-19T12:30:00.000Z",
+                "body": "",
+                "url": "https://github.com/acme/web/pull/508#pullrequestreview-508",
+                "commit": null,
+                "comments": {
+                  "totalCount": 0,
+                  "nodes": []
+                }
+              }
+            ]
+          },
+          "requests": {
+            "nodes": []
+          }
+        },
+        {
+          "number": 509,
+          "title": "Bump lodash from 4.17.9 to 4.17.10",
+          "url": "https://github.com/acme/web/pull/509",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-09-10T12:00:00.000Z",
+          "updatedAt": "2026-09-10T13:00:00.000Z",
+          "mergedAt": "2026-09-10T13:00:00.000Z",
+          "closedAt": "2026-09-10T13:00:00.000Z",
+          "additions": 3,
+          "deletions": 3,
+          "changedFiles": 2,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "dependabot[bot]",
+            "__typename": "Bot"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-09-10T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1
+          },
+          "myReviews": {
+            "nodes": [
+              {
+                "state": "APPROVED",
+                "submittedAt": "2026-09-10T12:30:00.000Z",
+                "body": "",
+                "url": "https://github.com/acme/web/pull/509#pullrequestreview-509",
+                "commit": null,
+                "comments": {
+                  "totalCount": 0,
+                  "nodes": []
+                }
+              }
+            ]
+          },
+          "requests": {
+            "nodes": []
+          }
+        },
+        {
+          "number": 510,
+          "title": "Bump lodash from 4.17.10 to 4.17.11",
+          "url": "https://github.com/acme/web/pull/510",
+          "state": "MERGED",
+          "isDraft": false,
+          "createdAt": "2026-09-01T12:00:00.000Z",
+          "updatedAt": "2026-09-01T13:00:00.000Z",
+          "mergedAt": "2026-09-01T13:00:00.000Z",
+          "closedAt": "2026-09-01T13:00:00.000Z",
+          "additions": 3,
+          "deletions": 3,
+          "changedFiles": 2,
+          "totalCommentsCount": 0,
+          "author": {
+            "login": "dependabot[bot]",
+            "__typename": "Bot"
+          },
+          "mergedBy": null,
+          "repository": {
+            "nameWithOwner": "acme/web",
+            "isPrivate": false,
+            "owner": {
+              "login": "acme"
+            },
+            "primaryLanguage": {
+              "name": "JavaScript",
+              "color": "#f1e05a"
+            }
+          },
+          "xrefs": {
+            "nodes": [
+              {
+                "createdAt": "2026-09-01T12:00:00.000Z",
+                "source": {
+                  "__typename": "Issue"
+                }
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1
+          },
+          "myReviews": {
+            "nodes": [
+              {
+                "state": "APPROVED",
+                "submittedAt": "2026-09-01T12:30:00.000Z",
+                "body": "",
+                "url": "https://github.com/acme/web/pull/510#pullrequestreview-510",
+                "commit": null,
+                "comments": {
+                  "totalCount": 0,
+                  "nodes": []
+                }
+              }
+            ]
+          },
+          "requests": {
+            "nodes": []
+          }
+        }
+      ]
+    }
+  }
+}

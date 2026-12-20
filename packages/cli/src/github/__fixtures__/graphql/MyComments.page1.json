@@ -1,0 +1,154 @@
+{
+  "data": {
+    "rateLimit": {
+      "cost": 1,
+      "remaining": 4900,
+      "resetAt": "2026-12-20T13:00:00Z"
+    },
+    "user": {
+      "issueComments": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        },
+        "nodes": [
+          {
+            "body": "Good catch, you're right - I missed that edge case.",
+            "createdAt": "2026-11-05T12:00:00.000Z",
+            "updatedAt": "2026-11-05T12:00:00.000Z",
+            "url": "https://github.com/acme/api/issues/420#issuecomment-1",
+            "repository": {
+              "nameWithOwner": "acme/api",
+              "isPrivate": false,
+              "owner": {
+                "login": "acme"
+              },
+              "primaryLanguage": {
+                "name": "TypeScript",
+                "color": "#3178c6"
+              }
+            },
+            "issue": {
+              "number": 420,
+              "title": "Add retry logic to webhooks"
+            },
+            "pullRequest": {
+              "number": 420,
+              "title": "Add retry logic to webhooks"
+            }
+          },
+          {
+            "body": "my bad, fixed in the next push",
+            "createdAt": "2026-10-12T12:00:00.000Z",
+            "updatedAt": "2026-10-12T12:00:00.000Z",
+            "url": "https://github.com/acme/web/issues/140#issuecomment-2",
+            "repository": {
+              "nameWithOwner": "acme/web",
+              "isPrivate": false,
+              "owner": {
+                "login": "acme"
+              },
+              "primaryLanguage": {
+                "name": "JavaScript",
+                "color": "#f1e05a"
+              }
+            },
+            "issue": {
+              "number": 140,
+              "title": "Refactor build pipeline"
+            },
+            "pullRequest": {
+              "number": 140,
+              "title": "Refactor build pipeline"
+            }
+          },
+          {
+            "body": "SERIOUSLY WHY IS THIS STILL BROKEN??? wtf, this is garbage",
+            "createdAt": "2026-12-10T12:00:00.000Z",
+            "updatedAt": "2026-12-10T12:00:00.000Z",
+            "url": "https://github.com/acme/web/issues/77#issuecomment-3",
+            "repository": {
+              "nameWithOwner": "acme/web",
+              "isPrivate": false,
+              "owner": {
+                "login": "acme"
+              },
+              "primaryLanguage": {
+                "name": "JavaScript",
+                "color": "#f1e05a"
+              }
+            },
+            "issue": {
+              "number": 77,
+              "title": "Build is slow on CI"
+            },
+            "pullRequest": null
+          },
+          {
+            "body": "I definately tested this. Works on my machine.",
+            "createdAt": "2026-12-06T12:00:00.000Z",
+            "updatedAt": "2026-12-06T12:00:00.000Z",
+            "url": "https://github.com/octocat/secret-sauce/issues/7#issuecomment-4",
+            "repository": {
+              "nameWithOwner": "octocat/secret-sauce",
+              "isPrivate": true,
+              "owner": {
+                "login": "octocat"
+              },
+              "primaryLanguage": {
+                "name": "Go",
+                "color": "#00ADD8"
+              }
+            },
+            "issue": {
+              "number": 7,
+              "title": "Top secret launch plan"
+            },
+            "pullRequest": {
+              "number": 7,
+              "title": "Top secret launch plan"
+            }
+          },
+          {
+            "body": "Thanks, merging now.",
+            "createdAt": "2026-11-10T12:00:00.000Z",
+            "updatedAt": "2026-11-10T12:00:00.000Z",
+            "url": "https://github.com/octocat/tool/issues/12#issuecomment-5",
+            "repository": {
+              "nameWithOwner": "octocat/tool",
+              "isPrivate": false,
+              "owner": {
+                "login": "octocat"
+              },
+              "primaryLanguage": {
+                "name": "TypeScript",
+                "color": "#3178c6"
+              }
+            },
+            "issue": {
+              "number": 12,
+              "title": "Solo change"
+            },
+            "pullRequest": {
+              "number": 12,
+              "title": "Solo change"
+            }
+          },
+          null
+        ]
+      }
+    }
+  },
+  "errors": [
+    {
+      "type": "FORBIDDEN",
+      "path": [
+        "user",
+        "issueComments",
+        "nodes",
+        5
+      ],
+      "message": "Resource protected by organization SAML enforcement. You must grant your OAuth token access to this organization."
+    }
+  ]
+}

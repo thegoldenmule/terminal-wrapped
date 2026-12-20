@@ -1,0 +1,36 @@
+{
+  "data": {
+    "rateLimit": {
+      "cost": 9,
+      "remaining": 4900,
+      "resetAt": "2026-12-20T13:00:00Z"
+    },
+    "prsOpened": {
+      "issueCount": 21
+    },
+    "prsMerged": {
+      "issueCount": 17
+    },
+    "prsClosedUnmerged": {
+      "issueCount": 2
+    },
+    "prsReviewed": {
+      "issueCount": 38
+    },
+    "issuesOpened": {
+      "issueCount": 5
+    },
+    "issuesNotPlanned": {
+      "issueCount": 2
+    },
+    "ignoredClosed": {
+      "issueCount": 6
+    },
+    "revertPrs": {
+      "issueCount": 2
+    },
+    "pendingRequests": {
+      "issueCount": 2
+    }
+  }
+}
