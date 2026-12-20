@@ -97,7 +97,7 @@ export function buildSlides({ github, testimony, hidden }: DeckInput): Slide[] {
   slides.push({ key: 'episodes', kind: 'episodes', theme: nextTheme(), heading: story.opening.headline });
 
   const post = announcement(github);
-  if (post) slides.push({ key: 'announcement', kind: 'announcement', theme: nextTheme(), heading: plainText(post.text), post });
+  if (post) slides.push({ key: 'announcement', kind: 'announcement', theme: nextTheme(), heading: plainText(post.lines[0]), post });
 
   const byline = items.get(BYLINE_ID);
   if (byline) slides.push({ key: 'byline', kind: 'byline', theme: nextTheme(), heading: byline.shareLine, item: byline });

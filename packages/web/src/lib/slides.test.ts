@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, Stats, StoryMonth } from '../api/types.ts';
-import { announcement } from './announcement.ts';
 import { topArtists } from './artists.ts';
 import { busiestDays } from './calendar.ts';
 import { COPY, revealCallbacks, scoreKicker } from './copy.ts';
@@ -185,27 +184,17 @@ test('said vs did: one at most, needs a quote and the paired offense', () => {
   assert.deepEqual(ts[2].extras.map((x) => x.type), ['separation-call', 'rare-admission']);
 });
 
-test('the announcement: full post, fallback rules, needs a merge', () => {
+test('the announcement: on the mock it is the fallback; heading is the first line; no merges, no slide', () => {
+  const a = deck(mock).find((s) => s.kind === 'announcement');
+  assert.ok(a && a.kind === 'announcement');
+  assert.equal(a.heading, 'Humbled to share I merged 912 pull requests this year. 🙏 No further questions. Agree?');
+
   const g = clone(mock.github!);
-  const full = announcement(g)!;
-  assert.match(full.text, /^Thrilled to announce I merged \*\*912 pull requests\*\* this year 🚀 Reviewed \*\*640\*\* of other people's\./);
-  assert.equal(full.applause, '👏 640');
-  assert.equal(full.caption, 'Same as your review count. Funny how that works.');
-
-  g.totals.reviewsGiven = null;
-  const noReviews = announcement(g)!;
-  assert.equal(noReviews.text, 'Excited to share I merged **912** PRs. Quality over quantity. Agree?');
-  assert.equal(noReviews.applause, null);
-
-  g.totals.reviewsGiven = 912;
-  assert.equal(announcement(g)!.caption, null, 'reviews ≥ merges → fallback');
-
-  g.totals.prsMerged = 1;
-  g.totals.reviewsGiven = null;
-  assert.equal(announcement(g)!.text, 'Excited to share I merged **1** PR. Quality over quantity. Agree?');
+  g.totals.reviewsGiven = 100;
+  const collab = buildSlides({ github: g, hidden: none }).find((s) => s.kind === 'announcement');
+  assert.equal(collab?.heading, 'Collaboration is my love language. 🤝');
 
   g.totals.prsMerged = 0;
-  assert.equal(announcement(g), null);
   assert.ok(!buildSlides({ github: g, hidden: none }).some((s) => s.kind === 'announcement'));
 });
 

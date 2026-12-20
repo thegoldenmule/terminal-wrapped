@@ -4,6 +4,7 @@
  * Story text comes from the CLI; the post is the page's own.
  */
 
+import { motion, useReducedMotion } from 'motion/react';
 import { useMemo } from 'react';
 import type { GitHubStats } from '../../../api/types';
 import type { Announcement } from '../../../lib/announcement';
@@ -154,6 +155,28 @@ export function EpisodesSlide({ github, headingId }: { github: GitHubStats; head
   );
 }
 
+/**
+ * The translation under the post, already open: it slides in after a beat. Reduced motion: at once.
+ */
+function Translation({ text }: { text: string }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      initial={reduce ? false : { opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      transition={{ delay: 0.9, duration: 0.45, ease: 'easeOut' }}
+      className="overflow-hidden"
+    >
+      <p className="mt-2 border-l-4 border-fg pl-4 font-serif text-[clamp(1.5rem,min(6vw,4.8vh),2.4rem)] italic leading-snug">
+        <span className="sr-only">Translation: </span>
+        <span aria-hidden="true">“</span>
+        {text}
+        <span aria-hidden="true">”</span>
+      </p>
+    </motion.div>
+  );
+}
+
 export function AnnouncementSlide({
   post,
   login,
@@ -163,6 +186,8 @@ export function AnnouncementSlide({
   login: string;
   headingId: string;
 }) {
+  const [first, ...rest] = post.lines;
+  const body = 'text-[clamp(1.2rem,min(4.6vw,3.6vh),1.75rem)] font-bold leading-snug';
   return (
     <div className="min-w-0">
       <Reveal pop>
@@ -178,22 +203,20 @@ export function AnnouncementSlide({
               <span className="block text-sm font-semibold text-muted">Thought leader · Open to work on main</span>
             </span>
           </header>
-          <SlideHeading id={headingId} className="mt-5 text-[clamp(1.35rem,min(5vw,4.2vh),2rem)] font-bold leading-snug">
-            <RichText text={post.text} />
+          <SlideHeading id={headingId} className={`mt-5 ${body}`}>
+            <RichText text={first} />
           </SlideHeading>
-          <footer className="mt-5 border-t border-line pt-3">
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base font-bold">
-              {post.applause ? <span>{post.applause}</span> : <span aria-hidden="true">👏 💡 ❤️</span>}
-              <span className="text-sm font-semibold text-muted">Like · Comment · Repost</span>
+          {rest.map((line) => (
+            <RichText key={line} as="p" text={line} className={`mt-3 ${body}`} />
+          ))}
+          <div className="mt-5 border-t border-line pt-3">
+            <p className="text-sm font-bold text-muted">
+              See translation <span aria-hidden="true">▾</span>
             </p>
-          </footer>
+            <Translation text={post.translation} />
+          </div>
         </article>
       </Reveal>
-      {post.caption && (
-        <Reveal as="p" className={`mx-auto mt-6 max-w-xl ${LEAD}`}>
-          {post.caption}
-        </Reveal>
-      )}
     </div>
   );
 }

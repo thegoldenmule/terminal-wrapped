@@ -1,41 +1,48 @@
 /**
- * The Announcement: a parody of a professional-network post, built from totals. No real company's
- * name, logo or colours. Pure; type imports only (runs under node --test).
+ * The Announcement: a parody of a professional-network post, built from totals, with a "See
+ * translation" that says what the post means. No real site's name, logo or colours.
+ * Pure; type imports only (runs under node --test).
  */
 
 import type { GitHubStats } from '../api/types';
 
 export interface Announcement {
-  /** **bold** allowed (RichText) */
-  text: string;
-  /** "👏 640", or null in the fallback */
-  applause: string | null;
-  caption: string | null;
+  /** the post, one paragraph per line; **bold** allowed (RichText). The first line is the heading. */
+  lines: string[];
+  /** the translation, plain text */
+  translation: string;
 }
 
 const n = (x: number) => x.toLocaleString('en-US');
 
+/** The collaboration post needs at least this many merges… */
+export const COLLAB_MIN_MERGES = 20;
+/** …and at most one review given per this many merges. */
+export const COLLAB_RATIO = 4;
+
 /**
- * Needs prsMerged > 0. With reviews known and fewer than merges, the post brags about both and the
- * applause count is the review count; otherwise it is the short "quality over quantity" post.
+ * Needs prsMerged > 0. With at least 20 merges and reviews known and no more than a quarter of the
+ * merges, the post brags about collaboration and the translation does the maths; otherwise it is
+ * the short "humbled to share" post.
  */
 export function announcement(github: GitHubStats): Announcement | null {
   const { prsMerged, reviewsGiven } = github.totals;
   if (prsMerged == null || prsMerged <= 0) return null;
-  const when = github.meta.period.kind === 'custom' ? 'lately' : 'this year';
-  if (reviewsGiven == null || reviewsGiven >= prsMerged) {
+  const custom = github.meta.period.kind === 'custom';
+  if (prsMerged >= COLLAB_MIN_MERGES && reviewsGiven != null && reviewsGiven * COLLAB_RATIO <= prsMerged) {
     return {
-      text: `Excited to share I merged **${n(prsMerged)}** ${prsMerged === 1 ? 'PR' : 'PRs'}. Quality over quantity. Agree?`,
-      applause: null,
-      caption: null,
+      lines: [
+        'Collaboration is my love language. 🤝',
+        `${custom ? 'Lately' : 'This year'} I merged **${n(prsMerged)}** pull requests and reviewed **${n(reviewsGiven)}** of my teammates'.`,
+        'Giving back matters. Agree?',
+      ],
+      translation: `I took ${n(prsMerged)}. I gave back ${n(reviewsGiven)}.`,
     };
   }
+  const prs = prsMerged === 1 ? 'pull request' : 'pull requests';
   return {
-    text:
-      `Thrilled to announce I merged **${n(prsMerged)} ${prsMerged === 1 ? 'pull request' : 'pull requests'}** ${when} 🚀 ` +
-      `Reviewed **${n(reviewsGiven)}** of other people's. Grateful for every one of them. Agree?`,
-    applause: `👏 ${n(reviewsGiven)}`,
-    caption: 'Same as your review count. Funny how that works.',
+    lines: [`Humbled to share I merged **${n(prsMerged)}** ${prs} ${custom ? 'lately' : 'this year'}. 🙏 No further questions. Agree?`],
+    translation: `${n(prsMerged)}. That's the whole post.`,
   };
 }
 
