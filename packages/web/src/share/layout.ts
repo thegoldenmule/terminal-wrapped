@@ -53,8 +53,8 @@ export const MARGIN = 60;
 export const CARD_COPY = {
   /** above the persona name, on the summary and story cards */
   persona: 'HR HAS CLASSIFIED YOU AS',
-  /** the top of the summary card's score disc */
-  scoreDisc: 'PERSONAL BEST',
+  /** the top of the summary card's score disc; the band label under the number carries the joke. Not "personal best": nothing was compared with past years */
+  scoreDisc: 'SHAME, SCORED',
   /** the story card's score band */
   scoreBand: 'SHAME SCORE. LOWER WAS AVAILABLE.',
   /** above the story card's offense list */
