@@ -119,7 +119,7 @@ export async function runGitHubWrapped(historyPath: string | undefined, rawOptio
     if (options.json) {
       const jsonPath = resolve(options.json);
       await writeFile(jsonPath, JSON.stringify(stats, null, 2));
-      logger.log(`Results written to: ${jsonPath}. Handle with care.`);
+      logger.log(`Handle with care. Results written to: ${jsonPath}`);
       if (stats.github && !stats.github.meta.redactedPrivate) {
         logger.log('Note: this file names your private repos and their titles. Use --gh-redact-private before showing anyone.');
       }
