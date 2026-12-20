@@ -302,3 +302,21 @@ test('slideNumberOf', () => {
   assert.equal(slideNumberOf(slides, 'share'), slides.length);
   assert.equal(slideNumberOf(slides, 'connect'), null);
 });
+
+test('top artists: two rows in the same case get different captions', () => {
+  const months = ['01', '02', '03', '04', '05', '06'].map((m, i) => month(`M${m}`, `2026-${m}-01`, i < 3 ? 'a/one' : 'a/two'));
+  const captions = topArtists(months)!.rows.map((r) => r.caption);
+  assert.equal(new Set(captions).size, captions.length, captions.join(' / '));
+});
+
+test('themes: a folded beat about the hero example repo is not repeated as an also-line', () => {
+  const g = withItems([item('ghost-towns', 1, { receipts: [{ source: 'github', label: 'me/old-thing' }] })]);
+  const graveyard = (beats: GitHubStats['story']['acts'][number]['beats']) => {
+    const copy = clone(g);
+    copy.story.acts = [{ ...copy.story.acts[0], beats }];
+    return themeGroups(copy)[0].also.map((a) => (a.kind === 'beat' ? a.beat.id : a.item.id));
+  };
+  const beat = (id: string, body: string) => ({ id, kind: 'full' as const, headline: 'Last push: July 2011.', body, basis: 'exact' as const });
+  assert.deepEqual(graveyard([beat('oldest-repo', '**me/old-thing** has 4 stars.')]), []);
+  assert.deepEqual(graveyard([beat('oldest-repo', '**me/other** has 4 stars.')]), ['oldest-repo']);
+});

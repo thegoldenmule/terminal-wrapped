@@ -46,13 +46,20 @@ export function topArtists(months: StoryMonth[]): { rows: ArtistRow[]; distinct:
   if (stats.size < 2) return null;
   const final = months.length - 1;
   const ranked = [...stats.entries()].sort((a, b) => b[1].count - a[1].count || b[1].last - a[1].last);
+  // each case has a second line, so two rows in the same case don't repeat each other
+  const used = new Set<string>();
+  const pick = (...lines: string[]) => {
+    const line = lines.find((l) => !used.has(l)) ?? lines[0];
+    used.add(line);
+    return line;
+  };
   const rows = ranked.slice(0, ARTISTS_MAX).map(([repo, s], i): ArtistRow => {
     let caption: string;
-    if (s.count >= 3 && s.best >= 3) caption = 'At this point you should be splitting rent.';
-    else if (s.count >= 3) caption = 'On again, off again. Mostly on.';
-    else if (s.last === final) caption = s.count === 1 ? 'The rebound.' : 'Still going. For now.';
-    else if (s.count === 1) caption = 'We all have that one.';
-    else caption = `Ghosted in ${monthName(months[s.last + 1].from)}.`;
+    if (s.count >= 3 && s.best >= 3) caption = pick('At this point you should be splitting rent.', 'Practically cohabiting.');
+    else if (s.count >= 3) caption = pick('On again, off again. Mostly on.', 'Keeps coming back. So do you.');
+    else if (s.last === final) caption = s.count === 1 ? pick('The rebound.', 'The new one. Give it a month.') : pick('Still going. For now.', 'Current situation. Unlabelled.');
+    else if (s.count === 1) caption = pick('We all have that one.', 'One month. No regrets. Some regrets.');
+    else caption = pick(`Ghosted in ${monthName(months[s.last + 1].from)}.`, `Left on read in ${monthName(months[s.last + 1].from)}.`);
     return { rank: i + 1, repo, months: s.count, caption };
   });
   return { rows, distinct: stats.size };

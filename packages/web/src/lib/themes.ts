@@ -86,7 +86,12 @@ export function themeGroups(github: GitHubStats): ThemeGroup[] {
       .sort((a, b) => a.rank - b.rank);
     if (items.length === 0) continue;
     const [hero, ...rest] = items;
-    const folded = def.beats.map((id) => beats.get(id)).filter((b): b is StoryBeat => !!b);
+    // a beat about the repo the hero's example already shows would say it twice (oldest-repo vs ghost-towns)
+    const heroRepo = hero.receipts[0]?.label.split(/[#@]/)[0];
+    const sameRepo = (b: StoryBeat) => !!heroRepo && `${b.headline} ${b.body ?? ''}`.includes(heroRepo);
+    const folded = def.beats
+      .map((id) => beats.get(id))
+      .filter((b): b is StoryBeat => !!b && !sameRepo(b));
     const also: AlsoLine[] = [];
     for (let i = 0; also.length < 2 && (i < rest.length || i < folded.length); i++) {
       if (i < rest.length) also.push({ kind: 'offense', item: rest[i] });
