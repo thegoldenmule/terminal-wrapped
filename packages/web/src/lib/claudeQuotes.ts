@@ -52,12 +52,19 @@ export function chatDelays(quotes: readonly string[]): number[] {
   return out;
 }
 
-/** The terminal's steps. Step k (1..n) shows k entries; step n+1 adds Claude's line. One entry: all at once. */
-export function terminalDelays(quotes: readonly string[]): number[] {
+/** Terminal log: the extra pause before a closing line that is the punchline (The Trained Human). */
+export const PUNCHLINE_BEAT_MS = 700;
+
+/**
+ * The terminal's steps. Step k (1..n) shows k entries; step n+1 adds Claude's line, after an extra
+ * `beatMs`. One entry is there at once, and so is the line unless there is a beat.
+ */
+export function terminalDelays(quotes: readonly string[], beatMs = 0): number[] {
   const n = quotes.length;
-  if (n <= 1) return [0, 0];
+  if (n <= 1) return [0, beatMs];
   const out = [0];
   for (const q of quotes) out.push(terminalGapMs(q));
+  out[n] += beatMs;
   return out;
 }
 
@@ -66,11 +73,6 @@ export function firstStep(delays: readonly number[]): number {
   let i = 0;
   while (i < delays.length && delays[i] <= 0) i++;
   return i;
-}
-
-/** "3 calls to Human" */
-export function humanCalls(n: number): string {
-  return `${n.toLocaleString('en-US')} ${n === 1 ? 'call' : 'calls'} to Human`;
 }
 
 // ------------------------------------------------------------ work thread (B with a tally)

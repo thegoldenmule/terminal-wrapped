@@ -19,7 +19,7 @@ export const SIGHTING_SPECS: Record<SightingType, SightingSpec> = {
   'trained-human': {
     title: 'The Trained Human',
     base: 9,
-    captions: ['My most reliable tool call was a human.', 'I asked. They did it. I asked again.', 'At some point the roles reversed.'],
+    captions: ['Good boy.'],
   },
   'territorial-display': {
     title: 'Like I Said',

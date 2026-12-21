@@ -339,6 +339,7 @@ test('quotes: trained-human lists the session\'s other trained replies after the
   const s = selectSightings([...ps, prompt('hello'), prompt('you decide')], true)!.find((x) => x.type === 'trained-human')!;
   assert.equal(s.quote, 'done');
   assert.deepEqual(s.quotes, ['done', 'signed in', 'updated']);
+  assert.equal(s.caption, 'Good boy.');
 });
 
 function built(prompts: HumanPrompt[]) {

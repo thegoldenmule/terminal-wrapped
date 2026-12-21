@@ -10,7 +10,7 @@
  *             management): each small prompt answered by a big block of Claude's tool calls, then
  *             the tally in big type, and no reply
  *   terminal  a dark terminal panel: a log of tool calls to "Human", each answered with a prompt,
- *             then the reply as output
+ *             then the reply as output (The Trained Human: after a beat, in big type)
  */
 
 import { motion, useIsPresent, useReducedMotion } from 'motion/react';
@@ -20,7 +20,7 @@ import {
   carouselMs,
   chatDelays,
   firstStep,
-  humanCalls,
+  PUNCHLINE_BEAT_MS,
   sightingQuotes,
   tallyLabel,
   tallyLines,
@@ -493,8 +493,9 @@ function Cursor() {
 /**
  * Layout C: the terminal. The panel always wears the ink theme, so its text keeps its contrast.
  * A log of tool calls to "Human", Claude Code style, one per prompt, printed 0.7–1.2s apart and
- * scrolling up in a fixed-height panel; then Claude's caption, "{n} calls to Human" when there is
- * more than one, and Replay. One prompt: a single entry, at once.
+ * scrolling up in a fixed-height panel; then Claude's caption, and Replay when there is more than
+ * one entry. One prompt: a single entry, at once. On The Trained Human the caption is the punchline:
+ * it lands after an extra beat, much bigger than the log. Never a count.
  */
 function Terminal({ sighting, headingId }: ClaudeSlideProps) {
   const reduce = useReducedMotion();
@@ -502,7 +503,8 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
   const entries: (string | null)[] = quotes.length ? quotes : [null]; // null: withheld (--no-quotes)
   const n = entries.length;
   const [run, setRun] = useState(0);
-  const delays = useMemo(() => terminalDelays(quotes), [quotes]);
+  const punchline = sighting.type === 'trained-human';
+  const delays = useMemo(() => terminalDelays(quotes, punchline ? PUNCHLINE_BEAT_MS : 0), [quotes, punchline]);
   const step = useSteps(delays, run);
   const shown = Math.min(step, n);
   const done = step > n;
@@ -545,7 +547,22 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
                   </p>
                 </motion.div>
               ))}
-              {done ? (
+              {punchline ? (
+                // one entry: the panel has no fixed height, so the line holds its place while it waits
+                done || n === 1 ? (
+                  <motion.p
+                    key={`${run}-punchline`}
+                    initial={reduce ? false : { opacity: 0, scale: 0.8 }}
+                    animate={done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+                    className="shrink-0 origin-left break-words text-4xl font-black leading-tight sm:text-5xl"
+                  >
+                    <span className="mr-3 text-accent">✻</span>
+                    {sighting.caption}
+                    <Cursor />
+                  </motion.p>
+                ) : null
+              ) : done ? (
                 <motion.p initial={enter} animate={{ opacity: 1, y: 0 }} className="shrink-0 break-words text-base leading-snug text-muted sm:text-lg">
                   <span className="mr-2">✻</span>
                   {sighting.caption}
@@ -553,9 +570,6 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
                 </motion.p>
               ) : null}
             </div>
-            {n > 1 ? (
-              <p className="border-t border-line px-5 py-2 font-mono text-xs text-muted sm:px-7">{humanCalls(shown)}</p>
-            ) : null}
           </div>
           {n > 1 ? <Replay show={done} onReplay={() => setRun((r) => r + 1)} /> : null}
         </div>

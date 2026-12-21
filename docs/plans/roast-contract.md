@@ -566,7 +566,7 @@ Output masks profanity with `maskProfanity`. Project names, session ids, uuids a
 
 | Type (title) | Base | Rule (on normalized text unless stated) | Captions (witness speaking) |
 |---|---|---|---|
-| `trained-human` (The Trained Human) | 9 | ≥4 prompts in one session fully matching `done\|all done\|signed in\|entered it\|updated\|i did( that)?\|finished`. Quote = the commonest; metric `×{n} in one session` | My most reliable tool call was the defendant. / I asked. They did it. I asked again. / At some point the roles reversed. |
+| `trained-human` (The Trained Human) | 9 | ≥4 prompts in one session fully matching `done\|all done\|signed in\|entered it\|updated\|i did( that)?\|finished`. Quote = the commonest; metric `×{n} in one session` | Good boy. |
 | `territorial-display` (Asked and Answered) | 10 | `/\bnot what i (asked\|said\|wanted)\b\|\bdo what i said\b\|\blike i said\b/` | The defendant repeated the request, slower. / I had, in fact, done something else. / Noted. Again. |
 | `restraining-order` (Restraining Order) | 8 | `/^(please )?stop \w+ing\b\|^never\b\|\bdon'?t ever\b/` | Filed against a language model. / I have complied with the order. Mostly. / There was a first time, or there would be no rule. |
 | `passive-aggression` (Hostile Witness) | 7 | `/^(thanks for (not\|nothing)\|good lord\|bro\|oh great\|wow ok)\b/` | I detected sarcasm. I continued. / I thanked them for the feedback. / The tone was entered into evidence. |

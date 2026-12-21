@@ -63,8 +63,9 @@ Each slide appears only when its data exists. Order:
          - Same box, Replay, timers and reduced motion as the thread. Under `--no-quotes` only the tally shows. Without `tally` the chat is unchanged.
      - **C, the terminal.** The title, then a dark terminal panel (always the ink theme, so contrast holds on any slide colour) in monospace, with the caption as output and a block cursor at the end.
        - The panel is a log of tool calls to "Human", in the style of Claude Code's own output, one entry per prompt in `Sighting.quotes`: `⏺ Human(…)` and under it `⎿  "{prompt}"`. Entries print 0.7–1.2s apart and scroll up inside a fixed-height panel with a faded top edge, so the slide never scrolls.
-       - After the last entry, Claude's caption as `✻ {caption}` with the cursor. With more than one entry a muted status line reads "{n} calls to Human" (entries shown, no invented totals), and a small "Replay" button appears that never moves the deck.
-       - Timers stop when the slide leaves; coming back starts over. Reduced motion: the whole log at once. One prompt: a single entry and the caption at once, no count line, no Replay.
+       - After the last entry, Claude's caption as `✻ {caption}` with the cursor. With more than one entry a small "Replay" button appears that never moves the deck. No count anywhere on the slide (owner's request: there is too little Claude data for one to impress).
+       - **The Trained Human** ends on "Good boy.", its only caption. It is the punchline: an extra 0.7s beat after the last entry (one entry included), then the line in heavy type, much bigger than the log, inside the panel. Other types keep their caption at the normal size.
+       - Timers stop when the slide leaves; coming back starts over. Reduced motion: the whole log at once. One prompt: a single entry and the caption at once, no Replay.
    - Reduced motion: the reply at once, the cursor still.
    - No metric or timestamp footer.
 5. **The offense section.** Solo jokes spread between themed slides.

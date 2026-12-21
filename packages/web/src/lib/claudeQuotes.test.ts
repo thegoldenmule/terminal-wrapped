@@ -4,6 +4,7 @@ import {
   callsPerWord,
   MIN_WORK_PCT,
   PROMPT_TO_WORK_MS,
+  PUNCHLINE_BEAT_MS,
   tallyLabel,
   tallyLines,
   WORK_TO_NEXT_MS,
@@ -14,7 +15,6 @@ import {
   carouselMs,
   chatDelays,
   firstStep,
-  humanCalls,
   sightingQuotes,
   terminalDelays,
   terminalGapMs,
@@ -66,9 +66,12 @@ test('terminalDelays: entries stream, then the caption; one entry is all at once
   assert.deepEqual(terminalDelays(['a', 'bb']), [0, terminalGapMs('a'), terminalGapMs('bb')]);
 });
 
-test('humanCalls', () => {
-  assert.equal(humanCalls(1), '1 call to Human');
-  assert.equal(humanCalls(4), '4 calls to Human');
+test('terminalDelays with a beat: only the closing line waits longer, one entry included', () => {
+  const beat = PUNCHLINE_BEAT_MS;
+  assert.deepEqual(terminalDelays(['a', 'bb'], beat), [0, terminalGapMs('a'), terminalGapMs('bb') + beat]);
+  assert.deepEqual(terminalDelays(['a'], beat), [0, beat]);
+  assert.equal(firstStep(terminalDelays(['a'], beat)), 1, 'the entry at once, then the line');
+  assert.deepEqual(terminalDelays([], beat), [0, beat], 'withheld: one entry');
 });
 
 // ------------------------------------------------------------ work thread
