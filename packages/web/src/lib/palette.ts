@@ -112,7 +112,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     cell: '#172cc4',
     heat: '#2ee0ef',
   },
-  /** never a slide: the rulebook sheet on Rules Were Present; its accent is the strike and stamp red, ≥ 4.5:1 */
+  /** never a slide: the Vibe Coding Best Practices sheet; its accent is the stamp red, ≥ 4.5:1 */
   paper: {
     bg: '#fbf6ea',
     fg: INK,
@@ -124,6 +124,9 @@ export const THEMES: Record<ThemeName, Theme> = {
     heat: '#c8102f',
   },
 };
+
+/** The ticks on the paper sheet: compliance is green. ≥ 4.5:1 on paper. */
+export const TICK_GREEN = '#0b7a3b';
 
 /** The order chapters take colours in. ink is reserved for the intro, calendar and share; paper is never a slide. */
 export const CYCLE: ThemeName[] = ['violet', 'orange', 'cyan', 'pink', 'lime', 'red', 'cobalt'];

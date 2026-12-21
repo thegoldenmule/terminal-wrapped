@@ -10,7 +10,7 @@
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
  *
  * Every slide takes the next colour of the cycle (the Claude slides share one); the cold open and
- * share are always ink. Rules Were Present is always red, and then no other slide is.
+ * share are always ink. Vibe Coding Best Practices is always red, and then no other slide is.
  */
 
 import type { GitHubStats, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
@@ -18,7 +18,7 @@ import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
-import { RULES_COLOUR, RULES_THEME_ID } from './rules.ts';
+import { PRACTICES_COLOUR, PRACTICES_THEME_ID } from './practices.ts';
 import { offenseSection, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
 
 interface Base {
@@ -90,8 +90,8 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
 
   const { story, shame } = github;
   const section = offenseSection(github);
-  const isRules = (e: (typeof section)[number]) => e.type === 'theme' && e.def.id === RULES_THEME_ID;
-  if (section.some(isRules)) reserved = RULES_COLOUR;
+  const isPractices = (e: (typeof section)[number]) => e.type === 'theme' && e.def.id === PRACTICES_THEME_ID;
+  if (section.some(isPractices)) reserved = PRACTICES_COLOUR;
 
   slides.push({ key: 'episodes', kind: 'episodes', theme: nextTheme(), heading: story.opening.headline });
 
@@ -101,9 +101,10 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   pushClaude(slides, testimony, nextTheme);
 
   for (const e of section) {
-    const theme = isRules(e) ? RULES_COLOUR : nextTheme();
+    const theme = isPractices(e) ? PRACTICES_COLOUR : nextTheme();
     if (e.type === 'theme') {
-      slides.push({ key: `theme-${e.def.id}`, kind: 'offense-theme', theme, heading: e.hero.shareLine, def: e.def, hero: e.hero, also: e.also });
+      const heading = isPractices(e) ? COPY.practicesHeading(github.meta.period.label) : e.hero.shareLine;
+      slides.push({ key: `theme-${e.def.id}`, kind: 'offense-theme', theme, heading, def: e.def, hero: e.hero, also: e.also });
     } else if (e.kind === 'offense') {
       slides.push({ key: `solo-${e.item.id}`, kind: 'solo', theme, heading: plainText(e.item.stat), item: e.item });
     } else {

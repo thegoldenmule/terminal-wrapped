@@ -1,18 +1,18 @@
 /**
- * Rules Were Present as a rulebook: a paper sheet headed "Rules Were Present." lists the rules the
- * user was supposed to follow (lib/rules.ts). One by one each rule appears, a red strike draws
- * across it, and the user's own number lands beside it as a rubber stamp (count-up; each stamp
- * links to #charge-{id}). The hero's share line is the punchline under it, then "Brag about this"
- * and the paper trail. Reduced motion: everything at once, already struck. No receipt.
+ * Vibe Coding Best Practices as a checklist: a paper sheet lists the wrapped year's practices the user already
+ * follows (lib/practices.ts). One by one each practice appears, a green tick draws in its box, and
+ * the user's own number lands beside it as a rubber stamp (count-up; each stamp links to
+ * #charge-{id}). "Fully compliant." is the punchline beside it, then "Brag about this" and the paper
+ * trail. Reduced motion: everything at once, already ticked. No receipt, no share line.
  */
 
 import { motion, useReducedMotion } from 'motion/react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import type { ShameItem } from '../../../api/types';
 import { chargeAnchorId, splitStat } from '../../../lib/charges';
 import { COPY } from '../../../lib/copy';
-import { themeVars } from '../../../lib/palette';
-import type { Rule } from '../../../lib/rules';
+import { themeVars, TICK_GREEN } from '../../../lib/palette';
+import type { Practice } from '../../../lib/practices';
 import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
 import { SlideHeading } from '../parts';
@@ -21,35 +21,34 @@ import { PRIMARY, SECONDARY } from '../styles';
 const PAPER = themeVars('paper') as CSSProperties;
 const COMPACT = 'px-3.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base';
 
-/** seconds: the first rule, then one rule every STEP; the strike and the stamp follow inside a step */
+/** Two lines either way: "2026" and "2025–26" at full size, "Nov 2025 – Feb 2026" (a custom period) smaller. */
+const TITLE = 'text-[clamp(1.4rem,min(7.2vw,6.4vh),3.25rem)]';
+const TITLE_LONG = 'text-[clamp(1.2rem,min(5.4vw,5vh),2.25rem)]';
+
+/** seconds: the first practice, then one every STEP; the tick and the stamp follow inside a step */
 const START = 0.55;
 const STEP = 0.6;
-const STRIKE_AT = 0.2;
+const TICK_AT = 0.2;
 const STAMP_AT = 0.55;
 
 const sampledOf = (item: ShameItem) => item.basis === 'sample' && !!item.footnote;
 
-const STRIKE: CSSProperties = {
-  backgroundImage: 'linear-gradient(var(--accent), var(--accent))',
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: '0 58%',
-  WebkitBoxDecorationBreak: 'clone',
-  boxDecorationBreak: 'clone',
-};
-const STRUCK = '100% 0.2em';
-
-/** A thick red line through the text, drawn left to right (each wrapped line at once). */
-function Strike({ children, delay, reduce }: { children: ReactNode; delay: number; reduce: boolean }) {
-  if (reduce) return <span style={{ ...STRIKE, backgroundSize: STRUCK }}>{children}</span>;
+/** A checkbox ticked with a thick green stroke, drawn left to right and out over the box's edge. */
+function Tick({ delay, reduce }: { delay: number; reduce: boolean }) {
   return (
-    <motion.span
-      style={STRIKE}
-      initial={{ backgroundSize: '0% 0.2em' }}
-      animate={{ backgroundSize: STRUCK }}
-      transition={{ delay, duration: 0.35, ease: [0.65, 0, 0.35, 1] }}
-    >
-      {children}
-    </motion.span>
+    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" className="w-full overflow-visible">
+      <rect x="2" y="5" width="25" height="25" rx="5" stroke="currentColor" strokeWidth="3" />
+      <motion.path
+        d="M8 17 L14.5 24 L30 3"
+        stroke={TICK_GREEN}
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={reduce ? false : { pathLength: 0, opacity: 0 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ pathLength: { delay, duration: 0.3, ease: [0.65, 0, 0.35, 1] }, opacity: { delay, duration: 0.01 } }}
+      />
+    </svg>
   );
 }
 
@@ -84,46 +83,47 @@ function Stamp({ item, delay, reduce }: { item: ShameItem; delay: number; reduce
   );
 }
 
-function RuleRow({ rule, n, reduce }: { rule: Rule; n: number; reduce: boolean }) {
-  const at = START + (n - 1) * STEP;
+/** Wraps at the comma ("If git objects, / --force."), and never inside "--force" (word joiners). */
+const wrapped = (text: string) =>
+  text.replace(/^[^,]*,/, (clause) => clause.replaceAll(' ', '\u00a0')).replaceAll('--', '-\u2060-\u2060');
+
+function PracticeRow({ practice, index, reduce }: { practice: Practice; index: number; reduce: boolean }) {
+  const at = START + index * STEP;
   return (
     <motion.li
       initial={reduce ? false : { opacity: 0, x: -28 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: at, type: 'spring', stiffness: 300, damping: 26 }}
-      className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-2 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:gap-x-5 sm:py-3"
+      className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:gap-x-5 sm:py-3"
     >
-      <span aria-hidden="true" className="self-start font-black tabular-nums text-muted text-[clamp(1.1rem,min(4.6vw,3.6vh),1.9rem)] leading-tight">
-        {n}
-      </span>
-      <span className="min-w-0 font-extrabold leading-tight tracking-tight text-[clamp(1.15rem,min(4.8vw,3.6vh),1.9rem)]">
-        <Strike delay={at + STRIKE_AT} reduce={reduce}>
-          {rule.text}
-        </Strike>
+      <Tick delay={at + TICK_AT} reduce={reduce} />
+      <span className="min-w-0 text-balance font-extrabold leading-tight tracking-tight text-[clamp(1.15rem,min(4.8vw,3.4vh),1.75rem)]">
+        {wrapped(practice.text)}
       </span>
       <span className="col-start-2 justify-self-start sm:col-start-auto sm:justify-self-end">
-        <Stamp item={rule.item} delay={at + STAMP_AT} reduce={reduce} />
+        <Stamp item={practice.item} delay={at + STAMP_AT} reduce={reduce} />
       </span>
     </motion.li>
   );
 }
 
-export function RulesSlide({
-  name,
+export function PracticesSlide({
+  year,
   hero,
-  rules,
+  practices,
   onShare,
   headingId,
 }: {
-  name: string;
+  /** the wrapped year, as in the deck header */
+  year: string;
   hero: ShameItem;
-  rules: Rule[];
+  practices: Practice[];
   onShare(): void;
   headingId: string;
 }) {
   const reduce = !!useReducedMotion();
-  const anySample = rules.some((r) => sampledOf(r.item));
-  const after = START + rules.length * STEP + 0.15;
+  const anySample = practices.some((p) => sampledOf(p.item));
+  const after = START + practices.length * STEP + 0.15;
   const late = (extra = 0) =>
     reduce
       ? { initial: false as const }
@@ -143,20 +143,20 @@ export function RulesSlide({
         <div style={PAPER} className="rounded-2xl bg-bg px-4 py-4 text-fg sm:px-8 sm:py-6">
           <SlideHeading
             id={headingId}
-            className="border-b-4 border-fg pb-2.5 font-black uppercase leading-none tracking-tight text-accent text-[clamp(1.3rem,min(6.2vw,6vh),3rem)]"
+            className={`border-b-4 border-fg pb-2.5 font-black uppercase leading-none tracking-tight text-balance text-accent ${year.length > 7 ? TITLE_LONG : TITLE}`}
           >
-            {name}.
+            {COPY.practicesTitle(year)}
           </SlideHeading>
-          <ol className="divide-y-2 divide-line">
-            {rules.map((rule, i) => (
-              <RuleRow key={rule.item.id} rule={rule} n={i + 1} reduce={reduce} />
+          <ul className="divide-y-2 divide-line">
+            {practices.map((practice, i) => (
+              <PracticeRow key={practice.item.id} practice={practice} index={i} reduce={reduce} />
             ))}
-          </ol>
+          </ul>
         </div>
       </motion.div>
       <div className="min-w-0">
         <motion.p {...late()} className="font-black leading-[0.95] tracking-tight text-[clamp(1.9rem,min(8vw,8vh),4.5rem)]">
-          {hero.shareLine}
+          {COPY.practicesPunchline}
         </motion.p>
         {anySample && (
           <motion.div {...late(0.1)}>

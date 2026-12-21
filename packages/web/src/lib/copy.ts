@@ -26,6 +26,13 @@ export const COPY = {
   claudeTyping: 'Claude is typing…',
   /** The blink-merge solo's award title, above the beat's headline. */
   blinkTitle: 'Your most thorough review',
+  /**
+   * The Vibe Coding Best Practices sheet's title, the big line beside it, and the slide's plain-text
+   * heading. `year` is the wrapped year (`meta.period.label`), as in the deck header.
+   */
+  practicesTitle: (year: string) => `${year} Vibe Coding Best Practices`,
+  practicesPunchline: 'Fully compliant.',
+  practicesHeading: (year: string) => `${year} vibe coding best practices: fully compliant.`,
   revealEyebrow: 'After careful review, HR has classified you as…',
   sideOf: 'with a side of',
   resolution: "New Year's resolution:",

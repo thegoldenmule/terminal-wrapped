@@ -1,12 +1,12 @@
 /** Renders one slide's content by kind. */
 
 import type { GitHubShameId, GitHubStats, Testimony } from '../../api/types';
-import { rulebook, RULES_THEME_ID } from '../../lib/rules';
+import { PRACTICES_THEME_ID, practicesFollowed } from '../../lib/practices';
 import type { Slide } from '../../lib/slides';
 import type { ShareSelection } from '../../share/types';
 import { ClaudeSlide } from './slides/ClaudeSlides';
 import { RevealSlide, ShareSlide } from './slides/EndSlides';
-import { RulesSlide } from './slides/RulesSlide';
+import { PracticesSlide } from './slides/PracticesSlide';
 import { CleanSlide, SoloBeatSlide, SoloSlide, ThemeSlide } from './slides/OffenseSlides';
 import { AnnouncementSlide, ConnectSlide, EpisodesSlide, IntroSlide } from './slides/StorySlides';
 
@@ -41,13 +41,13 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
     case 'solo-beat':
       return <SoloBeatSlide beat={slide.beat} headingId={headingId} />;
     case 'offense-theme':
-      if (slide.def.id === RULES_THEME_ID) {
+      if (slide.def.id === PRACTICES_THEME_ID) {
         const theme = new Set<string>(slide.def.offenses);
         return (
-          <RulesSlide
-            name={slide.def.name}
+          <PracticesSlide
+            year={github.meta.period.label}
             hero={slide.hero}
-            rules={rulebook(slide.hero, github.shame.items.filter((i) => theme.has(i.id)))}
+            practices={practicesFollowed(slide.hero, github.shame.items.filter((i) => theme.has(i.id)))}
             onShare={() => ctx.onShareOffense(slide.hero.id)}
             headingId={headingId}
           />

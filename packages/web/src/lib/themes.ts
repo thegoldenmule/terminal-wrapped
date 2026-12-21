@@ -27,7 +27,7 @@ export const OFFENSE_THEMES: OffenseThemeDef[] = [
   },
   {
     id: 'rules',
-    name: 'Rules Were Present',
+    name: 'Vibe Coding Best Practices',
     offenses: ['merged-red', 'admin-merges', 'force-pushes', 'friday-merges', 'late-night', 'reverted', 'red-pr-rate', 'ci-babysitter'],
     beats: [],
   },

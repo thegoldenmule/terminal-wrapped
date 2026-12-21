@@ -63,7 +63,7 @@ test('keys unique; neighbouring slides differ in colour except within Claude', (
   }
 });
 
-test('Rules Were Present is always red, and then no other slide is', () => {
+test('Vibe Coding Best Practices is always red, and then no other slide is', () => {
   const g = mock.github!;
   const rulesIds = new Set(OFFENSE_THEMES.find((t) => t.id === 'rules')!.offenses as string[]);
   // shift its position: drop items one at a time, keeping at least one rules offense
@@ -79,12 +79,18 @@ test('Rules Were Present is always red, and then no other slide is', () => {
     const rules = slides.filter((s) => s.key === 'theme-rules');
     assert.equal(rules.length, 1);
     assert.equal(rules[0].theme, 'red');
+    assert.equal(rules[0].heading, '2026 vibe coding best practices: fully compliant.');
     assert.deepEqual(slides.filter((s) => s.theme === 'red').map((s) => s.key), ['theme-rules']);
     for (let i = 1; i < slides.length; i++) {
       const [a, b] = [slides[i - 1], slides[i]];
       if (!(a.kind === 'sighting' && b.kind === 'sighting')) assert.notEqual(a.theme, b.theme, `${a.key} → ${b.key}`);
     }
   }
+  // the heading carries the wrapped year of the deck header
+  const next = clone(mock);
+  next.github!.meta.period.label = '2027';
+  assert.equal(deck(next).find((s) => s.key === 'theme-rules')!.heading, '2027 vibe coding best practices: fully compliant.');
+  assert.equal(COPY.practicesTitle('2026').toUpperCase(), '2026 VIBE CODING BEST PRACTICES');
   // without it, red is back in the cycle
   const none = clone(mock);
   none.github!.shame.items = none.github!.shame.items.filter((x) => !rulesIds.has(x.id));

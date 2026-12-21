@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { contrast, cycleTheme, CYCLE, over, THEMES, type ThemeName } from './palette.ts';
+import { contrast, cycleTheme, CYCLE, over, THEMES, TICK_GREEN, type ThemeName } from './palette.ts';
 
 const names = Object.keys(THEMES) as ThemeName[];
 
@@ -34,10 +34,11 @@ test('the cycle is deterministic and never repeats a neighbour', () => {
   assert.ok(!CYCLE.includes('paper'));
 });
 
-test('the rulebook sheet: its stamp red is text, so it holds 4.5:1 on the paper', () => {
+test('the best practices sheet: its stamp red and tick green hold 4.5:1 on the paper', () => {
   const t = THEMES.paper;
   assert.ok(contrast(t.accent, t.bg) >= 4.5, contrast(t.accent, t.bg).toFixed(2));
   assert.ok(contrast(t.accent, over(t.panel, t.bg)) >= 4.5);
+  assert.ok(contrast(TICK_GREEN, t.bg) >= 4.5, contrast(TICK_GREEN, t.bg).toFixed(2));
 });
 
 test('contrast sanity', () => {
