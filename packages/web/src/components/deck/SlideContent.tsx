@@ -6,11 +6,12 @@ import { PRACTICES_THEME_ID, practicesFollowed } from '../../lib/practices';
 import type { Slide } from '../../lib/slides';
 import type { ShareSelection } from '../../share/types';
 import { ClaudeSlide } from './slides/ClaudeSlides';
-import { RevealSlide, ShareSlide } from './slides/EndSlides';
+import { ShareSlide } from './slides/EndSlides';
 import { FixLoopSlide } from './slides/FixLoopSlide';
 import { GraveyardSlide } from './slides/GraveyardSlide';
 import { MisspellingsSlide } from './slides/MisspellingsSlide';
 import { PracticesSlide } from './slides/PracticesSlide';
+import { RevealSlide } from './slides/RevealSlide';
 import { CleanSlide, SoloBeatSlide, SoloSlide, ThemeSlide } from './slides/OffenseSlides';
 import { AnnouncementSlide, ConnectSlide, EpisodesSlide, IntroSlide } from './slides/StorySlides';
 

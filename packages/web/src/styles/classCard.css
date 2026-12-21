@@ -1,0 +1,387 @@
+/*
+ * The Reveal: the stage, the card and its entrance (components/deck/ClassCard.tsx). The resting state
+ * is the finished card, face up. Everything that moves is inside the no-preference query at the end.
+ */
+
+/* ------------------------------------------------------------ stage */
+
+.class-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, color-mix(in srgb, var(--hue) 42%, transparent), transparent 72%);
+}
+
+.class-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240vmax;
+  height: 240vmax;
+  margin: -120vmax;
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--hue) 62%, transparent) 1deg 6deg,
+    transparent 7deg 17deg,
+    rgba(255, 226, 150, 0.34) 18deg 21deg,
+    transparent 22deg 30deg
+  );
+  mask-image: radial-gradient(circle, #000 8%, rgba(0, 0, 0, 0.55) 22%, transparent 46%);
+}
+
+.class-stage[data-rarity='common'] .class-rays {
+  opacity: 0.22;
+}
+.class-stage[data-rarity='uncommon'] .class-rays {
+  opacity: 0.45;
+}
+.class-stage[data-rarity='rare'] .class-rays {
+  opacity: 0.7;
+}
+
+/* dark at the edges, so the deck's header and buttons sit on the plain background */
+.class-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--bg) 0, transparent 7.5rem),
+    linear-gradient(0deg, var(--bg) 0, transparent 6rem),
+    radial-gradient(ellipse 80% 80% at 50% 50%, transparent 45%, var(--bg) 100%);
+}
+
+/* only there to be read before the card lands */
+.class-setup {
+  display: none;
+}
+
+/* ------------------------------------------------------------ card */
+
+.class-card {
+  position: relative;
+  align-self: center;
+  flex: none;
+  width: min(100vw - 1.75rem, 29rem, max(15rem, (100dvh - 12.25rem) / 1.42));
+  aspect-ratio: 1 / 1.42;
+  container-type: inline-size;
+  perspective: 75rem;
+}
+
+.class-card-deal,
+.class-card-tilt,
+.class-card-flip,
+.class-card-face {
+  position: absolute;
+  inset: 0;
+}
+
+.class-card-deal,
+.class-card-tilt,
+.class-card-flip {
+  transform-style: preserve-3d;
+}
+
+.class-card-tilt {
+  --px: 0;
+  --py: 0;
+  transform: rotateX(calc(var(--py) * -1 * var(--tilt))) rotateY(calc(var(--px) * var(--tilt)));
+  transition: transform 0.18s ease-out;
+}
+
+.class-card-glow {
+  position: absolute;
+  inset: -3.5%;
+  border-radius: 30%;
+  background: var(--plate);
+  opacity: 0.5;
+  filter: blur(11cqw);
+}
+.class-card[data-rarity='common'] .class-card-glow {
+  opacity: 0.12;
+}
+.class-card[data-rarity='uncommon'] .class-card-glow {
+  opacity: 0.28;
+}
+
+/* cut corners, front and back */
+.class-card-face {
+  --cut: 6.5cqw;
+  clip-path: polygon(
+    var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
+  );
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  overflow: hidden;
+  background: var(--frame);
+}
+
+.class-card {
+  --frame: #74747f;
+}
+.class-card[data-rarity='uncommon'] {
+  --frame: linear-gradient(140deg, #ffcf9f, #a9592a 30%, #f0ae78 52%, #82401b 74%, #e9a267);
+}
+.class-card[data-rarity='rare'] {
+  --frame: linear-gradient(140deg, #ffffff, #6f9fd8 26%, #e4f3ff 48%, #5d86c4 72%, #cfe8ff);
+}
+.class-card[data-rarity='legendary'] {
+  --frame: linear-gradient(140deg, #fff3a8, #ff9d2e 18%, #ff5fa8 34%, #a877ff 50%, #4fd2ff 66%, #8dffb0 82%, #ffe45c);
+}
+
+.class-card-front {
+  display: flex;
+  flex-direction: column;
+  padding: 3.4cqw;
+}
+
+.class-card-art {
+  --cut: 4.6cqw;
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%, 0 var(--cut));
+  background:
+    radial-gradient(circle at 50% 56%, rgba(255, 255, 255, 0.55), transparent 46%),
+    repeating-conic-gradient(from 5deg at 50% 56%, rgba(255, 255, 255, 0.24) 0deg 10deg, transparent 10deg 20deg),
+    var(--hue);
+}
+
+.class-card-emblem {
+  position: absolute;
+  left: 4%;
+  top: 9%;
+  width: 100%;
+  height: 79%;
+  filter: drop-shadow(1.6cqw 1.6cqw 0 rgba(12, 12, 16, 0.32));
+}
+
+/* a pennant hung over the top edge */
+.class-card-power {
+  position: absolute;
+  z-index: 2;
+  left: 7.5cqw;
+  top: 0;
+  min-width: 18cqw;
+  padding: 4.4cqw 2cqw 6.2cqw;
+  text-align: center;
+  font-size: 11.5cqw;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--plate);
+  background: var(--card-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 4.4cqw), 0 100%);
+}
+
+.class-card-panel {
+  --cut: 4.6cqw;
+  position: relative;
+  z-index: 2;
+  padding: 0 4.5cqw 4.6cqw;
+  text-align: center;
+  color: var(--card-text);
+}
+/* its background is a layer of its own: cut corners below, while the rarity plate sticks out above */
+.class-card-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  background: linear-gradient(115deg, transparent 20%, var(--panel-foil) 45%, transparent 70%), var(--panel-ink);
+}
+
+.class-card-rarity {
+  width: fit-content;
+  margin: -3.7cqw auto 0;
+  padding: 1.5cqw 5cqw;
+  font-size: max(4cqw, 11px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--card-ink);
+  background: var(--plate);
+  clip-path: polygon(2.6cqw 0, calc(100% - 2.6cqw) 0, 100% 50%, calc(100% - 2.6cqw) 100%, 2.6cqw 100%, 0 50%);
+}
+
+.class-card-name {
+  margin-top: 1.8cqw;
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 0.055em 0 var(--hue);
+}
+
+.class-card-lead {
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+  margin-bottom: 0.8cqw;
+  font-size: 5cqw;
+  letter-spacing: 0.2em;
+  text-shadow: none;
+  color: var(--plate);
+}
+.class-card-lead::before,
+.class-card-lead::after {
+  content: '';
+  flex: 1;
+  height: 0.5cqw;
+  background: var(--plate);
+}
+
+.class-card-flavour {
+  margin-top: 2.6cqw;
+  font-size: max(4.1cqw, 11px);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.class-card-quest {
+  margin-top: 2.6cqw;
+  padding-top: 2.4cqw;
+  border-top: 0.5cqw dashed var(--card-muted);
+  font-size: max(3.7cqw, 11px);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.class-card-quest-label {
+  display: block;
+  color: var(--card-muted);
+}
+
+/* the foil: soft diagonal bands of colour, wider than what they cover so they can slide */
+.class-card-foil {
+  position: absolute;
+  inset: -60%;
+  display: none;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(255, 80, 160, 0.55) 0%,
+    rgba(255, 225, 90, 0.55) 6%,
+    rgba(110, 255, 170, 0.5) 12%,
+    rgba(80, 200, 255, 0.55) 18%,
+    rgba(180, 120, 255, 0.55) 24%,
+    rgba(255, 80, 160, 0.55) 30%
+  );
+  mix-blend-mode: soft-light;
+  translate: calc(var(--px) * 7%) calc(var(--py) * 7%);
+}
+.class-card-foil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, transparent 0 11%, rgba(255, 255, 255, 0.75) 14%, transparent 17% 30%);
+}
+.class-card[data-rarity='rare'] .class-card-foil,
+.class-card[data-rarity='legendary'] .class-card-foil,
+.class-card[data-rarity='uncommon'] .class-card-front > .class-card-foil {
+  display: block;
+}
+.class-card[data-rarity='legendary'] .class-card-foil {
+  mix-blend-mode: hard-light;
+  opacity: 0.6;
+}
+/* over the emblem only the shine, so its colours stay clean */
+.class-card .class-card-shine {
+  background: none;
+  mix-blend-mode: soft-light;
+}
+
+/* the back: a contribution calendar, nothing on it yet */
+.class-card-back {
+  transform: rotateY(180deg);
+  display: grid;
+  place-items: center;
+}
+.class-card-back::before {
+  --cut: 4.6cqw;
+  content: '';
+  position: absolute;
+  inset: 3.4cqw;
+  clip-path: polygon(
+    var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
+  );
+  background:
+    radial-gradient(circle, transparent 20%, rgba(21, 12, 38, 0.8) 75%),
+    linear-gradient(var(--panel-ink) 1.6cqw, transparent 0) 0 0 / 7.76cqw 7.76cqw,
+    linear-gradient(90deg, var(--panel-ink) 1.6cqw, transparent 0) 0 0 / 7.76cqw 7.76cqw,
+    var(--hue);
+}
+.class-card-back-emblem {
+  position: relative;
+  width: 46%;
+}
+
+/* ------------------------------------------------------------ motion */
+
+@media (prefers-reduced-motion: no-preference) {
+  .class-rays {
+    animation:
+      class-rays-in 0.9s ease-out 2.2s backwards,
+      class-spin 120s linear infinite;
+  }
+  .class-setup {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    padding: 0 2.5rem;
+    animation: class-setup 1.75s ease-in-out 0.2s both;
+  }
+  .class-card-glow {
+    animation: class-glow-in 0.8s ease-out 2.35s backwards;
+  }
+  .class-card-deal {
+    animation: class-deal 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.08) 1.65s backwards;
+  }
+  .class-card-flip {
+    animation: class-flip 0.85s cubic-bezier(0.5, 0, 0.2, 1) 2.35s backwards;
+  }
+  .class-card-foil {
+    animation: class-foil 16s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes class-setup {
+  0% { opacity: 0; transform: translateY(1rem); }
+  16%, 84% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(0.94); }
+}
+/* from above: anything below the fold would give the slide a scrollbar */
+@keyframes class-deal {
+  0% { transform: translateY(-115vh) rotateZ(-16deg); }
+  100% { transform: none; }
+}
+@keyframes class-flip {
+  0% { transform: rotateY(-180deg); }
+  50% { transform: rotateY(-80deg) scale(1.08); }
+  100% { transform: none; }
+}
+@keyframes class-glow-in {
+  0% { opacity: 0; }
+  45% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes class-rays-in {
+  0% { opacity: 0; }
+}
+@keyframes class-spin {
+  to { rotate: 360deg; }
+}
+@keyframes class-foil {
+  from { transform: translate(-14%, -7%); }
+  to { transform: translate(14%, 7%); }
+}

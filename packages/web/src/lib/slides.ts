@@ -11,13 +11,13 @@
  *
  * Every slide takes the next colour of the cycle (the Claude slides share one); the cold open and
  * share are always ink, and so are the misspellings (never next to either). Vibe Coding Best Practices is always red, and then no other slide is.
- * The Graveyard is always night, which is not in the cycle.
+ * The Graveyard is always night and The Reveal always arena; neither is in the cycle.
  */
 
 import type { GitHubStats, Misspelling, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
-import { COPY } from './copy.ts';
+import { COPY, revealHeading } from './copy.ts';
 import { GRAVEYARD_COLOUR, GRAVEYARD_THEME_ID, graveyardHeading, tombstones } from './graveyard.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
 import { PRACTICES_COLOUR, PRACTICES_THEME_ID } from './practices.ts';
@@ -128,7 +128,7 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
     slides.push({ key: 'clean', kind: 'clean', theme: nextTheme(), heading: `${COPY.cleanTitle} ${COPY.cleanKicker}` });
   }
 
-  slides.push({ key: 'reveal', kind: 'reveal', theme: nextTheme(), heading: `${COPY.revealEyebrow} ${shame.persona.name}` });
+  slides.push({ key: 'reveal', kind: 'reveal', theme: 'arena', heading: revealHeading(shame.persona.name) });
   slides.push({ key: 'share', kind: 'share', theme: 'ink', heading: COPY.shareEyebrow });
   return slides;
 }

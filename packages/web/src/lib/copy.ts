@@ -66,7 +66,12 @@ export function claudeEyebrow(from: string): string {
   return `Claude kept notes. Anything before ${from}, Claude has mercifully forgotten.`;
 }
 
-/** The score badge's kicker, by band (same bands as the CLI's shame labels). */
+/** The Reveal's plain-text heading; what the slide shows is a card. */
+export function revealHeading(persona: string): string {
+  return `Your class: ${persona}`;
+}
+
+/** The line under See everything's score meter, by band (same bands as the CLI's shame labels). */
 export function scoreKicker(score: number): string {
   if (score < 15) return 'Either flawless or very careful.';
   if (score < 40) return 'Chaos, but it puts things in the calendar.';
@@ -74,20 +79,10 @@ export function scoreKicker(score: number): string {
   return 'Top marks. Wrong exam.';
 }
 
-/** "84/100 · Legendary Disaster" */
-export function scoreBadge(score: number, label: string): string {
-  return `${Math.round(score)}/100 · ${label}`;
-}
-
 /** Callbacks never shown: those about quiet days or gaps, and the co-author one (no slide sets it up). */
 const UNSHOWN = /unexplained|silen|quiet|grass|other [\d,]+ days|days off|declined to comment/i;
 
-/** Callbacks that may appear on the reveal, at most two. */
-export function revealCallbacks(callbacks: string[]): string[] {
-  return callbacks.filter((c) => !UNSHOWN.test(c)).slice(0, 2);
-}
-
-/** Same filter, no cap: for the See everything page. */
+/** The callbacks See everything may show; no slide shows any. */
 export function safeCallbacks(callbacks: string[]): string[] {
   return callbacks.filter((c) => !UNSHOWN.test(c));
 }

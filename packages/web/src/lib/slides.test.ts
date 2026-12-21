@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { GitHubShameId, GitHubStats, ShameItem, Stats, StoryMonth } from '../api/types.ts';
 import { topArtists } from './artists.ts';
 import { busiestDays } from './calendar.ts';
-import { COPY, revealCallbacks, safeCallbacks, scoreKicker } from './copy.ts';
+import { COPY, safeCallbacks, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
 import { buildSlides, CLAUDE_SLIDES_MAX, MISSPELLINGS_MIN, PARKED_SIGHTINGS, slideNumberOf, storyMarks, type Slide } from './slides.ts';
 import { interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
@@ -451,16 +451,24 @@ test('busiest days hold at least half of all contributions', () => {
   assert.equal(lit.size, 39);
 });
 
-test('the reveal: band kickers and safe callbacks', () => {
+test('the reveal: a plain heading, and a stage no other slide has', () => {
+  for (const q of ['', '?charges=0', '?drop=claude', '?score=20']) {
+    const slides = deck(applyDevOverrides(mock, q));
+    assert.deepEqual(slides.filter((s) => s.theme === 'arena').map((s) => s.kind), ['reveal'], q);
+  }
+  assert.equal(deck(mock).find((s) => s.kind === 'reveal')!.heading, 'Your class: The Undertaker');
+  assert.equal(deck(applyDevOverrides(mock, '?charges=0')).find((s) => s.kind === 'reveal')!.heading, 'Your class: Suspiciously Clean');
+});
+
+test('See everything: band kickers and safe callbacks', () => {
   assert.equal(scoreKicker(0), 'Either flawless or very careful.');
   assert.equal(scoreKicker(39), 'Chaos, but it puts things in the calendar.');
   assert.equal(scoreKicker(40), 'Impressive. In the bad way.');
   assert.equal(scoreKicker(90), 'Top marks. Wrong exam.');
-  assert.deepEqual(revealCallbacks(['The other 326 days remain a mystery.', 'A', 'B', 'C']), ['A', 'B']);
-  assert.deepEqual(revealCallbacks(mock.github!.shame.callbacks), ['The cowboy still rides alone.']);
-  // the co-author callback has no slide to call back to, here or on See everything
+  assert.deepEqual(safeCallbacks(['The other 326 days remain a mystery.', 'A', 'B', 'C']), ['A', 'B', 'C']);
+  assert.deepEqual(safeCallbacks(mock.github!.shame.callbacks), ['The cowboy still rides alone.']);
+  // the co-author callback has nothing to call back to
   const coauthor = ['A', 'Your co-author has declined to comment.', 'B'];
-  assert.deepEqual(revealCallbacks(coauthor), ['A', 'B']);
   assert.deepEqual(safeCallbacks(coauthor), ['A', 'B']);
 });
 

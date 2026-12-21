@@ -101,15 +101,18 @@ Each slide appears only when its data exists. Order:
      - **Left on Read** is cut (owner's request, 2026-12-21): ignored-reviews is a tombstone; ghosted-issues, rejected-issues and changes-requested are on See everything only.
    - **Order.** solo 1, theme 1, solo 2, theme 2, theme 3, …, skipping any that are absent and running on with whatever is left. With both solos, no Self-Service remainder and three themes: cowboy-merge, Vibe Coding Best Practices, blink-merge, In Writing, The Graveyard.
    - **Nothing at all.** With no solos, no themes and no offense of any kind (one without a slide still counts as something to report), one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
-6. **The Reveal.** Persona and score on one slide; the standalone score slide is cut.
-   - Eyebrow: "After careful review, HR has classified you as…". Then the persona name and "with a side of {secondary}".
-   - The line, then a score badge: "{score}/100 · {label}", with a band kicker:
+6. **The Reveal.** The user's class as a collectible game card, alone on a dark stage with light rays. It must look like no other slide, and say little: no "with a side of", no score kicker, no callbacks (See everything keeps them).
+   - "After careful review, HR has classified you as…" appears first and small, on its own. Then the card is dealt face down and flips over; the line is gone by then. It plays on every visit.
+   - On the card: the class name, by far the biggest text; an emblem per persona (a flat inline SVG; a generic one for unknown ids); the score as the power number; the score label as the rarity; the persona's line as flavour text; one quest line, "New Year's resolution: {sentence}". Never write a literal year after the period.
+   - Rarity by score band: Squeaky Clean gets a plain grey frame, Mildly Chaotic copper, Menace silver foil, Legendary Disaster full rainbow foil.
+   - The foil drifts slowly, and the card tilts a little with a mouse. Reduced motion: face up from the start, nothing moves.
+   - No real card game's frame, logo or symbols. Text on solid plates, 4.5:1 or better.
+   - Plain-text heading: "Your class: {persona}".
+   - See everything leaves out callbacks that comment on quiet days, and the co-author one ("…has declined to comment."): no slide sets it up. Its score meter keeps the band kickers:
      - Squeaky Clean: "Either flawless or very careful."
      - Mildly Chaotic: "Chaos, but it puts things in the calendar."
      - Menace: "Impressive. In the bad way."
      - Legendary Disaster: "Top marks. Wrong exam."
-   - "New Year's resolution: {sentence}". Never write a literal year after the period.
-   - Up to 2 callbacks. Don't use callbacks that comment on quiet days, or the co-author one ("…has declined to comment."): no slide sets it up. See everything leaves both out too.
 7. **Share.**
     - Eyebrow: "Go on. Show people."
     - The card preview comes first on narrow screens.

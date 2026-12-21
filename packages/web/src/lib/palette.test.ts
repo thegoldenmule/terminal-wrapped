@@ -32,6 +32,7 @@ test('the cycle is deterministic and never repeats a neighbour', () => {
   for (let i = 0; i < 20; i++) assert.notEqual(cycleTheme(i), cycleTheme(i + 1));
   assert.ok(!CYCLE.includes('ink'));
   assert.ok(!CYCLE.includes('paper'));
+  assert.ok(!CYCLE.includes('arena'));
 });
 
 test('the best practices sheet: its stamp red and tick green hold 4.5:1 on the paper', () => {
