@@ -33,12 +33,11 @@ Each slide appears only when its data exists. Order:
    - Kicker: "Pacing yourself was considered, and rejected."
    - Fallback when the half rule doesn't hold: "Spread across {activeDays} days, like a reasonable person. Mostly."
    - No count chips.
-3. **The Announcement.** A parody of a professional-network post: "what my merges taught me about leadership".
+3. **The Announcement.** A parody of a professional-network post that the feed cuts off before it says anything.
    - Layout: an avatar initial, "@login · 1st", the subtitle "Thought leader · Open to work on main". No real site's name, logo or colours.
-   - Intro (the aria heading): "**{prsMerged}** merged pull requests taught me {two|three} things about leadership: 🧵"
-   - Then numbered lessons, each a platitude undercut by one of the user's own offenses, best rank first, at most 3: "1. Trust your team. (42 unreviewed self-merges.)". The platitude map is `LESSONS` in `lib/announcement.ts`; only exact stats.
-   - Then "Agree?", and a reactions row: "👏 {AI name} and 0 others" (from the ai-coauthor item), or "👏 You and 0 others" without one.
-   - Fewer than 2 lessons: "Humbled to share I merged **{n}** pull requests this year. 🚀" / "Couldn't have done it without my incredible team." with the same reactions row.
+   - The post (the aria heading), its only line: "**{prsMerged}** merged pull requests taught me 3 things about B2B sales:" ("pull request" for 1; en-US separators, e.g. "**1,234**").
+   - Then, on its own line in muted text, the feed's truncation marker "…see more". Not a link, not interactive. The three things are never shown.
+   - Reactions row: "👏 Claude, Codex, Gemini and 0 humans". Fixed copy, not data.
    - No merges: no slide. No translation.
 4. **The Byline.** The `ai-coauthor` offense as an "Employee of the month" plaque (a frame in the slide's palette; no images).
    - Eyebrow "EMPLOYEE OF THE MONTH"; the name huge: `metric.label` without its leading "mention " ("Claude"), or "Your AI".

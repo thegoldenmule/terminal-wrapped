@@ -252,17 +252,14 @@ test('Claude: no hiding, no said-vs-did, no extras in the deck', () => {
   assert.ok(!/hide|hidden/i.test(JSON.stringify(COPY)), 'no hide strings');
 });
 
-test('the announcement: on the mock it is the leadership post; heading is the intro; no merges, no slide', () => {
+test('the announcement: heading is the intro; no merges, no slide', () => {
   const a = deck(mock).find((s) => s.kind === 'announcement');
   assert.ok(a && a.kind === 'announcement');
-  assert.equal(a.heading, '912 merged pull requests taught me three things about leadership: 🧵');
-  assert.equal(a.post.lessons.length, 3);
-  assert.equal(a.post.reactions, 'Claude and 0 others');
+  assert.equal(a.heading, '912 merged pull requests taught me 3 things about B2B sales:');
+  assert.deepEqual(Object.keys(a.post), ['intro']);
 
   const g = withItems([]);
-  const short = buildSlides({ github: g }).find((s) => s.kind === 'announcement');
-  assert.equal(short?.heading, 'Humbled to share I merged 912 pull requests this year. 🚀');
-
+  assert.ok(buildSlides({ github: g }).some((s) => s.kind === 'announcement'), 'no offenses still posts');
   g.totals.prsMerged = 0;
   assert.ok(!buildSlides({ github: g }).some((s) => s.kind === 'announcement'));
 });

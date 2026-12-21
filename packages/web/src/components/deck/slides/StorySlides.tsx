@@ -181,20 +181,10 @@ export function AnnouncementSlide({
           <SlideHeading id={headingId} className={`mt-5 ${body}`}>
             <RichText text={post.intro} />
           </SlideHeading>
-          {post.lessons.length > 0 && (
-            <ol className="mt-3 space-y-2">
-              {post.lessons.map((l, i) => (
-                <li key={l.lesson} className={body}>
-                  <span className="tabular-nums">{i + 1}.</span> {l.lesson}{' '}
-                  <span className="font-semibold text-muted">({l.stat}.)</span>
-                </li>
-              ))}
-            </ol>
-          )}
-          <p className={`mt-3 ${body}`}>{post.outro}</p>
+          <p className="mt-2 font-semibold text-muted">…see more</p>
           <p className="mt-5 border-t border-line pt-3 text-sm font-bold text-muted">
             <span aria-hidden="true">👏 </span>
-            {post.reactions}
+            Claude, Codex, Gemini and 0 humans
           </p>
         </article>
       </Reveal>
