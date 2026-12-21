@@ -31,6 +31,13 @@ test('the cycle is deterministic and never repeats a neighbour', () => {
   assert.equal(cycleTheme(-1), CYCLE[CYCLE.length - 1]);
   for (let i = 0; i < 20; i++) assert.notEqual(cycleTheme(i), cycleTheme(i + 1));
   assert.ok(!CYCLE.includes('ink'));
+  assert.ok(!CYCLE.includes('paper'));
+});
+
+test('the rulebook sheet: its stamp red is text, so it holds 4.5:1 on the paper', () => {
+  const t = THEMES.paper;
+  assert.ok(contrast(t.accent, t.bg) >= 4.5, contrast(t.accent, t.bg).toFixed(2));
+  assert.ok(contrast(t.accent, over(t.panel, t.bg)) >= 4.5);
 });
 
 test('contrast sanity', () => {

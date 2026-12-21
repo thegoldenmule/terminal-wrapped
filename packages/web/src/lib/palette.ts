@@ -12,7 +12,7 @@
  *   --line    hairlines and outlines: --fg at low alpha
  */
 
-export type ThemeName = 'ink' | 'violet' | 'lime' | 'orange' | 'cyan' | 'pink' | 'red' | 'cobalt';
+export type ThemeName = 'ink' | 'violet' | 'lime' | 'orange' | 'cyan' | 'pink' | 'red' | 'cobalt' | 'paper';
 
 export interface Theme {
   bg: string;
@@ -112,9 +112,20 @@ export const THEMES: Record<ThemeName, Theme> = {
     cell: '#172cc4',
     heat: '#2ee0ef',
   },
+  /** never a slide: the rulebook sheet on Rules Were Present; its accent is the strike and stamp red, ≥ 4.5:1 */
+  paper: {
+    bg: '#fbf6ea',
+    fg: INK,
+    muted: '#4a4550',
+    shape: 'rgba(12, 12, 16, 0.06)',
+    accent: '#c8102f',
+    panel: 'rgba(12, 12, 16, 0.06)',
+    cell: '#ebe3d0',
+    heat: '#c8102f',
+  },
 };
 
-/** The order chapters take colours in. ink is reserved for the intro, calendar and share. */
+/** The order chapters take colours in. ink is reserved for the intro, calendar and share; paper is never a slide. */
 export const CYCLE: ThemeName[] = ['violet', 'orange', 'cyan', 'pink', 'lime', 'red', 'cobalt'];
 
 /** The n-th chapter's colour (0-based), cycling. */

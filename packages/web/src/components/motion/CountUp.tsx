@@ -55,7 +55,7 @@ const NUMERIC_PREFIX = /^(\d[\d,]*(?:\.\d+)?)([\s\S]*)$/;
  * Counts up the numeric prefix of a headline ("1,240 lines in 47s"), keeping its decimal
  * places and grouping, and appends the rest verbatim. No numeric prefix → static text.
  */
-export function CountUpText({ text, className }: { text: string; className?: string }) {
+export function CountUpText({ text, className, delay }: { text: string; className?: string; delay?: number }) {
   const m = NUMERIC_PREFIX.exec(text);
   if (!m) return <span className={className}>{text}</span>;
   const numStr = m[1];
@@ -72,7 +72,7 @@ export function CountUpText({ text, className }: { text: string; className?: str
     });
   return (
     <span className={className}>
-      <CountUp value={value} format={format} />
+      <CountUp value={value} format={format} delay={delay} />
       {rest}
     </span>
   );

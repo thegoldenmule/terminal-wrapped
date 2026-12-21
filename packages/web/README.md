@@ -50,6 +50,7 @@ Slides are built by `buildSlides()` in `src/lib/slides.ts`. Each appears only wh
 6. **The offense section** (`lib/themes.ts`, `offenseSection`): solo jokes interleaved with themed slides, solo, theme, solo, theme, solo, theme, theme…, skipping any that are absent
    - **Solos**, in order: `cowboy-merge` (stat on top as the heading, share line under it, **Brag about this**; no receipt), the `blink-merge` beat (award title "Your most thorough review" as the heading, the beat's headline under it, body as the punchline), `lgtm-huge`
    - **Themes**, in order Self-Service (what is left of it), Rules Were Present, In Writing, The Graveyard, Left on Read: the best-ranked offense's share line, its stat, up to two "Also:" lines (other offenses and folded-in beats), **Brag about this**; no receipt (receipts stay in See everything)
+   - **Rules Were Present** has its own layout (`slides/RulesSlide`, rules in `lib/rules.ts`): always red; a paper rulebook (the `paper` palette theme, never a slide) with up to 4 rules, hero first then by rank, each struck through in red with the item's stat stamped beside it (linking to `#charge-{id}`), the hero's share line as the punchline, **Brag about this** and the paper trail
    - or one "Nothing to report." slide when there are no solos, no themes and no Byline
 7. **The Reveal**: persona, "with a side of", score badge with its band kicker, the resolution, 1–2 callbacks (none about quiet days)
 8. **Share**: `share/ShareSection`, plus **Show me the damage**
@@ -68,13 +69,13 @@ Accessibility: each slide is a `<section>` labelled by its heading. On every cha
 App                          loads stats; owns the route and the share selection
 ├─ deck/Deck                 progress bar, header, tap/keys/swipe, slide transitions, live region
 │  ├─ deck/SlideFrame        full-screen section, themed colour block, background shape, wipe
-│  └─ deck/SlideContent      slide kind → slides/{Story,Claude,Offense,End}Slides
+│  └─ deck/SlideContent      slide kind → slides/{Story,Claude,Offense,End}Slides, slides/RulesSlide
 └─ all/AllView               #/all "The full damage.": year (calendar, beats, top artists, the fine print), Claude, offenses, personality, share
 ```
 
 Shared pieces: `story/` (CalendarSpine, FlingStrip, BeatCard, BeatTeaser, DataNotice), `offenses/` (OffenseList, OffenseBody, StatFigure), `score/` (Gauge, ShameMeter), `evidence/` (receipts, footnotes, `useAnchorTarget`), `text/` (RichText, QuoteText, Bleep), `motion/CountUp`.
 
-- **Colour.** Each slide gets a theme from `src/lib/palette.ts` (`ink`, `violet`, `orange`, `cyan`, `pink`, `lime`, `red`, `cobalt`), applied as CSS variables (`--bg`, `--fg`, `--muted`, `--panel`, `--line`, `--shape`, `--accent`, `--cell`, `--heat`). Tailwind's `bg`, `fg`, `muted`, `panel`, `line`, `accent`, `shape` colours point at them, so opacity modifiers (`text-fg/50`) don't work; pick a variable instead. Chapters cycle through the palette deterministically. `palette.test.ts` holds every text colour to 4.5:1 on its backgrounds.
+- **Colour.** Each slide gets a theme from `src/lib/palette.ts` (`ink`, `violet`, `orange`, `cyan`, `pink`, `lime`, `red`, `cobalt`; `paper` is only the Rules Were Present sheet), applied as CSS variables (`--bg`, `--fg`, `--muted`, `--panel`, `--line`, `--shape`, `--accent`, `--cell`, `--heat`). Tailwind's `bg`, `fg`, `muted`, `panel`, `line`, `accent`, `shape` colours point at them, so opacity modifiers (`text-fg/50`) don't work; pick a variable instead. Chapters cycle through the palette deterministically; Rules Were Present is always `red`, and then no other slide is. `palette.test.ts` holds every text colour to 4.5:1 on its backgrounds.
 - **Motion.** `motion/react` only. `MotionConfig reducedMotion="user"`: with reduced motion on, slides change instantly, nothing staggers or wipes, and count-ups show the final value.
 - **Type.** System fonts only, sized with `clamp(…, min(vw, vh), …)` so a slide fits 390×844 and 1280×800 without scrolling; only the share slide may scroll inside itself.
 - Text with `**bold**` goes through `components/text/RichText`. Never use `dangerouslySetInnerHTML`. Links come only from `Receipt.url` (https only, `rel="noreferrer"`), with one exception: the Announcement slide's "Share on LinkedIn →", a fixed LinkedIn composer URL (`linkedInShareUrl` in `src/lib/announcement.ts`) carrying only the post text.

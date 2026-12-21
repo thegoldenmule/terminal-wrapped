@@ -62,6 +62,35 @@ test('keys unique; neighbouring slides differ in colour except within Claude', (
   }
 });
 
+test('Rules Were Present is always red, and then no other slide is', () => {
+  const g = mock.github!;
+  const rulesIds = new Set(OFFENSE_THEMES.find((t) => t.id === 'rules')!.offenses as string[]);
+  // shift its position: drop items one at a time, keeping at least one rules offense
+  const variants: Stats[] = [mock];
+  for (const i of g.shame.items) {
+    if (rulesIds.has(i.id)) continue;
+    const s = clone(mock);
+    s.github!.shame.items = s.github!.shame.items.filter((x) => x.id !== i.id);
+    variants.push(s, { ...s, testimony: undefined });
+  }
+  for (const v of variants) {
+    const slides = deck(v);
+    const rules = slides.filter((s) => s.key === 'theme-rules');
+    assert.equal(rules.length, 1);
+    assert.equal(rules[0].theme, 'red');
+    assert.deepEqual(slides.filter((s) => s.theme === 'red').map((s) => s.key), ['theme-rules']);
+    for (let i = 1; i < slides.length; i++) {
+      const [a, b] = [slides[i - 1], slides[i]];
+      if (!(a.kind === 'sighting' && b.kind === 'sighting')) assert.notEqual(a.theme, b.theme, `${a.key} → ${b.key}`);
+    }
+  }
+  // without it, red is back in the cycle
+  const none = clone(mock);
+  none.github!.shame.items = none.github!.shame.items.filter((x) => !rulesIds.has(x.id));
+  assert.ok(!deck(none).some((s) => s.key === 'theme-rules'));
+  assert.ok(deck(none).every((s) => s.theme !== 'paper'));
+});
+
 test('headings are plain text', () => {
   for (const s of deck(mock)) {
     assert.ok(s.heading.length > 0, s.key);

@@ -10,7 +10,7 @@
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
  *
  * Every slide takes the next colour of the cycle (the Claude slides share one); the cold open and
- * share are always ink.
+ * share are always ink. Rules Were Present is always red, and then no other slide is.
  */
 
 import type { GitHubStats, ShameItem, Sighting, StoryBeat, Testimony } from '../api/types';
@@ -18,6 +18,7 @@ import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
+import { RULES_COLOUR, RULES_THEME_ID } from './rules.ts';
 import { aiName, BYLINE_ID, offenseSection, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
 
 interface Base {
@@ -61,7 +62,12 @@ export const CLAUDE_SLIDES_MAX = CLAUDE_LAYOUTS.length;
 export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   const slides: Slide[] = [];
   let chapter = 0;
-  const nextTheme = () => cycleTheme(chapter++);
+  /** a colour one slide always takes, so no other slide gets it */
+  let reserved: ThemeName | null = null;
+  const nextTheme = () => {
+    const t = cycleTheme(chapter++);
+    return t === reserved ? cycleTheme(chapter++) : t;
+  };
 
   slides.push({
     key: 'intro',
@@ -78,6 +84,9 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
 
   const { story, shame } = github;
   const items = new Map(shame.items.map((i) => [i.id, i]));
+  const section = offenseSection(github);
+  const isRules = (e: (typeof section)[number]) => e.type === 'theme' && e.def.id === RULES_THEME_ID;
+  if (section.some(isRules)) reserved = RULES_COLOUR;
 
   slides.push({ key: 'episodes', kind: 'episodes', theme: nextTheme(), heading: story.opening.headline });
 
@@ -89,9 +98,8 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
 
   pushClaude(slides, testimony, nextTheme);
 
-  const section = offenseSection(github);
   for (const e of section) {
-    const theme = nextTheme();
+    const theme = isRules(e) ? RULES_COLOUR : nextTheme();
     if (e.type === 'theme') {
       slides.push({ key: `theme-${e.def.id}`, kind: 'offense-theme', theme, heading: e.hero.shareLine, def: e.def, hero: e.hero, also: e.also });
     } else if (e.kind === 'offense') {
