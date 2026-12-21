@@ -28,7 +28,7 @@ Each slide appears only when its data exists. Order:
    - Line: "We read the whole year. You weren't careful."
    - Button: "Let's get this over with".
 2. **Episodes.**
-   - The opening headline over the full calendar, with the busiest days lit.
+   - The opening headline over the full calendar, with the busiest days lit. No caption under the calendar: the lit days speak for themselves.
    - Headline: "{contributions} contributions. Half in {halfDays} days."
    - Kicker: "Pacing yourself was considered, and rejected."
    - Fallback when the half rule doesn't hold: "Spread across {activeDays} days, like a reasonable person. Mostly."
@@ -43,7 +43,7 @@ Each slide appears only when its data exists. Order:
 4. **The Byline.** The `ai-coauthor` offense as an "Employee of the month" plaque (a frame in the slide's palette; no images).
    - Eyebrow "EMPLOYEE OF THE MONTH"; the name huge: `metric.label` without its leading "mention " ("Claude"), or "Your AI".
    - "Credited on **{metric.value}%** of your commits. Never asked for a raise. Never asked what you were doing."
-   - Small, at the bottom: "Runner-up: @{login}" ("Runner-up: you" without a login). "Brag about this" stays.
+   - No runner-up line. "Brag about this" stays.
    - Say "credited"; never claim that Claude wrote the code.
 5. **Claude kept notes** (at most 3 slides).
    - The first slide's eyebrow: "Claude kept notes. Anything before {from}, Claude has mercifully forgotten."

@@ -10,7 +10,6 @@ import type { Announcement } from '../../../lib/announcement';
 import { busiestDays } from '../../../lib/calendar';
 import { splitHeadline } from '../../../lib/charges';
 import { COPY, notViewerLine } from '../../../lib/copy';
-import { pluralize } from '../../../lib/format';
 import { formatDateSpan } from '../../../lib/period';
 import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
@@ -143,9 +142,6 @@ export function EpisodesSlide({ github, headingId }: { github: GitHubStats; head
       {github.calendar.length > 0 && (
         <Reveal className="mt-8 min-w-0">
           <CalendarSpine calendar={github.calendar} marks={[]} period={github.meta.period} lit={lit} bare />
-          <p className="mt-2 text-xs font-semibold text-muted">
-            Lit: your busiest {lit.size} {pluralize(lit.size, 'day')}, which did half the work.
-          </p>
         </Reveal>
       )}
       {sampled && (

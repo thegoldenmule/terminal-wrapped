@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, Stats, StoryMonth } from '../api/types.ts';
 import { topArtists } from './artists.ts';
 import { busiestDays } from './calendar.ts';
-import { COPY, revealCallbacks, runnerUp, scoreKicker } from './copy.ts';
+import { COPY, revealCallbacks, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
 import { buildSlides, slideNumberOf, storyMarks, type Slide } from './slides.ts';
 import { aiName, interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
@@ -189,9 +189,6 @@ test('the byline: employee of the month is the name from the metric label, else 
   assert.equal(aiName({}), 'Your AI');
   const b = deck(mock).find((s) => s.kind === 'byline');
   assert.equal(b?.heading, 'Employee of the month: Claude');
-  assert.equal(runnerUp('octo'), 'Runner-up: @octo');
-  assert.equal(runnerUp(''), 'Runner-up: you');
-  assert.equal(runnerUp(undefined), 'Runner-up: you');
 });
 
 test('the byline is ai-coauthor alone; it never joins a theme', () => {

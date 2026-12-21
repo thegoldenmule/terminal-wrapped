@@ -53,7 +53,7 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
     case 'announcement':
       return <AnnouncementSlide post={slide.post} login={github.meta.login} headingId={headingId} />;
     case 'byline':
-      return <BylineSlide item={slide.item} login={github.meta.login} onShare={() => ctx.onShareOffense(slide.item.id)} headingId={headingId} />;
+      return <BylineSlide item={slide.item} onShare={() => ctx.onShareOffense(slide.item.id)} headingId={headingId} />;
     case 'solo':
       return <SoloSlide item={slide.item} onShare={() => ctx.onShareOffense(slide.item.id)} headingId={headingId} />;
     case 'solo-beat':

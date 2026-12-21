@@ -48,11 +48,6 @@ export function notViewerLine(login: string): string {
   return `This is @${login}'s year. You're only looking.`;
 }
 
-/** "Runner-up: @x", or "Runner-up: you" without a login. */
-export function runnerUp(login: string | undefined): string {
-  return login ? `Runner-up: @${login}` : 'Runner-up: you';
-}
-
 /** "Claude kept notes. Anything before Jun 2, Claude has mercifully forgotten." */
 export function claudeEyebrow(from: string): string {
   return `Claude kept notes. Anything before ${from}, Claude has mercifully forgotten.`;

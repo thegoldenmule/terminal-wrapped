@@ -9,7 +9,7 @@
 
 import type { ShameItem, StoryBeat } from '../../../api/types';
 import { chargeAnchorId, splitStat } from '../../../lib/charges';
-import { COPY, runnerUp } from '../../../lib/copy';
+import { COPY } from '../../../lib/copy';
 import { aiName, type AlsoLine, type OffenseThemeDef } from '../../../lib/themes';
 import { Footnote } from '../../evidence/Footnote';
 import { ReceiptItem } from '../../evidence/ReceiptItem';
@@ -50,9 +50,9 @@ function BragButton({ item, onShare, compact = false }: { item: ShameItem; onSha
 
 /**
  * The Byline as an "Employee of the month" plaque: the AI's name, the share of commits that credit
- * it, and you as runner-up. "Credited", never "wrote".
+ * it and the kicker. "Credited", never "wrote".
  */
-export function BylineSlide({ item, login, onShare, headingId }: { item: ShameItem; login?: string; onShare(): void; headingId: string }) {
+export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onShare(): void; headingId: string }) {
   const sampled = item.basis === 'sample' && !!item.footnote;
   const name = aiName(item);
   const value = item.metric?.value;
@@ -79,7 +79,6 @@ export function BylineSlide({ item, login, onShare, headingId }: { item: ShameIt
               </p>
             )}
             <p className="mx-auto mt-2 max-w-lg text-base font-semibold leading-snug sm:text-xl">{COPY.plaqueKicker}</p>
-            <p className="mt-6 border-t border-line pt-3 text-sm font-bold text-muted sm:text-base">{runnerUp(login)}</p>
           </div>
         </div>
       </Reveal>
