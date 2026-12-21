@@ -8,6 +8,10 @@ GitHub Wrapped is a CLI that roasts a year of your GitHub history, Spotify Wrapp
 
 The package name (not published to npm), bin, temp dir and cache dir are still `terminal-wrapped`. The log prefix is `[github-wrapped]`.
 
+## Git
+
+All work is always done in `main`. Commit directly to `main`; don't create feature branches or work on another branch unless the owner asks for one.
+
 ## Commands
 
 ```bash
