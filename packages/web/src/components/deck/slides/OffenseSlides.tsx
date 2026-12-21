@@ -2,20 +2,22 @@
  * The offenses. Three solo jokes get a slide each: an offense's stat on top (count-up) with its
  * share line under it as the punchline; or the blink-merge beat under an award title, its body as
  * the punchline. Each themed slide leads with its best-ranked offense's share line, its stat as the
- * punchline (count-up), up to two "Also:" lines and "Brag about this". No deck slide shows a
- * receipt: they live in See everything, where every offense links (#charge-{id}). No offense at
- * all → "Nothing to report."
+ * punchline (count-up), up to two "Also:" lines and "Brag about this". Receipts live in See
+ * everything, where every offense links (#charge-{id}); the one a deck slide shows is blink-merge's,
+ * as a pull request card. No offense at all → "Nothing to report."
  */
 
 import type { ShameItem, StoryBeat } from '../../../api/types';
 import { chargeAnchorId, splitStat } from '../../../lib/charges';
 import { COPY } from '../../../lib/copy';
+import { pullRequestCard } from '../../../lib/pullRequestCard';
 import type { AlsoLine, OffenseThemeDef } from '../../../lib/themes';
 import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
+import { PullRequestCard } from '../PullRequestCard';
 import { DISPLAY, LEAD, PRIMARY, SECONDARY, TITLE } from '../styles';
 
 const COMPACT = 'px-4 py-2 text-sm sm:px-6 sm:py-3 sm:text-base';
@@ -105,20 +107,14 @@ export function SoloSlide({ item, onShare, headingId }: { item: ShameItem; onSha
 
 /**
  * One story beat, one joke. Only blink-merge is a beat solo: an award title ("Your most thorough
- * review", the heading) on top, the beat's headline under it, its body as the punchline.
+ * review", the heading) on top, the beat's headline under it, its body as the punchline. Then the
+ * pull request itself pops in, below the text or beside it on wide screens; no title, no card.
  */
 export function SoloBeatSlide({ beat, headingId }: { beat: StoryBeat; headingId: string }) {
   const sampled = beat.basis === 'sample' && !!beat.footnote;
-  return (
-    <div className="min-w-0">
-      <Reveal pop>
-        <p aria-hidden="true" className="text-lg font-black tracking-[0.4em] sm:text-2xl">
-          ★★★
-        </p>
-        <SlideHeading id={headingId} className="mt-2 max-w-5xl font-black leading-[0.88] tracking-tighter text-[clamp(3.2rem,min(13vw,13vh),8rem)]">
-          {COPY.blinkTitle}
-        </SlideHeading>
-      </Reveal>
+  const pr = pullRequestCard(beat);
+  const text = (
+    <>
       <Reveal>
         <p className={`mt-6 max-w-4xl sm:mt-8 ${TITLE}`}>
           <RichText text={beat.headline} />
@@ -138,6 +134,26 @@ export function SoloBeatSlide({ beat, headingId }: { beat: StoryBeat; headingId:
         <Reveal>
           <Footnote text={beat.footnote} marker={sampled} className="mt-5" />
         </Reveal>
+      )}
+    </>
+  );
+  return (
+    <div className="min-w-0">
+      <Reveal pop>
+        <p aria-hidden="true" className="text-lg font-black tracking-[0.4em] sm:text-2xl">
+          ★★★
+        </p>
+        <SlideHeading id={headingId} className="mt-2 max-w-5xl font-black leading-[0.88] tracking-tighter text-[clamp(3.2rem,min(13vw,13vh),8rem)]">
+          {COPY.blinkTitle}
+        </SlideHeading>
+      </Reveal>
+      {pr ? (
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:items-center lg:gap-x-12">
+          <div className="min-w-0">{text}</div>
+          <PullRequestCard pr={pr} className="mt-6 lg:mt-8" />
+        </div>
+      ) : (
+        text
       )}
     </div>
   );
