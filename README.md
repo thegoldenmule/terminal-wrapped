@@ -4,14 +4,14 @@ Your year on GitHub as a slideshow, Spotify Wrapped style, with the commentary n
 
 It runs on your machine and reads GitHub through your own `gh` login.
 
-![The class card: The Undertaker, a Legendary Disaster with a score of 90](./site/screenshots/class-card.webp)
+![The class card: The Undertaker, a Legendary Disaster with a score of 90](./docs/screenshots/class-card.webp)
 
 | | |
 |---|---|
-| ![Three tombstones: 57 ghost repos, 23 PRs rotting, 31 reviews ignored](./site/screenshots/graveyard.webp) | ![2026 Vibe Coding Best Practices, ticked off, with Work-life balance crossed out. Fully compliant.](./site/screenshots/best-practices.webp) |
-| ![A word cloud of misspelled words under a gold sticker, "Acheivement Unlokced: #1 spell-ist"](./site/screenshots/misspellings.webp) | ![Your most thorough review: a pull request merged 13 seconds after opening](./site/screenshots/pull-request.webp) |
+| ![Three tombstones: 57 ghost repos, 23 PRs rotting, 31 reviews ignored](./docs/screenshots/graveyard.webp) | ![2026 Vibe Coding Best Practices, ticked off, with Work-life balance crossed out. Fully compliant.](./docs/screenshots/best-practices.webp) |
+| ![A word cloud of misspelled words under a gold sticker, "Acheivement Unlokced: #1 spell-ist"](./docs/screenshots/misspellings.webp) | ![Your most thorough review: a pull request merged 13 seconds after opening](./docs/screenshots/pull-request.webp) |
 
-The data in the pictures is invented. Yours won't be. There are more on [the website](https://thegoldenmule.com/terminal-wrapped/), along with a one-line install.
+The data in the pictures is invented. Yours won't be. [The website](https://thegoldenmule.com/terminal-wrapped/) has a one-line install, and would like to know if you are square or AI-pilled.
 
 ## Run it
 
@@ -57,7 +57,7 @@ Each slide appears only when its data exists, so a full year runs 11 to 15 slide
 
    A spotless year gets one slide instead: "Nothing to report."
 6. **The Reveal.** Your class, as a collectible card: your shame score is its power, and your New Year's resolution is its only quest. The worse the year, the shinier the foil.
-7. **Your badges.** The same card, turned over: a badge for everything we noticed, best first, in gold, silver and bronze. Pick one to see what you did to earn it.
+7. **Your badges.** The same card, turned over ([picture](./docs/screenshots/badges.webp)): a badge for everything we noticed, best first, in gold, silver and bronze. Pick one to see what you did to earn it.
 8. **Share.** Save or copy any slide as an image signed with your handle, copy a humblebrag to go with it, or save the whole deck as a PDF that LinkedIn shows as a slideshow. **Brag about this** on a slide brings you here with that slide picked.
 
 **Show me the damage** (on the last slide, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.

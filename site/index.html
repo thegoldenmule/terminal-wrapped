@@ -14,12 +14,12 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GitHub Wrapped">
 <meta property="og:title" content="GitHub Wrapped">
-<meta property="og:description" content="We read the whole year. You weren't careful.">
+<meta property="og:description" content="Are you square or AI-pilled?">
 <meta property="og:url" content="https://thegoldenmule.com/terminal-wrapped/">
 <meta property="og:image" content="https://thegoldenmule.com/terminal-wrapped/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="GitHub Wrapped, next to a collectible card for The Undertaker, a Legendary Disaster with a score of 90.">
+<meta property="og:image:alt" content="Square or AI-pilled: two collectible cards face off. Suspiciously Clean scores 3, The Middle Manager of Robots scores 97.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -40,18 +40,66 @@
   </div>
 </section>
 
-<section class="slides" aria-labelledby="slides">
+<!-- Two of the app's own class cards (packages/web/src/components/deck/ClassCard.tsx), with invented
+     scores. The names and lines are the CLI's (packages/cli/src/analytics/persona.ts). -->
+<section class="which" aria-labelledby="which">
   <div class="wrap">
-    <h2 id="slides">It gets personal.</h2>
-    <p>The data here is invented. Yours won't be.</p>
+    <h2 id="which">Are you square or AI&#8209;pilled?</h2>
+    <p>GitHub Wrapped reads your commits, your merges and what you type at Claude. Then it tells you.</p>
   </div>
-  <div class="mosaic">
-    <a href="screenshots/class-card.webp"><img src="screenshots/class-card.webp" width="2560" height="1600" loading="lazy" alt="Your class as a collectible card with a rainbow frame: The Undertaker, Legendary Disaster, score 90. “Starts things. Buries them. Starts more things.” New Year's resolution: archive one repo before starting the next."></a>
-    <a href="screenshots/best-practices.webp"><img src="screenshots/best-practices.webp" width="2560" height="1600" loading="lazy" alt="A checklist, “2026 vibe coding best practices”. Ticked: “If git objects, --force.”, 104 force pushes. “Ship Friday. Log off.”, 96 risky merges. “Test in production.”, 6 PRs reverted. Crossed out: “Work-life balance”, 188 late-night commits. Verdict: “Fully compliant.”"></a>
-    <a href="screenshots/graveyard.webp"><img src="screenshots/graveyard.webp" width="2560" height="1600" loading="lazy" alt="Three tombstones under a full moon: 57 ghost repos, 23 PRs rotting, 31 reviews ignored."></a>
-    <a href="screenshots/misspellings.webp"><img src="screenshots/misspellings.webp" width="2560" height="1600" loading="lazy" alt="A word cloud of words misspelled at Claude, with a gold sticker on it: “Acheivement Unlokced, #1 spell-ist”. Beside it: “Don't worry. Daddy Claude will handhold your slowly dulling mind.”"></a>
-    <a href="screenshots/pull-request.webp"><img src="screenshots/pull-request.webp" width="2560" height="1600" loading="lazy" alt="“Your most thorough review. Merged 13 seconds after opening.” Beside it, the pull request: “Tiny cleanup: rewrite auth”."></a>
-    <a href="screenshots/badges.webp"><img src="screenshots/badges.webp" width="2560" height="1600" loading="lazy" alt="The back of the class card: 20 badges in gold, silver and bronze, ranked. “Pick one to see what you did.”"></a>
+  <div class="duel">
+    <div class="side square">
+      <h3>Square</h3>
+      <div class="card">
+        <div class="face">
+          <div class="art">
+          <svg class="emblem" viewBox="0 0 200 200" role="img" aria-label="A smiling bar of soap with a halo">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#0c0c10">
+              <ellipse cx="100" cy="34" rx="52" ry="15" stroke-width="20"/><ellipse cx="100" cy="34" rx="52" ry="15" stroke="#ffc933" stroke-width="9"/>
+              <rect x="22" y="82" width="156" height="92" rx="40" fill="#ff9ecb" stroke-width="6"/>
+              <path d="M48 104Q58 94 76 94" stroke="#fff" stroke-width="8"/>
+              <path d="M74 118Q82 108 90 118M110 118Q118 108 126 118M84 138Q100 152 116 138" stroke-width="7"/>
+              <g fill="#fff" stroke-width="6"><circle cx="40" cy="168" r="21"/><circle cx="72" cy="180" r="15"/><circle cx="164" cy="166" r="24"/><circle cx="132" cy="181" r="14"/><circle cx="176" cy="66" r="11"/><circle cx="22" cy="72" r="8"/></g>
+            </g>
+          </svg>
+          </div>
+          <p class="power"><span class="sr">Score: </span>3<span class="sr"> out of 100</span></p>
+          <div class="panel">
+            <p class="rarity">Squeaky Clean</p>
+            <p class="name">Suspiciously <br>Clean</p>
+            <p class="flavour">Nobody is this tidy.</p>
+            <p class="quest"><span>New Year's resolution:</span> Make one mistake publicly. For morale.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="side pilled">
+      <h3>AI&#8209;pilled</h3>
+      <div class="card">
+        <div class="face">
+          <div class="art">
+          <svg class="emblem" viewBox="0 0 200 200" role="img" aria-label="A robot in a suit and a red tie">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#0c0c10" stroke-width="6">
+              <path d="M18 196Q20 142 72 138H128Q180 142 182 196Z" fill="#26305e"/><path d="M72 138L100 184L128 138Z" fill="#fff"/>
+              <path d="M90 142H110L106 156L115 188L100 197L85 188L94 156Z" fill="#e3203f"/>
+              <path d="M100 40V22" stroke-width="7"/><circle cx="100" cy="16" r="10" fill="#e3203f"/>
+              <g fill="#ffc933"><rect x="32" y="66" width="20" height="34" rx="6"/><rect x="148" y="66" width="20" height="34" rx="6"/></g>
+              <rect x="46" y="38" width="108" height="94" rx="18" fill="#c5c8d8"/>
+              <g stroke="none"><rect x="60" y="56" width="80" height="34" rx="14" fill="#0c0c10"/><g fill="#5cf2ff"><circle cx="80" cy="73" r="9"/><circle cx="120" cy="73" r="9"/></g></g>
+              <path d="M74 110H126M87 104V116M100 104V116M113 104V116"/>
+            </g>
+          </svg>
+          </div>
+          <p class="power"><span class="sr">Score: </span>97<span class="sr"> out of 100</span></p>
+          <div class="panel">
+            <p class="rarity">Legendary Disaster</p>
+            <p class="name"><span class="the">The</span> Middle Manager <br>of Robots</p>
+            <p class="flavour">Delegates upward, downward and to a language model.</p>
+            <p class="quest"><span>New Year's resolution:</span> Write one function by hand. Tell nobody.</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
