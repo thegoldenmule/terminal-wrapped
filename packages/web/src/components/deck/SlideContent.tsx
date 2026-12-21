@@ -76,7 +76,7 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
     case 'clean':
       return <CleanSlide headingId={headingId} />;
     case 'reveal':
-      return <RevealSlide github={github} headingId={headingId} />;
+      return <RevealSlide github={github} testimony={testimony} headingId={headingId} />;
     case 'share':
       return <ShareSlide github={github} selection={ctx.selection} headingId={headingId} />;
     default:

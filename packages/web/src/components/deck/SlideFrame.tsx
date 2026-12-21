@@ -62,7 +62,8 @@ export function SlideFrame({ slideKey, theme, headingId, index, dir, wide = fals
       animate="center"
       exit={reduce ? undefined : 'exit'}
       style={themeVars(theme) as CSSProperties}
-      className="absolute inset-0 overflow-hidden bg-bg text-fg"
+      // clip, not hidden: a hidden box can still be scrolled sideways, by focus landing in it
+      className="absolute inset-0 overflow-clip bg-bg text-fg"
     >
       <motion.div
         aria-hidden="true"

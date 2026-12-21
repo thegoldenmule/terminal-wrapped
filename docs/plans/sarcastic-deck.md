@@ -108,6 +108,11 @@ Each slide appears only when its data exists. Order:
    - The foil drifts slowly, and the card tilts a little with a mouse. Reduced motion: face up from the start, nothing moves.
    - No real card game's frame, logo or symbols. Text on solid plates, 4.5:1 or better.
    - Plain-text heading: "Your class: {persona}".
+   - **The badges** (owner's request, 2026-12-21: "a list of achievements with my rank"). Once the class is showing, "17 badges earned →" under the card, or a click on the card, turns it over to every badge; "Back to your class" turns it back. The front stays as it was.
+     - One badge per offense, best first, each with its own icon, its rank on it, and the metal of its tier: gold, silver, bronze. When the misspellings slide shows, "#1 spell-ist" is one more, a sticker, clearly the odd one out. The button counts them all.
+     - A badge opens on the card: large, with its title, "Rank #4 of 17", its stat, its `shareLine` (never the summary), the sample note, and "The paper trail". Next, previous and close are right there.
+     - Clicks, swipes and keys on that side never move the deck. Escape closes the badge, then turns the card back. Every visit starts on the class side.
+     - Reduced motion: the sides swap, and the badges are all there at once. No offenses: no badges and no button.
    - See everything leaves out callbacks that comment on quiet days, and the co-author one ("…has declined to comment."): no slide sets it up. Its score meter keeps the band kickers:
      - Squeaky Clean: "Either flawless or very careful."
      - Mildly Chaotic: "Chaos, but it puts things in the calendar."

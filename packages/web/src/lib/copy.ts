@@ -48,6 +48,9 @@ export const COPY = {
   revealEyebrow: 'After careful review, HR has classified you as…',
   sideOf: 'with a side of',
   resolution: "New Year's resolution:",
+  /** The badge side of The Reveal's card: the line under its title, and the button that turns the card back. */
+  badgesHint: 'Pick one to see what you did.',
+  badgesBack: 'Back to your class',
   /** Never on screen: the Share slide's plain-text heading. */
   shareHeading: 'Your share card',
   cleanTitle: 'Nothing to report.',
@@ -69,6 +72,11 @@ export function claudeEyebrow(from: string): string {
 /** The Reveal's plain-text heading; what the slide shows is a card. */
 export function revealHeading(persona: string): string {
   return `Your class: ${persona}`;
+}
+
+/** The button that turns The Reveal's card over: "17 badges earned". */
+export function badgesButton(n: number): string {
+  return `${n} ${n === 1 ? 'badge' : 'badges'} earned`;
 }
 
 /** The line under See everything's score meter, by band (same bands as the CLI's shame labels). */

@@ -1,6 +1,8 @@
 /*
- * The Reveal: the stage, the card and its entrance (components/deck/ClassCard.tsx). The resting state
- * is the finished card, face up. Everything that moves is inside the no-preference query at the end.
+ * The Reveal: the stage, the card and its entrance (components/deck/ClassCard.tsx), and the badges on
+ * its back (BadgeSide.tsx). The resting state is the finished card, face up. Everything that moves is
+ * inside the no-preference query at the end. Overflow is clipped, not hidden: a hidden box still
+ * scrolls to a focused badge, and takes the card with it.
  */
 
 /* ------------------------------------------------------------ stage */
@@ -8,7 +10,7 @@
 .class-stage {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
   background: radial-gradient(ellipse 75% 70% at 50% 50%, color-mix(in srgb, var(--hue) 42%, transparent), transparent 72%);
 }
@@ -55,6 +57,7 @@
 /* only there to be read before the card lands */
 .class-setup {
   display: none;
+  pointer-events: none;
 }
 
 /* ------------------------------------------------------------ card */
@@ -81,6 +84,11 @@
 .class-card-tilt,
 .class-card-flip {
   transform-style: preserve-3d;
+  /* these flat layers stand in front of whichever half of the card is tilted away, and would take its clicks */
+  pointer-events: none;
+}
+.class-card-face {
+  pointer-events: auto;
 }
 
 .class-card-tilt {
@@ -114,7 +122,7 @@
   );
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  overflow: hidden;
+  overflow: clip;
   background: var(--frame);
 }
 
@@ -142,7 +150,7 @@
   position: relative;
   flex: 1 1 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%, 0 var(--cut));
   background:
     radial-gradient(circle at 50% 56%, rgba(255, 255, 255, 0.55), transparent 46%),
@@ -326,6 +334,342 @@
   width: 46%;
 }
 
+/* ------------------------------------------------------------ turning it over */
+
+.class-card {
+  /* the badge side: wider than the front, and taller where the screen has the room */
+  --badges-height: max(100%, min(100dvh - 15.5rem, 44rem));
+}
+.class-card[data-turns] {
+  cursor: pointer;
+}
+.class-card[data-turned] .class-card-flip {
+  transform: rotateY(180deg);
+}
+
+.class-turn {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: calc(100% + 0.75rem);
+  translate: -50% 0;
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-weight: 900;
+  color: var(--card-ink);
+  background: var(--plate);
+}
+.class-turn-back {
+  top: calc(50% + var(--badges-height) / 2 + 0.75rem);
+  color: var(--fg);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.class-turn:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.class-card-badges {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: min(100vw - 1.75rem, 32rem);
+  height: var(--badges-height);
+  padding: 3.4cqw;
+  transform: translate(-50%, -50%) rotateY(180deg);
+}
+
+/* from here on cqw and cqh are shares of the badge side */
+.badge-panel {
+  --cut: 1.25rem;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  overflow: clip;
+  clip-path: polygon(
+    var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
+  );
+  color: var(--card-text);
+  background: var(--panel-ink);
+}
+
+.badge-shelf {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 3cqh 0.5rem 2.5cqh;
+  text-align: center;
+  user-select: none;
+}
+.badge-count {
+  font-size: clamp(1.75rem, min(11cqw, 7.5cqh), 3rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  text-shadow: 0 0.055em 0 var(--hue);
+}
+.badge-count:focus,
+.badge-title:focus {
+  outline: none;
+}
+.badge-hint {
+  margin: 0.3rem 0 0.6rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--card-muted);
+}
+.badge-box {
+  display: grid;
+  flex: 1 1 0;
+  min-height: 0;
+  place-items: center;
+}
+.badge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.badge-button {
+  display: block;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 4%;
+  border-radius: 24%;
+}
+.badge-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -2px;
+}
+
+/* ------------------------------------------------------------ one badge */
+
+.badge-mark {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  --shape: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+}
+.badge-metal,
+.badge-field,
+.badge-icon {
+  position: absolute;
+}
+.badge-metal {
+  inset: 0;
+  clip-path: var(--shape);
+}
+.badge-field {
+  inset: 9%;
+  clip-path: var(--shape);
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.5), transparent 62%), var(--field);
+}
+.badge-icon {
+  left: 19%;
+  top: 13%;
+  width: 62%;
+}
+.badge-tag {
+  position: absolute;
+  bottom: -2%;
+  left: 50%;
+  translate: -50% 0;
+  min-width: 36cqw;
+  padding: 0.18em 0.5em 0.2em;
+  border: max(1.5px, 2cqw) solid var(--card-ink);
+  border-radius: 999px;
+  text-align: center;
+  font-size: max(11px, 15cqw);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--card-ink);
+  background: var(--metal);
+}
+
+/* gold bursts, silver has the card's cut corners, bronze is a plain coin: told apart without the colour */
+.badge-mark[data-metal='gold'] {
+  --shape: polygon(
+    50% 0, 60% 9%, 72% 4%, 78% 16%, 91% 16%, 91% 29%, 99% 37%, 93% 50%, 99% 63%, 91% 71%, 91% 84%, 78% 84%, 72% 96%, 60% 91%, 50% 100%,
+    40% 91%, 28% 96%, 22% 84%, 9% 84%, 9% 71%, 1% 63%, 7% 50%, 1% 37%, 9% 29%, 9% 16%, 22% 16%, 28% 4%, 40% 9%
+  );
+}
+.badge-mark[data-metal='gold'] .badge-metal {
+  background: linear-gradient(140deg, #fff6b8, #ffc21f 30%, #fff0a0 50%, #e88f00 74%, #ffdc5c);
+}
+.badge-mark[data-metal='gold'] .badge-field {
+  inset: 13%;
+  clip-path: circle(50%);
+}
+.badge-mark[data-metal='gold'] .badge-icon {
+  left: 20%;
+  top: 14%;
+  width: 60%;
+}
+.badge-mark[data-metal='silver'] .badge-metal {
+  background: linear-gradient(140deg, #ffffff, #8f9ab4 28%, #f3f6ff 50%, #7f8aa6 74%, #dfe6f5);
+}
+.badge-mark[data-metal='bronze'] {
+  --shape: circle(50%);
+}
+.badge-mark[data-metal='bronze'] .badge-metal {
+  background: linear-gradient(140deg, #f7c094, #a9592a 32%, #eaa46c 52%, #7d3c17 76%, #d98d56);
+}
+/* the odd one out: a sticker, stuck on crooked */
+.badge-mark[data-metal='sticker'] {
+  --shape: inset(0 round 24%);
+  rotate: -9deg;
+  scale: 0.9;
+}
+.badge-mark[data-metal='sticker'] .badge-metal {
+  background: #fff;
+}
+.badge-mark[data-metal='sticker'] .badge-field {
+  inset: 6%;
+  background: linear-gradient(130deg, #ff8fd0, #ffe27a 34%, #8ff0c0 62%, #8cc8ff);
+}
+
+/* ------------------------------------------------------------ the open badge */
+
+.badge-detail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-ink);
+}
+.badge-art {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-height: 7rem;
+  place-items: center;
+  overflow: clip;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.55), transparent 55%),
+    repeating-conic-gradient(from 5deg at 50% 50%, rgba(255, 255, 255, 0.26) 0deg 10deg, transparent 10deg 20deg),
+    var(--field);
+}
+.badge-large {
+  width: min(38cqh, 52cqw);
+  max-height: 100%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0.5rem 0 rgba(12, 12, 16, 0.3));
+}
+.badge-text {
+  position: relative;
+  padding: 0 1.25rem 2.5cqh;
+  text-align: center;
+  cursor: auto;
+}
+.badge-rank {
+  width: fit-content;
+  margin: -0.9rem auto 0;
+  padding: 0.45rem 1.4rem;
+  font-size: clamp(0.8125rem, 3.4cqw, 1rem);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--card-ink);
+  background: var(--metal);
+  clip-path: polygon(0.7rem 0, calc(100% - 0.7rem) 0, 100% 50%, calc(100% - 0.7rem) 100%, 0.7rem 100%, 0 50%);
+}
+.badge-title {
+  margin-top: 1.6cqh;
+  font-size: clamp(1.5rem, min(9cqw, 6.6cqh), 2.6rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.badge-stat {
+  margin-top: 1.4cqh;
+  font-size: clamp(1rem, 4.6cqw, 1.375rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.badge-stat-lead {
+  font-size: 1.9em;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--plate);
+}
+.badge-line {
+  margin-top: 1.4cqh;
+  font-size: clamp(1rem, 4.2cqw, 1.25rem);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.badge-trail {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.8cqh;
+  padding: 0 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.badge-trail:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -4px;
+}
+.badge-note {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--card-muted);
+}
+.badge-round {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--card-ink);
+}
+.badge-round:focus-visible {
+  outline: 3px solid var(--card-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+.badge-close {
+  right: 1.1rem;
+  top: 1.1rem;
+}
+.badge-prev,
+.badge-next {
+  top: 24cqh;
+}
+.badge-prev {
+  left: 1.1rem;
+}
+.badge-next {
+  right: 1.1rem;
+}
+
+/* a very short window: the card scrolls inside rather than losing anything */
+@media (max-height: 599px) {
+  .badge-box,
+  .badge-detail {
+    overflow-y: auto;
+  }
+}
+
 /* ------------------------------------------------------------ motion */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -354,6 +698,32 @@
   .class-card-foil {
     animation: class-foil 16s ease-in-out infinite alternate;
   }
+  .class-card[data-turns] .class-card-flip {
+    transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .class-turn {
+    animation: class-turn-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.15s backwards;
+    transition: scale 0.15s;
+  }
+  .class-turn:hover {
+    scale: 1.05;
+  }
+  /* one after another as the card comes round, all in within 0.9s however many there are */
+  .class-card-badges[data-up] .badge-mark {
+    animation: badge-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5) calc(0.4s + 0.9s * var(--i) / var(--count)) backwards;
+  }
+  .badge-button .badge-mark {
+    transition: transform 0.15s;
+  }
+  .badge-button:hover .badge-mark {
+    transform: scale(1.08);
+  }
+  .badge-detail {
+    animation: badge-open 0.22s ease-out;
+  }
+  .class-card-badges .badge-large .badge-mark {
+    animation: badge-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5) backwards;
+  }
 }
 
 @keyframes class-setup {
@@ -380,6 +750,15 @@
 }
 @keyframes class-spin {
   to { rotate: 360deg; }
+}
+@keyframes class-turn-in {
+  0% { opacity: 0; transform: translateY(0.75rem); }
+}
+@keyframes badge-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-20deg); }
+}
+@keyframes badge-open {
+  0% { opacity: 0; transform: scale(0.92); }
 }
 @keyframes class-foil {
   from { transform: translate(-14%, -7%); }
