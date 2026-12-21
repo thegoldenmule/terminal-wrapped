@@ -39,7 +39,7 @@ export const CHARGE_AXIS: Record<GitHubShameId, Axis> = {
 
 /** In table order: ties between axes go to the earlier one. `{year}` in a line is the wrapped year. */
 export const PERSONAS: Record<PersonaId, Omit<Persona, 'id' | 'sideOf'>> = {
-  outlaw: { name: 'The Outlaw', line: 'Follows the best practices {year} has to offer.', sentence: 'Go 90 days without --force. Supervised.' },
+  outlaw: { name: 'The Outlaw', line: 'Follows the best practices {year} has to offer.', sentence: 'Go 90 days without --force.' },
   undertaker: { name: 'The Undertaker', line: 'Starts things. Buries them. Starts more things.', sentence: 'Archive one repo a day until the grief passes.' },
   'rubber-stamp': { name: 'The Human Rubber Stamp', line: 'Trusts everyone. Reads nothing.', sentence: 'Read one diff to the end. Any diff.' },
   ghost: { name: 'The Ghost', line: 'Was requested. Did not appear.', sentence: 'Reply to everyone. Start with "sorry for the delay".' },

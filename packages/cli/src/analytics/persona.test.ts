@@ -35,6 +35,10 @@ describe('persona', () => {
     assert.equal(p.sentence, 'Archive one repo a day until the grief passes.');
   });
 
+  test("The Outlaw's resolution stops at --force", () => {
+    assert.equal(buildPersona([item('force-pushes', 10)], 50, '2026').sentence, 'Go 90 days without --force.');
+  });
+
   test("The Outlaw's line carries the wrapped year; no line keeps a placeholder", () => {
     const line = (year: string) => buildPersona([item('force-pushes', 10)], 50, year).line;
     assert.equal(line('2026'), 'Follows the best practices 2026 has to offer.');
