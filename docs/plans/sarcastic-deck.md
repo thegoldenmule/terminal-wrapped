@@ -38,7 +38,7 @@ Each slide appears only when its data exists. Order:
    - The post (the aria heading), its only line: "**{n}** blindly merged pull requests taught me 3 things about B2B sales:" ("pull request" for 1; en-US separators, e.g. "**1,234**"). It goes out in public, so it has to be true: {n} is the `cowboy-merge` count when that offense exists and its basis is exact. Otherwise it is `prsMerged`, without "blindly": "**12** merged pull requests taught me 3 things about B2B sales:".
    - Then, on its own line in muted text, the feed's truncation marker "…see more". Not a link, not interactive. The three things are never shown.
    - Reactions row: "👏 Claude, Codex, Gemini and 0 humans". Fixed copy, not data.
-   - Under the post, a primary button-styled link "Share on LinkedIn →" (no LinkedIn logo or colours). It opens LinkedIn's composer in a new tab, prefilled with the intro as plain text: `https://www.linkedin.com/feed/?shareActive=true&text={encodeURIComponent(intro)}`, e.g. "1,234 blindly merged pull requests taught me 3 things about B2B sales:". Only the merge count, no repo names or handle, so no opt-in. `target="_blank"`, `rel="noopener noreferrer"`, aria label "Share on LinkedIn (opens in new tab)". With the misspellings achievement's, the only links not from `Receipt.url`. Tapping it never advances the slide.
+   - Under the post, a primary button-styled link "Share on LinkedIn →" (no LinkedIn logo or colours). It opens LinkedIn's composer in a new tab, prefilled with the intro as plain text: `https://www.linkedin.com/feed/?shareActive=true&text={encodeURIComponent(intro)}`, e.g. "1,234 blindly merged pull requests taught me 3 things about B2B sales:". Only the merge count, no repo names or handle. `target="_blank"`, `rel="noopener noreferrer"`, aria label "Share on LinkedIn (opens in new tab)". With the misspellings achievement's, the only links not from `Receipt.url`. Tapping it never advances the slide.
    - No merges: no slide. No translation.
 4. **Claude slides** (at most 3: the first three sightings; later ones are on See everything only).
    - **Parked for now** (owner's request, 2026-12-21): Minimum Viable Management has no slide (`PARKED_SIGHTINGS` in `lib/slides.ts`). The three sightings and their layouts are picked as below, then it is left out: no later sighting moves up and the others keep their layouts. Its slide (B with `Sighting.tally`), its data and its place on See everything stay, so it can come back.
@@ -114,11 +114,12 @@ Each slide appears only when its data exists. Order:
      - Menace: "Impressive. In the bad way."
      - Legendary Disaster: "Top marks. Wrong exam."
 7. **Share.**
-    - Eyebrow: "Go on. Show people."
-    - The card preview comes first on narrow screens.
-    - "Show me the damage" links to See everything.
+    - The card, large and centred. Under it "Save image" and "Copy the humblebrag", then one small text link, "Show me the damage", to See everything. Nothing else (owner's request, 2026-12-21: less going on, no choices about exposure).
+    - The card is the highlights. Arriving from "Brag about this" shows that offense's card instead; any other way in shows the highlights.
+    - A short status line after saving or copying; its room is always there, so nothing moves.
+    - Fits without scrolling. Plain-text heading, for screen readers only: "Your share card".
 
-**Cut from the deck:** Minimum Viable Management (parked, see 4), The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything, the share picker and the score, and joins no theme), the blind approvals (`lgtm-huge`, cut and kept the same way; nothing replaces it), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
+**Cut from the deck:** Minimum Viable Management (parked, see 4), The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything and the score, and joins no theme), the blind approvals (`lgtm-huge`, cut and kept the same way; nothing replaces it), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
 
 ## 3. Chrome strings
 
@@ -136,18 +137,17 @@ Each slide appears only when its data exists. Order:
 | Download button | "Save image" |
 | Copy-text button | "Copy the humblebrag" |
 | After copying | "Copied. No take-backs." |
-| Handle toggle | "Sign it (brave)" |
-| Quote toggle | "Add one quote (braver)" |
+| After saving | "Saved. It's out of your hands now." |
 
 The See everything page keeps its full list, with the sections renamed in voice.
 
 ## 4. Share cards and copied text
 
-- **Card labels.** Keep the three cards and their layouts. Replace the flat labels ("TOP OFFENSES", "SHAME SCORE") with voiced ones such as "LOWLIGHTS" and "SHAME SCORE · {label}".
+- **Card labels.** Two cards: the highlights (1200×630) and one offense (1080×1080). The story card (1080×1920) is gone, since nothing can pick it. Replace the flat labels ("TOP OFFENSES", "SHAME SCORE") with voiced ones such as "LOWLIGHTS" and "SHAME SCORE · {label}".
 - **The year line.** Drop the straight "N contributions · N PRs merged" line, or caption it so it carries a joke. It must stay true.
 - **Copied text** is a humblebrag, built from share-safe fields only:
-  > "Thrilled to share my GitHub Wrapped {year} 🚀 I'm {persona}, with a side of {secondary}. Shame score: {score} ({label}). Key achievements: {stat} · {stat} · {stat}. New Year's resolution: {sentence} Agree? #grateful #shipping"
-- **Privacy defaults are unchanged:** no repo names on cards, and the handle and quote are opt-in.
+  > "Thrilled to share my GitHub Wrapped {year} (@{login}) 🚀 I'm {persona}, with a side of {secondary}. Shame score: {score} ({label}). Key achievements: {stat} · {stat} · {stat}. New Year's resolution: {sentence} Agree? #grateful #shipping"
+- **Privacy** (owner's request, 2026-12-21): no options. The viewer's own handle is on every card and in the copied text; nobody else's is, so a year that isn't the viewer's is unsigned. Repo names, receipts and quotes, from GitHub or from Claude prompts, are never on either.
 
 ## 5. CLI copy
 

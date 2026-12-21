@@ -16,7 +16,6 @@ import {
 } from './data.ts';
 import { CARD_COPY, CARD_SIZES, cardSize, fitText, lowlightEyebrow, layoutCard, MARGIN, opBounds, wrapLines, type Box, type DrawOp, type Font, type Measure } from './layout.ts';
 import { SHARE_COPY } from './copy.ts';
-import { quoteOptions } from './quotes.ts';
 import { contrast, PERSONA_THEME, THEMES, themeFor } from './theme.ts';
 
 /** Conservative fake: caps and digits wide, heavy weights wider. */
@@ -40,9 +39,11 @@ function clone<T>(x: T): T {
   return JSON.parse(JSON.stringify(x)) as T;
 }
 
-/** Every repo-ish name, title, summary, quote and login in the stats. */
-function forbiddenStrings(g: GitHubStats): string[] {
-  const out = new Set<string>([g.meta.login]);
+/** Every repo-ish name, title, summary and quote in the stats, prompts to Claude included (8 characters or more: "ship" is only a word). */
+function forbiddenStrings(g: GitHubStats, testimony?: Testimony): string[] {
+  const out = new Set<string>();
+  for (const s of testimony?.sightings ?? []) for (const q of [s.quote, ...(s.quotes ?? [])]) if (q && q.length >= 8) out.add(q);
+  for (const m of testimony?.misspellings ?? []) out.add(m.word);
   for (const item of g.shame.items) {
     out.add(item.summary.replace(/\*\*/g, ''));
     if (item.footnote) out.add(item.footnote);
@@ -66,7 +67,7 @@ function forbiddenStrings(g: GitHubStats): string[] {
 }
 
 function allCardSpecs(data: ShareData): ShareCardSpec[] {
-  return [{ card: 'summary' }, { card: 'story' }, ...data.charges.map((c) => ({ card: 'offense' as const, chargeId: c.id }))];
+  return [{ card: 'summary' }, ...data.charges.map((c) => ({ card: 'offense' as const, chargeId: c.id }))];
 }
 
 function texts(ops: DrawOp[]): string[] {
@@ -75,16 +76,16 @@ function texts(ops: DrawOp[]): string[] {
 
 // ----------------------------------------------------------------- data
 
-test('toShareData: no repo name, summary, receipt, login or quote by default', () => {
+test('no repo name, summary, receipt, quote or prompt on any card or in the copied text', () => {
   const g = sample.github;
   const data = toShareData(g);
   const json = JSON.stringify(data);
-  for (const s of forbiddenStrings(g)) assert.ok(!json.includes(s), `leaked: ${s}`);
-  assert.equal(data.handle, undefined);
-  assert.equal(data.quote, undefined);
+  const forbidden = forbiddenStrings(g, sample.testimony);
+  assert.ok(sample.testimony!.sightings.some((s) => s.quote && forbidden.includes(s.quote)), 'the prompts are among them');
+  for (const s of forbidden) assert.ok(!json.includes(s), `leaked: ${s}`);
   for (const spec of allCardSpecs(data)) {
     const out = shareText(spec, data) + '\n' + texts(layoutCard(spec, data, measure)).join('\n');
-    for (const s of forbiddenStrings(g)) assert.ok(!out.includes(s), `${spec.card} leaked: ${s}`);
+    for (const s of forbidden) assert.ok(!out.includes(s), `${spec.card} leaked: ${s}`);
   }
 });
 
@@ -100,26 +101,32 @@ test('toShareData reads only the allowed fields', () => {
   g.story.closing = SENT;
   g.shame.callbacks = [SENT];
   g.meta.login = SENT;
+  g.meta.isViewer = false;
   g.meta.warnings = [SENT];
   const data = toShareData(g);
   assert.ok(!JSON.stringify(data).includes(SENT));
   for (const spec of allCardSpecs(data)) assert.ok(!texts(layoutCard(spec, data, measure)).join(' ').includes(SENT));
 });
 
-test('toShareData: handle and quote only from opts', () => {
-  const data = toShareData(sample.github, { handle: 'octo-cat', quote: 'is it pushed?' });
+test("the viewer's own handle is on every card and in the copied text; nobody else's is", () => {
+  const g = clone(sample.github);
+  g.meta.login = 'octo-cat';
+  g.meta.isViewer = true;
+  const data = toShareData(g);
   assert.equal(data.handle, '@octo-cat');
-  assert.equal(data.quote, 'is it pushed?');
-  assert.ok(shareText({ card: 'summary' }, data).includes('@octo-cat'));
-  for (const spec of allCardSpecs(data).slice(0, 3)) {
-    const t = texts(layoutCard(spec, data, measure));
-    if (spec.card !== 'summary') assert.ok(t.some((x) => x.includes('@octo-cat')), `${spec.card} shows the handle`);
-    assert.ok(t.some((x) => x.includes('is it pushed?')), `${spec.card} shows the quote`);
+  for (const spec of allCardSpecs(data)) {
+    assert.ok(texts(layoutCard(spec, data, measure)).includes('@octo-cat'), `${spec.card} shows the handle`);
+    assert.ok(shareText(spec, data).includes('(@octo-cat)'), `${spec.card} text has the handle`);
   }
-  // over 120 characters or multi-line: dropped, never truncated
-  assert.equal(toShareData(sample.github, { quote: 'x'.repeat(121) }).quote, undefined);
-  assert.equal(toShareData(sample.github, { quote: 'x'.repeat(120) }).quote?.length, 120);
-  assert.equal(toShareData(sample.github, { handle: 'bad handle!' }).handle, undefined);
+  g.meta.isViewer = false;
+  const other = toShareData(g);
+  assert.equal(other.handle, undefined);
+  for (const spec of allCardSpecs(other)) {
+    assert.ok(![...texts(layoutCard(spec, other, measure)), shareText(spec, other)].join(' ').includes('octo-cat'), spec.card);
+  }
+  g.meta.isViewer = true;
+  g.meta.login = 'bad handle!';
+  assert.equal(toShareData(g).handle, undefined);
 });
 
 test('no date reaches a card except the period dates', () => {
@@ -144,6 +151,7 @@ test('bars: tallest first, at most 60, no zero days', () => {
 test('copied text is the humblebrag (sarcastic-deck §4)', () => {
   const g = clone(sample.github);
   g.meta.period.label = '2026';
+  g.meta.login = 'octo';
   const items: Partial<ShameItem>[] = [
     { id: 'force-pushes', title: 'Force Push Enthusiast', stat: '104 force pushes', shareLine: 'History is whatever I say it is.', basis: 'exact', rank: 1, tier: 'count' },
     { id: 'ghost-towns', title: 'Mayor of Ghost Town', stat: '57 ghost repos', shareLine: 'Population: zero', basis: 'exact', rank: 2, tier: 'count' },
@@ -154,11 +162,9 @@ test('copied text is the humblebrag (sarcastic-deck §4)', () => {
   g.shame.scoreLabel = 'Legendary Disaster';
   g.shame.persona = { id: 'outlaw', name: 'The Outlaw', line: 'x', sentence: '90 days without --force.', sideOf: 'The Undertaker' };
   const expected =
-    "Thrilled to share my GitHub Wrapped 2026 🚀 I'm The Outlaw, with a side of The Undertaker. Shame score: 81 (Legendary Disaster). " +
+    "Thrilled to share my GitHub Wrapped 2026 (@octo) 🚀 I'm The Outlaw, with a side of The Undertaker. Shame score: 81 (Legendary Disaster). " +
     "Key achievements: 104 force pushes · 57 ghost repos · 62% credit Claude. New Year's resolution: 90 days without --force. Agree? #grateful #shipping";
   assert.equal(shareText({ card: 'summary' }, toShareData(g)), expected);
-  // the story card shows up to 5; with 3 offenses it reads the same
-  assert.equal(shareText({ card: 'story' }, toShareData(g)), expected);
   // "New Year's resolution:" never carries a year of its own
   assert.ok(!/resolution\W+(19|20)\d\d/i.test(expected));
   // a resolution without a full stop still ends its sentence before the sign-off
@@ -173,18 +179,17 @@ test('copied text is the humblebrag (sarcastic-deck §4)', () => {
   const one = shareText({ card: 'offense', chargeId: 'ghost-towns' }, toShareData(g));
   assert.equal(
     one,
-    `Thrilled to share my GitHub Wrapped 2026 🚀 Humbled to announce lowlight #2: Mayor of Ghost Town (57 ghost repos*). Population: zero. I'm The Outlaw. Agree? #grateful #shipping\n${SAMPLE_NOTE}`,
+    `Thrilled to share my GitHub Wrapped 2026 (@octo) 🚀 Humbled to announce lowlight #2: Mayor of Ghost Town (57 ghost repos*). Population: zero. I'm The Outlaw. Agree? #grateful #shipping\n${SAMPLE_NOTE}`,
   );
-  const handled = shareText({ card: 'summary' }, toShareData(g, { handle: 'octo', quote: 'is it pushed?' }));
-  assert.ok(handled.startsWith("Thrilled to share my GitHub Wrapped 2026 (@octo) 🚀 I'm The Outlaw"), handled);
-  assert.ok(handled.includes('In my own words: “is it pushed?” Agree?'), handled);
+  g.meta.isViewer = false;
+  assert.ok(shareText({ card: 'summary' }, toShareData(g)).startsWith("Thrilled to share my GitHub Wrapped 2026 🚀 I'm The Outlaw"));
   g.shame.items = [];
-  const clean = shareText({ card: 'story' }, toShareData(g));
+  const clean = shareText({ card: 'summary' }, toShareData(g));
   assert.ok(clean.includes('Key achievements: none, which is the suspicious part.'), clean);
   assert.ok(!clean.includes('*'));
 });
 
-test('a missing offense falls back to the summary; no offenses still makes a story', () => {
+test('a missing offense falls back to the summary; no offenses still makes a card', () => {
   const g = clone(sample.github);
   g.shame.items = [];
   const data = toShareData(g);
@@ -192,9 +197,6 @@ test('a missing offense falls back to the summary; no offenses still makes a sto
   assert.equal(ops[0].kind === 'rect' && ops[0].w, CARD_SIZES.summary.w);
   assert.deepEqual(cardSize({ card: 'offense', chargeId: 'typos' }, data), CARD_SIZES.summary);
   assert.equal(shareFilename({ card: 'offense', chargeId: 'typos' }, data), `github-wrapped-${labelSlug(data.label)}-summary.png`);
-  assert.equal(shareFilename({ card: 'story' }, data), `github-wrapped-${labelSlug(data.label)}-story.png`);
-  assert.ok(!/^1\./m.test(shareText({ card: 'story' }, data)));
-  assert.ok(texts(layoutCard({ card: 'story' }, data, measure)).join(' ').includes(CLEAN_LINE));
   assert.ok(texts(layoutCard({ card: 'summary' }, data, measure)).join(' ').includes(CLEAN_LINE));
 });
 
@@ -290,28 +292,23 @@ function assertInside(spec: ShareCardSpec, data: ShareData, label: string) {
 
 const ALL_CARDS: ShareCardSpec[] = [
   { card: 'summary' },
-  { card: 'story' },
   { card: 'offense', chargeId: 'abandoned-new-repos' },
   { card: 'offense', chargeId: 'approved-then-reverted' },
   { card: 'offense', chargeId: 'late-night' },
 ];
 
-const Q120 = ('q'.repeat(10) + ' ' + 'this is a quote of exactly one hundred and twenty characters, to see whether it wraps, fits and stays put on the card!!').slice(0, 120);
-const WORDS120 = 'that is not what I asked for and I have said so three times already, so please read the whole thing before you start';
-
+/** With the longest login GitHub allows, and without one (someone else's year). */
 function worstVariants(g: GitHubStats): [string, ShareData][] {
+  const with_ = (login: string, isViewer: boolean) => toShareData({ ...g, meta: { ...g.meta, login, isViewer } });
   return [
-    ['plain', toShareData(g)],
-    ['handle', toShareData(g, { handle: 'a'.repeat(39) })],
-    ['quote', toShareData(g, { quote: Q120 })],
-    ['words', toShareData(g, { quote: WORDS120, handle: 'someone' })],
-    ['all', toShareData(g, { handle: 'a'.repeat(39), quote: 'W'.repeat(120) })],
+    ['no handle', with_('someone', false)],
+    ['handle', with_('someone', true)],
+    ['long handle', with_('a'.repeat(39), true)],
+    ['wide handle', with_('W'.repeat(39), true)],
   ];
 }
 
 test('layout: every card stays inside, inside its margins, without overlaps (worst case)', () => {
-  assert.equal(Q120.length, 120);
-  assert.ok(WORDS120.length <= 120);
   const g = worstCase();
   const single = clone(g);
   single.shame.items = single.shame.items.slice(0, 1);
@@ -324,17 +321,10 @@ test('layout: every card stays inside, inside its margins, without overlaps (wor
   }
 });
 
-function rankTexts(ops: DrawOp[]): string[] {
-  return texts(ops).filter((t) => /^\d+$/.test(t));
-}
-
-test('layout: the story shows 5 offenses, the summary 3, even with a quote', () => {
-  const g = worstCase();
-  for (const [name, data] of worstVariants(g)) {
-    const story = rankTexts(layoutCard({ card: 'story' }, data, measure));
-    assert.deepEqual(story.filter((t) => t.length === 1 && t !== String(data.score)), ['1', '2', '3', '4', '5'], `${name}: story ranks`);
+test('layout: the highlights show 3 offenses', () => {
+  for (const [name, data] of worstVariants(worstCase())) {
     const summary = texts(layoutCard({ card: 'summary' }, data, measure));
-    for (const n of ['1', '2', '3']) assert.ok(summary.includes(n), `${name}: summary rank ${n}`);
+    for (const n of ['1', '2', '3']) assert.ok(summary.includes(n), `${name}: rank ${n}`);
     assert.ok(!summary.includes('4'));
   }
 });
@@ -347,23 +337,19 @@ test('layout: sample stats carry * and the card says so; exact-only cards do not
   const sampled = texts(layoutCard({ card: 'offense', chargeId: 'abandoned-new-repos' }, data, measure));
   assert.ok(sampled.includes(SAMPLE_NOTE));
   assert.ok(sampled.some((t) => t.endsWith('*')));
-  for (const spec of [{ card: 'summary' }, { card: 'story' }] as ShareCardSpec[]) {
-    const t = texts(layoutCard(spec, data, measure));
-    assert.ok(t.includes(SAMPLE_NOTE), `${spec.card} footnote`);
-    assert.ok(t.some((x) => x.endsWith('*')), `${spec.card} star`);
-  }
+  const summary = texts(layoutCard({ card: 'summary' }, data, measure));
+  assert.ok(summary.includes(SAMPLE_NOTE), 'summary footnote');
+  assert.ok(summary.some((x) => x.endsWith('*')), 'summary star');
 });
 
 test('layout: real sample data fits on every card', () => {
-  const data = toShareData(sample.github, { handle: 'octo', quote: 'stop deleting the tests' });
+  const data = toShareData(sample.github);
   for (const spec of allCardSpecs(data)) assertInside(spec, data, `sample/${spec.card}`);
   const clean = clone(sample.github);
   clean.shame.items = [];
   clean.shame.persona = { id: 'clean', name: 'Suspiciously Clean', line: 'Nobody is this innocent.', sentence: 'Released, pending further investigation.' };
   clean.calendar = [];
-  clean.totals.contributions = null;
-  clean.totals.prsMerged = 0;
-  for (const spec of [{ card: 'summary' }, { card: 'story' }] as ShareCardSpec[]) assertInside(spec, toShareData(clean), `clean/${spec.card}`);
+  assertInside({ card: 'summary' }, toShareData(clean), 'clean/summary');
 });
 
 test('layout helpers: wrap, shrink, and cut', () => {
@@ -376,33 +362,6 @@ test('layout helpers: wrap, shrink, and cut', () => {
   const cut = fitText('word '.repeat(80), { max: 20, min: 20, weight: 400, maxWidth: 200, maxLines: 2 }, measure);
   assert.equal(cut.lines.length, 2);
   assert.ok(cut.lines[1].endsWith('…'));
-});
-
-// ---------------------------------------------------------------- quotes
-
-test('quote options: visible sightings and receipt quotes, <= 120 chars, private labelled', () => {
-  const g = clone(sample.github);
-  g.shame.items[0].receipts = [
-    { source: 'github', label: 'x/y#1', quote: 'short one', private: true },
-    { source: 'github', label: 'x/y#2', quote: 'z'.repeat(121) },
-    { source: 'github', label: 'x/y#3' },
-  ];
-  const t: Testimony = {
-    observed: { from: '2026-01-01T00:00:00Z', to: '2026-02-01T00:00:00Z' },
-    sightings: [
-      { type: 'grunt', title: 'One Word', quote: 'refactor', caption: 'c', at: '2026-01-02T00:00:00Z' },
-      { type: 'first-contact', title: 'First Contact', quote: 'hello', caption: 'c', at: '2026-01-03T00:00:00Z' },
-      { type: 'trained-human', title: 'The Trained Human', caption: 'c', at: '2026-01-04T00:00:00Z' },
-    ],
-  };
-  const opts = quoteOptions(g, t);
-  const byText = new Map(opts.map((o) => [o.text, o]));
-  assert.ok(byText.has('refactor'));
-  assert.equal(byText.get('hello')?.note, 'to Claude');
-  assert.equal(byText.get('short one')?.note, 'from a private repo');
-  assert.ok(![...byText.keys()].some((k) => k.length > 120));
-  assert.equal(new Set(opts.map((o) => o.key)).size, opts.length);
-  assert.deepEqual(quoteOptions(g, undefined).filter((o) => o.key.startsWith('s:')), []);
 });
 
 // ---------------------------------------------------------------- colour
@@ -497,8 +456,7 @@ test('voice: no "roast" and no trial words on any card or in the copied text', (
   none.shame.items = [];
   for (const stats of [g, none]) {
     for (const [name, data] of worstVariants(stats)) {
-      const specs: ShareCardSpec[] = [{ card: 'summary' }, { card: 'story' }, ...data.charges.map((c) => ({ card: 'offense' as const, chargeId: c.id }))];
-      for (const spec of specs) {
+      for (const spec of allCardSpecs(data)) {
         const all = [...texts(layoutCard(spec, data, measure)), shareText(spec, data), shareFilename(spec, data)];
         for (const t of all) {
           assert.ok(!BANNED_RE.test(t), `${name}/${spec.card}: "${t.match(BANNED_RE)?.[0]}" in ${t}`);
@@ -512,14 +470,11 @@ test('voice: no "roast" and no trial words on any card or in the copied text', (
 test('voice: the card chrome is in voice, and the fixed words pass the word checks', () => {
   const fixed = [
     ...Object.values(CARD_COPY), CLEAN_LINE, SAMPLE_NOTE, lowlightEyebrow(1, 18), lowlightEyebrow(4, 18),
-    ...Object.values(SHARE_COPY).map((v) => (typeof v === 'function' ? v('github-wrapped-2026-summary.png') : v)),
+    ...Object.values(SHARE_COPY),
   ];
   assert.equal(SHARE_COPY.download, 'Save image');
   assert.equal(SHARE_COPY.copyText, 'Copy the humblebrag');
   assert.equal(SHARE_COPY.copied, 'Copied. No take-backs.');
-  assert.equal(SHARE_COPY.handle, 'Sign it (brave)');
-  assert.equal(SHARE_COPY.quote, 'Add one quote (braver)');
-  assert.ok(!/show people/i.test(`${SHARE_COPY.heading} ${SHARE_COPY.intro}`), "doesn't repeat the Share slide's eyebrow");
   for (const t of fixed) {
     assert.ok(!BANNED_RE.test(t), `"${t.match(BANNED_RE)?.[0]}" in ${t}`);
     assert.ok(!ROAST_RE.test(t), t);
@@ -535,9 +490,6 @@ test('voice: the card chrome is in voice, and the fixed words pass the word chec
       assert.ok(!yearLine.test(t), `${spec.card}: straight year line ${t}`);
     }
   }
-  const story = texts(layoutCard({ card: 'story' }, data, measure));
-  for (const label of [CARD_COPY.persona, CARD_COPY.scoreBand, CARD_COPY.lowlights, CARD_COPY.resolution]) assert.ok(story.includes(label), `story: ${label}`);
-  assert.ok(story.some((t) => t.startsWith('contributions.')) || story.join(' ').includes('Choices were made.'), 'story: the totals carry a caption');
   const summary = texts(layoutCard({ card: 'summary' }, data, measure));
   assert.ok(summary.includes(CARD_COPY.persona) && summary.includes(CARD_COPY.scoreDisc));
   const first = texts(layoutCard({ card: 'offense', chargeId: data.charges[0].id }, data, measure));

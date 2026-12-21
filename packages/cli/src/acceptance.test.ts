@@ -1,7 +1,7 @@
 /**
  * Contract §10 item 5: privacy assertions over the JSON the CLI actually writes for the offline
  * fixture run (`--no-shell`, so this machine's shell history never enters a test), and over the
- * default share content built from it by the web's toShareData + layoutCard.
+ * share content built from it by the web's toShareData + layoutCard.
  */
 import { strict as assert } from 'assert';
 import { execFile } from 'child_process';
@@ -274,21 +274,23 @@ const MONTH = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1
 const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/;
 const YEAR = /\b(19|20)\d{2}\b/;
 
-test('default share content (all three cards and the copied text): no private details, no "roast", no dates outside the period line', async () => {
+test('share content (every card and the copied text): signed by the viewer, nothing private, no "roast", no dates outside the period line', async () => {
   const data: ShareModule = await import(pathToFileURL(join(WEB_SHARE, 'data.ts')).href);
   const layout: LayoutModule = await import(pathToFileURL(join(WEB_SHARE, 'layout.ts')).href);
   for (const [name, s] of Object.entries(runs)) {
     const gh = s.github!;
     const share = data.toShareData(gh);
-    assert.equal(share.handle, undefined);
-    assert.equal(share.quote, undefined);
+    assert.equal(gh.meta.isViewer, true);
+    assert.equal(share.handle, `@${gh.meta.login}`);
     const specs = [
       { card: 'summary' as const },
-      { card: 'story' as const },
       ...gh.shame.items.map((i) => ({ card: 'offense' as const, chargeId: i.id })),
     ];
-    // misspelled words stay on their slide
-    const bad = [...forbiddenInShareCopy(gh), ...(runs.base.testimony!.misspellings ?? []).map((m) => m.word)];
+    // prompts to Claude and misspelled words stay on their slides
+    const notes = runs.base.testimony!;
+    const prompts = notes.sightings.flatMap((s) => [s.quote, ...(s.quotes ?? [])]).filter((q): q is string => !!q && q.length >= 8);
+    assert.ok(prompts.length > 0, 'there are prompts to leak, so the check means something');
+    const bad = [...forbiddenInShareCopy(gh), ...prompts, ...(notes.misspellings ?? []).map((m) => m.word)];
     for (const spec of specs) {
       const texts: string[] = [];
       const collect = (ops: readonly { kind: string; text?: string; ops?: unknown[] }[]) => {
@@ -300,9 +302,11 @@ test('default share content (all three cards and the copied text): no private de
       collect(layout.layoutCard(spec, share, measure) as never);
       texts.push(data.shareText(spec, share));
       const label = `${name}/${spec.card}${'chargeId' in spec ? `/${spec.chargeId}` : ''}`;
-      const all = texts.join('\n');
+      assert.ok(texts.includes(share.handle!), `${label}: signed`);
+      // the handle is the one login allowed: drop it, then look for any other mention
+      const all = texts.join('\n').split(share.handle!).join(' ');
       assert.ok(all.includes(share.dates), `${label}: the exact dates travel with the label`);
-      // Card text is built from share-safe fields only (no repo names, receipts or quotes by default).
+      // Card text is built from share-safe fields only (no repo names, receipts or quotes).
       assert.doesNotMatch(all, ROAST, label);
       for (const b of bad) {
         const re = new RegExp(`\\b${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');

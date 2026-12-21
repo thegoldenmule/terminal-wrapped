@@ -4,20 +4,23 @@
  * Two views, both addressed by the URL hash (lib/route.ts):
  *   #/N        the tap-through story, slide N (lib/slides.ts builds the deck)
  *   #/all      "The full damage" (See everything): one scrolling page; #charge-{id} opens it at that offense
- * App owns which share card is selected, so both views agree.
+ * App also picks the card on the Share slide: the offense whose "Brag about this" led there, else
+ * the highlights.
  */
 
 import { MotionConfig } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GitHubShameId, Stats } from './api/types';
 import { useStats } from './api/useStats';
 import { AllView } from './components/all/AllView';
 import { Deck } from './components/deck/Deck';
 import { SlideContent, type SlideContext } from './components/deck/SlideContent';
-import { ALL_HASH, clampSlide, parseHash, slideHash, slideParam, type Route } from './lib/route';
+import { clampSlide, parseHash, slideHash, slideParam, type Route } from './lib/route';
 import { COPY } from './lib/copy';
 import { buildSlides, slideNumberOf } from './lib/slides';
 import type { ShareSelection } from './share/types';
+
+const HIGHLIGHTS: ShareSelection = { card: 'summary' };
 
 function LoadingState() {
   return (
@@ -51,7 +54,9 @@ function routeFromLocation(): Route {
 
 function Wrapped({ stats }: { stats: Stats }) {
   const { github, testimony } = stats;
-  const [selection, setSelection] = useState<ShareSelection>({ card: 'summary' });
+  const [selection, setSelection] = useState<ShareSelection>(HIGHLIGHTS);
+  // set by "Brag about this", used up by the navigation it starts
+  const bragged = useRef<ShareSelection | null>(null);
   const [route, setRoute] = useState<Route>(routeFromLocation);
   const [lastSlide, setLastSlide] = useState(route.view === 'deck' ? route.slide : 1);
   const label = github?.meta.period.label;
@@ -65,7 +70,11 @@ function Wrapped({ stats }: { stats: Stats }) {
   }, [brand]);
 
   useEffect(() => {
-    const onHash = () => setRoute(routeFromLocation());
+    const onHash = () => {
+      setRoute(routeFromLocation());
+      setSelection(bragged.current ?? HIGHLIGHTS);
+      bragged.current = null;
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -75,18 +84,16 @@ function Wrapped({ stats }: { stats: Stats }) {
   const goSlide = useCallback((n: number) => {
     window.location.hash = slideHash(n);
   }, []);
-  const seeAll = useCallback(() => {
-    window.location.hash = ALL_HASH;
-  }, []);
   const backToDeck = useCallback(() => {
     window.location.hash = slideHash(current);
   }, [current]);
 
   const shareOffense = useCallback(
     (chargeId: GitHubShameId) => {
-      setSelection({ card: 'offense', chargeId });
       const n = slideNumberOf(slides, 'share');
-      if (n) goSlide(n);
+      if (!n) return;
+      bragged.current = { card: 'offense', chargeId };
+      goSlide(n);
     },
     [slides, goSlide],
   );
@@ -96,22 +103,13 @@ function Wrapped({ stats }: { stats: Stats }) {
     testimony,
     onNext: () => goSlide(Math.min(current + 1, slides.length)),
     onShareOffense: shareOffense,
-    onSeeAll: seeAll,
     selection,
-    onSelect: setSelection,
   };
 
   return (
     <MotionConfig reducedMotion="user">
       {route.view === 'all' ? (
-        <AllView
-          github={github}
-          testimony={testimony}
-          brand={brand}
-          selection={selection}
-          onSelect={setSelection}
-          onBack={backToDeck}
-        />
+        <AllView github={github} testimony={testimony} brand={brand} onBack={backToDeck} />
       ) : (
         <Deck
           slides={slides}

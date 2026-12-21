@@ -59,9 +59,9 @@ Slides are built by `buildSlides()` in `src/lib/slides.ts`. Each appears only wh
    - The rarity follows the score label's bands (`rarityFor`): a plain grey frame and no foil, copper with foil on the frame only, silver foil, full rainbow foil
    - Entrance, on every visit: "After careful review, HR has classified you as…" alone, then the card is dealt face down and flips over, face up after about 3s. The foil drifts slowly; with a mouse the card tilts. Under reduced motion the card is face up from the start and still, without the line
    - Text sits on solid plates, never on the foil. Sizes inside the card are `cqw`, so it scales in one piece to fit the slide. The heading is plain: "Your class: The Undertaker". The logic is in `lib/gameCard.ts` (tested)
-7. **Share**: `share/ShareSection`, plus **Show me the damage**
+7. **Share**: `share/ShareSection`, one large card with **Save image** and **Copy the humblebrag** under it, then a small **Show me the damage** link. No choices and no heading on screen (screen readers get "Your share card"). The card is the highlights (1200×630), or one offense (1080×1080) when a **Brag about this** button led there; leaving the slide goes back to the highlights. The viewer's own handle is always on it; quotes and repo names never are
 
-Top Artists (`lib/artists.ts`), the `peak-vs-month`, `oldest-repo` and `closed-unmerged` beats and the `ai-coauthor`, `lgtm-huge`, `ghosted-issues`, `rejected-issues` and `changes-requested` offenses are on See everything only (the offenses are in the share picker and the score too).
+Top Artists (`lib/artists.ts`), the `peak-vs-month`, `oldest-repo` and `closed-unmerged` beats and the `ai-coauthor`, `lgtm-huge`, `ghosted-issues`, `rejected-issues` and `changes-requested` offenses are on See everything only (the offenses are in the score too, and **Brag about this** there makes their card).
 
 The page's own words (chrome, the post, kickers, theme names) live in `src/lib/copy.ts` and the modules above. Story, offense, persona and sighting text comes from the CLI as is. The silence and quiet-month beats are shown nowhere.
 
@@ -72,7 +72,7 @@ Accessibility: each slide is a `<section>` labelled by its heading. On every cha
 ## Layout
 
 ```
-App                          loads stats; owns the route and the share selection
+App                          loads stats; owns the route and the card on the Share slide
 ├─ deck/Deck                 progress bar, header (title left, counter right), tap/keys/swipe, slide transitions, live region
 │  ├─ deck/SlideFrame        full-screen section, themed colour block, background shape, wipe
 │  └─ deck/SlideContent      slide kind → slides/{Story,Claude,Offense,End}Slides, slides/{Practices,Misspellings,Reveal}Slide
@@ -83,7 +83,7 @@ Shared pieces: `story/` (CalendarSpine, FlingStrip, BeatCard, BeatTeaser, DataNo
 
 - **Colour.** Each slide gets a theme from `src/lib/palette.ts` (`ink`, `violet`, `orange`, `cyan`, `pink`, `lime`, `red`, `cobalt`; `night` is only The Graveyard, `arena` only The Reveal, `paper` only the Vibe Coding Best Practices sheet), applied as CSS variables (`--bg`, `--fg`, `--muted`, `--panel`, `--line`, `--shape`, `--accent`, `--cell`, `--heat`). Tailwind's `bg`, `fg`, `muted`, `panel`, `line`, `accent`, `shape` colours point at them, so opacity modifiers (`text-fg/50`) don't work; pick a variable instead. Chapters cycle through the palette deterministically; Vibe Coding Best Practices is always `red`, and then no other slide is. `palette.test.ts` holds every text colour to 4.5:1 on its backgrounds.
 - **Motion.** `motion/react` only, except The Reveal's card (CSS, inside a `prefers-reduced-motion: no-preference` query). `MotionConfig reducedMotion="user"`: with reduced motion on, slides change instantly, nothing staggers or wipes, and count-ups show the final value.
-- **Type.** System fonts only, sized with `clamp(…, min(vw, vh), …)` so a slide fits 390×844 and 1280×800 without scrolling; only the share slide may scroll inside itself.
+- **Type.** System fonts only, sized with `clamp(…, min(vw, vh), …)` so a slide fits 390×844 and 1280×800 without scrolling. The share card takes whatever height the slide has left.
 - Text with `**bold**` goes through `components/text/RichText`. Never use `dangerouslySetInnerHTML`. Links come only from `Receipt.url` (https only, `rel="noreferrer"`), with one exception: the two "Share on LinkedIn →" links (`LinkedInShareLink`), fixed LinkedIn composer URLs (`linkedInShareUrl` in `src/lib/linkedInShare.ts`). The Announcement's carries only the post text, the misspellings achievement's only "Acheivement Unlokced 🏆 #1 spell-ist".
 - The voice is sarcastic everywhere, and it never names the genre; no trial words in anything the page shows. Internal identifiers (`ShameTier` values like `'count'`, `testimony`, `chargeId`) are data and stay.
 

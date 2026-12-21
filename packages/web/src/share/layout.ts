@@ -14,7 +14,6 @@ import {
   resolutionLine,
   resolveCard,
   starred,
-  yearTotals,
   type ShareCardSpec,
   type ShareCharge,
   type ShareData,
@@ -24,7 +23,6 @@ import { themeFor, type CardTheme } from './theme.ts';
 export interface Font {
   size: number;
   weight: 400 | 600 | 700 | 800 | 900;
-  italic?: boolean;
 }
 
 export type Measure = (text: string, font: Font) => number;
@@ -40,7 +38,6 @@ export type DrawOp =
 
 export const CARD_SIZES = {
   summary: { w: 1200, h: 630 },
-  story: { w: 1080, h: 1920 },
   offense: { w: 1080, h: 1080 },
 } as const;
 
@@ -51,17 +48,10 @@ export const MARGIN = 60;
  * The data's own words (persona, stats, titles, share lines) come from the CLI.
  */
 export const CARD_COPY = {
-  /** above the persona name, on the summary and story cards */
+  /** above the persona name, on the summary card */
   persona: 'HR HAS CLASSIFIED YOU AS',
   /** the top of the summary card's score disc; the band label under the number carries the joke. Not "personal best": nothing was compared with past years */
   scoreDisc: 'SHAME, SCORED',
-  /** the story card's score band */
-  scoreBand: 'SHAME SCORE. LOWER WAS AVAILABLE.',
-  /** above the story card's offense list */
-  lowlights: 'LOWLIGHTS, RANKED',
-  lowlightsNone: 'LOWLIGHTS',
-  /** above the story card's resolution */
-  resolution: "NEW YEAR'S RESOLUTION. NO PRESSURE.",
   /** the offense card's foot, before the persona name */
   filedUnder: 'Filed under:',
 } as const;
@@ -69,13 +59,6 @@ export const CARD_COPY = {
 /** The offense card's eyebrow: "LOWLIGHT #1. THE HEADLINER." or "LOWLIGHT #4 OF 18. NOT EVEN THE WORST." */
 export function lowlightEyebrow(rank: number, total: number): string {
   return rank === 1 ? 'LOWLIGHT #1. THE HEADLINER.' : `LOWLIGHT #${rank} OF ${Math.max(rank, total)}. NOT EVEN THE WORST.`;
-}
-
-/** The story card's caption under each year total: the number stays true, the caption carries the joke. */
-export function totalCaption(what: string): string {
-  if (/^contribution/.test(what)) return `${what}. Choices were made.`;
-  if (/^PRs? merged/.test(what)) return `${what}. You found the button.`;
-  return what;
 }
 
 // ------------------------------------------------------------------ helpers
@@ -135,7 +118,6 @@ export interface FitSpec {
   max: number;
   min: number;
   weight: Font['weight'];
-  italic?: boolean;
   maxWidth: number;
   maxLines: number;
   /** line box height as a multiple of the size */
@@ -155,14 +137,14 @@ export interface FitResult {
 export function fitText(text: string, spec: FitSpec, measure: Measure): FitResult {
   const lh = spec.lineHeight ?? 1.15;
   for (let size = spec.max; size >= spec.min; size -= 2) {
-    const font: Font = { size, weight: spec.weight, ...(spec.italic ? { italic: true } : {}) };
+    const font: Font = { size, weight: spec.weight };
     const lines = wrapLines(text, font, spec.maxWidth, measure);
     const height = lines.length * size * lh;
     if (lines.length <= spec.maxLines && (spec.maxHeight === undefined || height <= spec.maxHeight)) {
       return { font, lines, lineHeight: size * lh, height };
     }
   }
-  const font: Font = { size: spec.min, weight: spec.weight, ...(spec.italic ? { italic: true } : {}) };
+  const font: Font = { size: spec.min, weight: spec.weight };
   let maxLines = spec.maxLines;
   if (spec.maxHeight !== undefined) maxLines = Math.max(1, Math.min(maxLines, Math.floor(spec.maxHeight / (spec.min * lh))));
   const all = wrapLines(text, font, spec.maxWidth, measure);
@@ -203,13 +185,12 @@ function sampleNote(ops: DrawOp[], show: boolean, h: number, t: CardTheme, size 
   return bottom - size - 12;
 }
 
-/** Quote block sitting on `bottom`; returns its top. */
-function quoteBlock(ops: DrawOp[], quote: string | undefined, bottom: number, w: number, max: number, min: number, t: CardTheme, measure: Measure): number {
-  if (!quote) return bottom;
-  const fit = fitText(`“${quote}”`, { max, min, weight: 600, italic: true, maxWidth: w - 2 * MARGIN, maxLines: 2, lineHeight: 1.25 }, measure);
-  const top = bottom - fit.height;
-  pushLines(ops, fit, MARGIN, top, t.ink);
-  return top;
+/** "@login" at the right of the foot; returns the width it takes there, gap included (0 without one). */
+function handleRight(ops: DrawOp[], data: ShareData, w: number, y: number, spec: Omit<FitSpec, 'maxLines'>, t: CardTheme, measure: Measure): number {
+  if (!data.handle) return 0;
+  const fit = oneLine(data.handle, spec, measure);
+  pushLines(ops, fit, w - MARGIN, y, t.ink, 'right');
+  return measure(fit.lines[0], fit.font) + 28;
 }
 
 /** The year's busiest days, tallest first (no dates, no gaps), as a skyline along the bottom edge. */
@@ -283,9 +264,8 @@ function summaryCard(data: ShareData, charges: ShareCharge[], t: CardTheme, meas
   const colW = BADGE.cx - BADGE.r - 40 - MARGIN;
   pushLines(ops, oneLine(CARD_COPY.persona, { max: 20, min: 14, weight: 800, maxWidth: colW }, measure), MARGIN, 118, t.ink);
   const sideH = data.persona.sideOf ? 40 : 0;
-  // a quote needs room for three offenses, so the name starts smaller
   const name = fitText(data.persona.name, {
-    max: data.quote ? 72 : 96, min: 52, weight: 900, maxWidth: colW, maxLines: 2, lineHeight: 1.0, maxHeight: 392 - 150 - sideH,
+    max: 96, min: 52, weight: 900, maxWidth: colW, maxLines: 2, lineHeight: 1.0, maxHeight: 392 - 150 - sideH,
   }, measure);
   let personaEnd = pushLines(ops, name, MARGIN, 150, t.ink);
   if (data.persona.sideOf) {
@@ -301,13 +281,11 @@ function summaryCard(data: ShareData, charges: ShareCharge[], t: CardTheme, meas
   pushLines(badge, oneLine(data.scoreLabel.toUpperCase(), { max: 18, min: 11, weight: 800, maxWidth: 2 * chord(BADGE.r, 92) - 30 }, measure), 0, 70, t.bg, 'center');
   ops.push({ kind: 'group', x: BADGE.cx, y: BADGE.cy, rotate: 0, ops: badge });
 
-  // foot, then quote, from the bottom up
-  let bottom = sampleNote(ops, charges.some((c) => c.sample), h, t, 16);
-  const footY = bottom - 22;
+  const footY = sampleNote(ops, charges.some((c) => c.sample), h, t, 16) - 22;
   // the flat "N contributions · N PRs merged" line is gone: the skyline already shows the year
-  pushLines(ops, oneLine(resolutionLine(data), { max: 22, min: 15, weight: 600, maxWidth: w - 2 * MARGIN }, measure), MARGIN, footY, t.ink);
-  bottom = quoteBlock(ops, data.quote, footY - 14, w, 24, 18, t, measure);
-  const limit = bottom - (data.quote ? 10 : 16);
+  const handleW = handleRight(ops, data, w, footY, { max: 22, min: 14, weight: 800, maxWidth: (w - 2 * MARGIN) / 3 }, t, measure);
+  pushLines(ops, oneLine(resolutionLine(data), { max: 22, min: 15, weight: 600, maxWidth: w - 2 * MARGIN - handleW }, measure), MARGIN, footY, t.ink);
+  const limit = footY - 30;
   const badgeBottom = BADGE.cy + BADGE.r + 8;
   const rightAt = (y: number) => (y < badgeBottom ? BADGE.cx - BADGE.r - 24 : w - MARGIN);
 
@@ -317,7 +295,7 @@ function summaryCard(data: ShareData, charges: ShareCharge[], t: CardTheme, meas
     return ops;
   }
 
-  // offenses: from y=410, 46px apart; a quote moves them up, then tightens, then steps the type down
+  // offenses: from y=410, 46px apart; when they don't fit they move up, then tighten, then step the type down
   const LADDER: { stat: number; title: number; step: number }[] = [
     { stat: 30, title: 24, step: 46 },
     { stat: 30, title: 24, step: 38 },
@@ -352,117 +330,6 @@ function summaryCard(data: ShareData, charges: ShareCharge[], t: CardTheme, meas
   return ops;
 }
 
-function storyCard(data: ShareData, charges: ShareCharge[], t: CardTheme, measure: Measure): DrawOp[] {
-  const { w, h } = CARD_SIZES.story;
-  const inner = w - 2 * MARGIN;
-  const ops = background(w, h, t);
-  ops.push({ kind: 'circle', x: w - 120, y: 300, r: 380, fill: t.deco, bleed: true });
-  skyline(ops, data.bars, w, h, 280, t);
-  let y = header(ops, data, w, t, 30, measure) + 70;
-
-  if (data.handle) y = pushLines(ops, oneLine(data.handle, { max: 36, min: 22, weight: 800, maxWidth: inner }, measure), MARGIN, y - 20, t.ink) + 36;
-  y = pushLines(ops, oneLine(CARD_COPY.persona, { max: 34, min: 22, weight: 800, maxWidth: inner }, measure), MARGIN, y, t.ink) + 18;
-  const nameTop = y;
-
-  // foot, from the bottom up: sample note, totals, quote, resolution
-  let bottom = sampleNote(ops, charges.some((c) => c.sample), h, t, 22);
-  const totals = yearTotals(data);
-  if (totals.length) {
-    const numSize = 84;
-    const colW = inner / totals.length;
-    // one line if it fits at 22px or more; two only when it must
-    const captions = totals.map(([, what]) => {
-      const spec = { max: 30, min: 22, weight: 700 as const, maxWidth: colW - 24, lineHeight: 1.15 };
-      const one = fitText(totalCaption(what), { ...spec, maxLines: 1 }, measure);
-      return one.lines[0]?.endsWith('…') ? fitText(totalCaption(what), { ...spec, maxLines: 2 }, measure) : one;
-    });
-    const captionH = Math.max(...captions.map((c) => c.height));
-    const top = bottom - numSize - 6 - captionH;
-    totals.forEach(([n], i) => {
-      const x = MARGIN + i * colW;
-      const nf = shrinkToWidth(n, numSize, 40, 900, colW - 24, measure);
-      ops.push({ kind: 'text', x, y: top + (numSize - nf.size), text: n, font: nf, color: t.ink, align: 'left' });
-      pushLines(ops, captions[i], x, top + numSize + 6, t.ink);
-    });
-    bottom = top - 44;
-  }
-  bottom = quoteBlock(ops, data.quote, bottom, w, 36, 26, t, measure);
-  if (data.quote) bottom -= 36;
-  const sentence = fitText(data.persona.sentence, { max: data.quote ? 42 : 48, min: 30, weight: 800, maxWidth: inner, maxLines: 3, lineHeight: 1.15 }, measure);
-  bottom -= sentence.height;
-  pushLines(ops, sentence, MARGIN, bottom, t.ink);
-  const resolution = oneLine(CARD_COPY.resolution, { max: 30, min: 22, weight: 800, maxWidth: inner }, measure);
-  bottom -= resolution.height + 12;
-  pushLines(ops, resolution, MARGIN, bottom, t.ink);
-  const limit = bottom - 48;
-
-  // the persona gets what five comfortable rows leave over, from 3 lines down to 2 at 64px
-  const side = data.persona.sideOf ? oneLine(`with a side of ${data.persona.sideOf}`, { max: 42, min: 26, weight: 600, maxWidth: inner }, measure) : undefined;
-  const BAND_H = 210;
-  const afterName = (side ? side.height + 14 : 0) + 40 + BAND_H + 48 + 34 * 1.15 + 24;
-  const roomyRows = 4 * 96 + 40 * 1.1 + 6 + 26 * 1.15;
-  const nameMax = Math.max(130, Math.min(300, limit - nameTop - afterName - roomyRows));
-  y = pushLines(ops, fitText(data.persona.name, { max: 150, min: 64, weight: 900, maxWidth: inner, maxLines: 3, lineHeight: 1.0, maxHeight: nameMax }, measure), MARGIN, y, t.ink);
-  if (side) y = pushLines(ops, side, MARGIN, y + 14, t.ink);
-
-  // score band: full-width ink, words in the background colour
-  const band = { y: y + 40, h: BAND_H };
-  ops.push({ kind: 'rect', x: 0, y: band.y, w, h: band.h, fill: t.ink });
-  pushLines(ops, oneLine(CARD_COPY.scoreBand, { max: 30, min: 20, weight: 800, maxWidth: inner }, measure), MARGIN, band.y + 30, t.bg);
-  const scoreFont = shrinkToWidth(String(data.score), 130, 90, 900, 300, measure);
-  ops.push({ kind: 'text', x: MARGIN, y: band.y + 70, text: String(data.score), font: scoreFont, color: t.bg, align: 'left' });
-  const outOfX = MARGIN + measure(String(data.score), scoreFont) + 10;
-  const outOf: Font = { size: 48, weight: 800 };
-  ops.push({ kind: 'text', x: outOfX, y: band.y + 70 + scoreFont.size - outOf.size - 6, text: '/100', font: outOf, color: t.bg, align: 'left' });
-  const labelX = outOfX + measure('/100', outOf) + 40;
-  const label = fitText(data.scoreLabel, { max: 48, min: 26, weight: 900, maxWidth: w - MARGIN - labelX, maxLines: 3, lineHeight: 1.05, maxHeight: band.h - 80 }, measure);
-  // beside the score, under the band's eyebrow (which may run the full width)
-  const labelTop = band.y + 70 + (band.h - 80 - label.height) / 2;
-  label.lines.forEach((line, i) =>
-    ops.push({ kind: 'text', x: w - MARGIN, y: labelTop + i * label.lineHeight, text: line, font: label.font, color: t.bg, align: 'right' }),
-  );
-  y = band.y + band.h + 48;
-
-  const eyebrow = oneLine(charges.length ? CARD_COPY.lowlights : CARD_COPY.lowlightsNone, { max: 34, min: 22, weight: 800, maxWidth: inner }, measure);
-  y = pushLines(ops, eyebrow, MARGIN, y, t.ink) + 24;
-  if (!charges.length) {
-    pushLines(ops, fitText(CLEAN_LINE, { max: 64, min: 36, weight: 900, maxWidth: inner, maxLines: 2, lineHeight: 1.05, maxHeight: Math.max(40, limit - y) }, measure), MARGIN, y, t.ink);
-    return ops;
-  }
-
-  // rows: rank, stat, and the title under it; they tighten, then the type steps down, then rows drop
-  const LADDER: { stat: number; title: number; step: number }[] = [
-    { stat: 60, title: 34, step: 150 },
-    { stat: 52, title: 30, step: 128 },
-    { stat: 46, title: 28, step: 110 },
-    { stat: 40, title: 26, step: 96 },
-    { stat: 34, title: 22, step: 80 },
-  ];
-  const content = (r: (typeof LADDER)[number]) => r.stat * 1.1 + 6 + r.title * 1.15;
-  let rows = charges;
-  let rung = LADDER[0];
-  let step = rung.step;
-  const need = (n: number, s: number) => (n - 1) * s + content(rung);
-  for (const r of LADDER) {
-    rung = r;
-    step = r.step;
-    if (rows.length > 1 && y + need(rows.length, step) > limit) step = Math.max(content(r) + 10, (limit - y - content(r)) / (rows.length - 1));
-    if (y + need(rows.length, step) <= limit) break;
-  }
-  while (rows.length && y + need(rows.length, step) > limit) rows = rows.slice(0, -1);
-  const sx = MARGIN + Math.round(rung.stat * 1.2);
-  rows.forEach((c, i) => {
-    const ry = y + i * step;
-    ops.push({ kind: 'text', x: MARGIN, y: ry, text: String(c.rank), font: { size: rung.stat, weight: 900 }, color: t.ink, align: 'left' });
-    const stat = statLine(c, rung.stat, Math.min(rung.stat, 26), 900, w - MARGIN - sx, measure);
-    ops.push({ kind: 'text', x: sx, y: ry + (rung.stat - stat.font.size) / 2, text: stat.text, font: stat.font, color: t.ink, align: 'left' });
-    const titleFont: Font = { size: rung.title, weight: 600 };
-    const title = ellipsize(c.title, titleFont, w - MARGIN - sx, measure);
-    if (title) ops.push({ kind: 'text', x: sx, y: ry + rung.stat * 1.1 + 6, text: title, font: titleFont, color: t.ink, align: 'left' });
-  });
-  return ops;
-}
-
 function offenseCard(data: ShareData, c: ShareCharge, t: CardTheme, measure: Measure): DrawOp[] {
   const { w, h } = CARD_SIZES.offense;
   const inner = w - 2 * MARGIN;
@@ -472,16 +339,10 @@ function offenseCard(data: ShareData, c: ShareCharge, t: CardTheme, measure: Mea
   let y = pushLines(ops, oneLine(lowlightEyebrow(c.rank, data.charges.length), { max: 30, min: 20, weight: 800, maxWidth: inner }, measure), MARGIN, 150, t.ink) + 18;
   y = pushLines(ops, fitText(c.title, { max: 64, min: 34, weight: 900, maxWidth: inner, maxLines: 2, lineHeight: 1.05 }, measure), MARGIN, y, t.ink) + 40;
 
-  let bottom = sampleNote(ops, c.sample, h, t, 18);
-  const footY = bottom - 30;
-  let rightW = 0;
-  if (data.handle) {
-    const fit = oneLine(data.handle, { max: 26, min: 16, weight: 700, maxWidth: inner / 2 }, measure);
-    pushLines(ops, fit, w - MARGIN, footY + 2, t.ink, 'right');
-    rightW = measure(fit.lines[0], fit.font) + 28;
-  }
-  pushLines(ops, oneLine(`${CARD_COPY.filedUnder} ${data.persona.name}`, { max: 30, min: 18, weight: 800, maxWidth: inner - rightW }, measure), MARGIN, footY, t.ink);
-  bottom = quoteBlock(ops, data.quote, footY - 28, w, 30, 20, t, measure) - 32;
+  const footY = sampleNote(ops, c.sample, h, t, 18) - 30;
+  const handleW = handleRight(ops, data, w, footY + 2, { max: 26, min: 16, weight: 700, maxWidth: inner / 2 }, t, measure);
+  pushLines(ops, oneLine(`${CARD_COPY.filedUnder} ${data.persona.name}`, { max: 30, min: 18, weight: 800, maxWidth: inner - handleW }, measure), MARGIN, footY, t.ink);
+  const bottom = footY - 60;
 
   const shareFit = fitText(c.shareLine, { max: 40, min: 24, weight: 600, maxWidth: inner, maxLines: 3, lineHeight: 1.25 }, measure);
   const gap = 36;
@@ -511,7 +372,6 @@ export function layoutCard(spec: ShareCardSpec, data: ShareData, measure: Measur
   const card = resolveCard(spec, data);
   const charges = chargesFor(card, data);
   const t = cardTheme(data);
-  if (card.card === 'story') return storyCard(data, charges, t, measure);
   if (card.card === 'offense') return offenseCard(data, charges[0], t, measure);
   return summaryCard(data, charges, t, measure);
 }

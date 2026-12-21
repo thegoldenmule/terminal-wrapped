@@ -48,7 +48,8 @@ export const COPY = {
   revealEyebrow: 'After careful review, HR has classified you as…',
   sideOf: 'with a side of',
   resolution: "New Year's resolution:",
-  shareEyebrow: 'Go on. Show people.',
+  /** Never on screen: the Share slide's plain-text heading. */
+  shareHeading: 'Your share card',
   cleanTitle: 'Nothing to report.',
   cleanKicker: "That's the most suspicious thing on here.",
   sampleNote: 'From what GitHub let us read. It was plenty.',

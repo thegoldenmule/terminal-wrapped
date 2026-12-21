@@ -42,7 +42,7 @@ Each slide appears only when its data exists, so a full year runs 11 to 15 slide
 4. **Claude slides.** Up to three kinds of funny things you typed at Claude Code, one slide each under a huge title: a poster that turns through your prompts, a chat with Claude's reply, or a terminal log of Claude calling a tool named Human ("You are Claude's favorite tool call." "Good boy."). Your shortest orders, *Minimum Viable Management*, have no slide for now; they are still on the full page. After the first comes *Don't worry.*: a word cloud of every word you misspell at Claude, and an achievement for it, which you can share on LinkedIn.
 5. **Your habits.** A few one-joke slides (every unreviewed self-merge, the fastest merge) spread between one slide per theme that has anything in it: *Self-Service*, *Vibe Coding Best Practices*, *In Writing* and *The Graveyard*. A theme leads with its worst offense and up to two "Also:" lines, with a **Brag about this** share button; *Vibe Coding Best Practices* is a rulebook with every rule you broke struck out, *In Writing* is your longest confirmed run of fixes that fixed the fix before them, drawn as a git log that goes in circles, and *The Graveyard* is just tombstones: your ghost repos, your rotting PRs and the reviews you ignored. A spotless year gets one slide instead: "Nothing to report."
 6. **The Reveal.** Your class, as a collectible card that flips over: "The Undertaker", with your shame score as its power, a rarity to match, and your New Year's resolution as its only quest. The worse the year, the shinier the foil.
-7. **Share.** Summary, Story or one offense, as a PNG or a humblebrag to paste. Your handle and quotes are left off unless you tick them.
+7. **Share.** One card, signed with your handle, to save as a PNG or copy as a humblebrag: the highlights, or the one offense you pressed **Brag about this** on.
 
 **Show me the damage** (on the last slide, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
 
@@ -95,7 +95,7 @@ pnpm cli:help                                # every option
 - **Claude sightings are filtered hard.** A prompt is only eligible if it is short, single-line, typed by you, made of common words, and free of names, paths, URLs, numbers, secrets and sensitive topics. Anything doubtful is dropped, not redacted. Project names, session ids and paths are never emitted.
 - **Misspellings are single words.** A word is listed only when it is one slip away from an everyday English word, so names, secrets and client terms stay out. The rest of the prompt is never emitted, and the words never reach a share card.
 - **Quotes are sanitized** (secret redaction, email masking, profanity masking, 140-character cap). `--no-quotes` drops them entirely.
-- **Share cards** never include repo names, receipts, other people's logins, your handle or quotes unless you opt in on the page.
+- **Share cards** and the copied text carry your own handle, and never repo names, receipts, other people's logins or any quote.
 - **`--json` output can contain private repository names and titles.** Use `--gh-redact-private` before sharing it.
 - GitHub responses may be cached for 12 hours in your user cache directory (files are `0600`); disable with `--no-gh-cache`.
 

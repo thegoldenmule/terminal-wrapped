@@ -20,9 +20,8 @@ export interface SlideContext {
   testimony?: Testimony;
   onNext(): void;
   onShareOffense(id: GitHubShameId): void;
-  onSeeAll(): void;
+  /** the card on the Share slide */
   selection: ShareSelection;
-  onSelect(next: ShareSelection): void;
 }
 
 export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingId: string; ctx: SlideContext }) {
@@ -79,16 +78,7 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
     case 'reveal':
       return <RevealSlide github={github} headingId={headingId} />;
     case 'share':
-      return (
-        <ShareSlide
-          github={github}
-          testimony={testimony}
-          selection={ctx.selection}
-          onSelect={ctx.onSelect}
-          onSeeAll={ctx.onSeeAll}
-          headingId={headingId}
-        />
-      );
+      return <ShareSlide github={github} selection={ctx.selection} headingId={headingId} />;
     default:
       return null;
   }

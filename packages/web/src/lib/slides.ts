@@ -129,7 +129,7 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   }
 
   slides.push({ key: 'reveal', kind: 'reveal', theme: 'arena', heading: revealHeading(shame.persona.name) });
-  slides.push({ key: 'share', kind: 'share', theme: 'ink', heading: COPY.shareEyebrow });
+  slides.push({ key: 'share', kind: 'share', theme: 'ink', heading: COPY.shareHeading });
   return slides;
 }
 

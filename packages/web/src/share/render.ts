@@ -10,7 +10,7 @@ export const FONT_STACK =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 export function fontString(f: Font): string {
-  return `${f.italic ? 'italic ' : ''}${f.weight} ${f.size}px ${FONT_STACK}`;
+  return `${f.weight} ${f.size}px ${FONT_STACK}`;
 }
 
 /** measureText ignores the transform, so widths are in card pixels at any scale. */
