@@ -95,7 +95,7 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
     if (e.type === 'theme') {
       slides.push({ key: `theme-${e.def.id}`, kind: 'offense-theme', theme, heading: e.hero.shareLine, def: e.def, hero: e.hero, also: e.also });
     } else if (e.kind === 'offense') {
-      slides.push({ key: `solo-${e.item.id}`, kind: 'solo', theme, heading: e.item.shareLine, item: e.item });
+      slides.push({ key: `solo-${e.item.id}`, kind: 'solo', theme, heading: plainText(e.item.stat), item: e.item });
     } else {
       slides.push({ key: `solo-${e.beat.id}`, kind: 'solo-beat', theme, heading: plainText(e.beat.headline), beat: e.beat });
     }

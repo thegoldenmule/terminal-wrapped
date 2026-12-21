@@ -1,7 +1,7 @@
 /**
  * The offenses. The Byline (ai-coauthor) gets its own slide, a plaque. Three solo jokes get a slide
- * each: an offense's share line, its stat (count-up) and one receipt "For example"; or a story beat's
- * headline with its body as the punchline. Each themed slide leads with
+ * each: an offense's stat on top (count-up) with its share line under it as the punchline, no
+ * receipt; or a story beat's headline with its body as the punchline. Each themed slide leads with
  * its best-ranked offense's share line, its stat as the punchline (count-up), one receipt "For
  * example", up to two "Also:" lines and "Brag about this". No offense at all → "Nothing to report."
  * Every offense links to #charge-{id} in See everything.
@@ -116,31 +116,46 @@ function OffenseButtons({ item, onShare }: { item: ShameItem; onShare(): void })
   );
 }
 
-/** One offense, one joke: the share line, the stat, one receipt. */
+/**
+ * One offense, one joke: the stat on top (the heading, the number counting up), the share line
+ * under it as the punchline, then the buttons. No receipt.
+ */
 export function SoloSlide({ item, onShare, headingId }: { item: ShameItem; onShare(): void; headingId: string }) {
-  const example = item.receipts[0];
   const sampled = item.basis === 'sample' && !!item.footnote;
+  const { lead, rest } = splitStat(item.stat);
   return (
-    <div className="grid min-w-0 gap-y-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-center md:gap-x-12">
-      <div className="min-w-0">
+    <div className="min-w-0">
+      <Reveal pop>
+        <SlideHeading id={headingId} className="flex min-w-0 flex-wrap items-baseline gap-x-4">
+          {lead ? (
+            <>
+              <span className="font-black leading-[0.85] tracking-tighter tabular-nums text-[clamp(4rem,min(22vw,20vh),10rem)]">
+                <CountUpText text={lead} />
+                {sampled && (
+                  <span aria-hidden="true" className="align-top text-[0.4em] text-muted">
+                    *
+                  </span>
+                )}
+              </span>
+              {rest && <span className="min-w-0 break-words text-2xl font-extrabold leading-tight sm:text-4xl">{rest}</span>}
+            </>
+          ) : (
+            <span className={DISPLAY}>
+              {item.stat}
+              {sampled && <span aria-hidden="true">*</span>}
+            </span>
+          )}
+        </SlideHeading>
+      </Reveal>
+      <Reveal>
+        <p className={`mt-6 max-w-4xl sm:mt-8 ${TITLE}`}>{item.shareLine}</p>
+      </Reveal>
+      {sampled && (
         <Reveal>
-          <SlideHeading id={headingId} className={DISPLAY}>
-            {item.shareLine}
-          </SlideHeading>
+          <Footnote text={COPY.sampleNote} marker className="mt-4" />
         </Reveal>
-        <Reveal className="mt-5 sm:mt-6">
-          <HeroStat stat={item.stat} sampled={sampled} />
-        </Reveal>
-      </div>
-      <div className="min-w-0">
-        {example && <Example receipt={example} />}
-        {sampled && (
-          <Reveal>
-            <Footnote text={COPY.sampleNote} marker className="mt-4" />
-          </Reveal>
-        )}
-        <OffenseButtons item={item} onShare={onShare} />
-      </div>
+      )}
+      <OffenseButtons item={item} onShare={onShare} />
     </div>
   );
 }

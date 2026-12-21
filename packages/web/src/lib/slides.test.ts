@@ -107,7 +107,7 @@ test('solos: cowboy-merge, blink-merge and lgtm-huge leave Self-Service and get 
   const g = withItems([item('cowboy-merge', 1, { receipts: [{ source: 'github', label: 'me/a#1' }, { source: 'github', label: 'me/a#2' }] }), item('lgtm-huge', 2)]);
   const slides = buildSlides({ github: g });
   const cowboy = slides.find((s) => s.key === 'solo-cowboy-merge');
-  assert.ok(cowboy && cowboy.kind === 'solo' && cowboy.heading === 'Share cowboy-merge');
+  assert.ok(cowboy && cowboy.kind === 'solo' && cowboy.heading === '3 things');
   const blink = slides.find((s) => s.key === 'solo-blink-merge');
   assert.ok(blink && blink.kind === 'solo-beat');
   assert.equal(blink.heading, 'Merged 13 seconds after opening.');
