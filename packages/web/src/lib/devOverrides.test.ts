@@ -22,6 +22,8 @@ test('?quotes=0 removes every quote', () => {
   const s = applyDevOverrides(mock, '?quotes=0');
   assert.ok(JSON.stringify(mock).includes('"quote"'));
   assert.ok(!JSON.stringify(s).includes('"quote"'));
+  assert.ok(JSON.stringify(mock).includes('"quotes"'));
+  assert.ok(!JSON.stringify(s).includes('"quotes"'));
   assert.equal(s.meta.quotesIncluded, false);
 });
 

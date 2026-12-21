@@ -12,6 +12,7 @@ function deleteQuotes(value: unknown): void {
   } else if (value && typeof value === 'object') {
     const obj = value as Record<string, unknown>;
     if ('quote' in obj) delete obj.quote;
+    if ('quotes' in obj) delete obj.quotes;
     for (const v of Object.values(obj)) deleteQuotes(v);
   }
 }

@@ -75,5 +75,5 @@ The CLI build script (`pnpm build:cli`) runs TypeScript compilation then execute
 `GitHubStats` - `meta` (period, coverage, partial…), `totals`, `calendar`, `story: GitHubStory`, `shame: ShameReport`
 `ShameItem` - one offense: `title`, `stat`, `summary`, `shareLine`, `receipts`, `basis` (`exact` | `sample` + `footnote`), `rank`, `tier` (count / charge / misdemeanor)
 `Receipt` - the proof behind an offense, rendered as text only
-`Sighting` - one funny Claude Code prompt, with Claude's one-line remark
+`Sighting` - one funny Claude Code prompt, with Claude's one-line remark; `quotes` lists every gated prompt of that type (best first, at most 8, starting with `quote`; absent under `--no-quotes`, never on share cards)
 `CommandEvent` - normalized shell history entry (input only)

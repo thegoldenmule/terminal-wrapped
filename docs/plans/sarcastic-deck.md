@@ -49,7 +49,13 @@ Each slide appears only when its data exists. Order:
    - **The title is the headline**: the sighting title ("Minimum Viable Management") in huge, heavy type, the most noticeable thing on the slide, and the aria heading. The prompt and Claude's one-line caption come under it.
    - No eyebrow, no hide link, no extras strip, no said-vs-did (offense stats have their own slides).
    - **One layout per position**, so neighbouring Claude slides never look alike (one sighting: A; two: A, B; three: A, B, C). They share the slide colour.
-     - **A, the poster.** Centred, the title gigantic in capitals like a motivational poster, a short rule, the prompt in large italic type, "Claude: {caption}" small at the bottom.
+     - **A, the poster.** Centred, the title gigantic in capitals like a motivational poster, a short rule, then a carousel of the prompts in large italic type: every prompt of that kind (`Sighting.quotes`, else the single `quote`). No "Claude: {caption}" line.
+       - It turns on its own after 2.5s + 60ms a character (3–9s) with a short crossfade, and wraps around.
+       - Small "Previous quote" / "Next quote" buttons and a "2 / 6" counter. Pressing either stops the turning for good; hover and focus inside pause it. The buttons never move the deck; the deck's arrow keys still do.
+       - Reduced motion: no turning and no fade; the buttons still work. Leaving the slide stops it.
+       - A region with `aria-roledescription="carousel"`; only a button press is announced (politely).
+       - Every quote shares one grid cell, so the box is as tall as the longest and the slide never jumps.
+       - One prompt: no buttons, no counter, no timer.
      - **B, the chat.** The title, then the prompt as a sent chat bubble with "Read {time}" under it (from `at`), then "Claude is typing…", then the caption as Claude's reply. Don't comment on the hour.
      - **C, the terminal.** The title, then a dark terminal panel (always the ink theme, so contrast holds on any slide colour) in monospace: "> {prompt}", then the caption as output with a block cursor.
    - Reduced motion: the reply at once, the cursor still.
@@ -127,6 +133,8 @@ Only string literals change. Rewrite in this voice:
 Starting material is in the idea files. Use the best lines; the CLI copy agent has these files in its brief. Every template must stay accurate for every value it can be filled with.
 
 ## 6. Frozen
+
+> `Sighting.quotes` was added at the owner's request on 2026-12-20: every prompt of the sighting's type that passed the same gate and masking as `quote`, best first, de-duplicated, at most 8, starting with `quote`; absent under `--no-quotes`; never on share cards.
 
 - Unchanged: fetching, caching, analysis, thresholds, ranking, scoring, selection, privacy rules, and `models.ts`/`types.ts`.
 - The web app may derive values from existing fields (busiest days, months at No. 1, ratios).

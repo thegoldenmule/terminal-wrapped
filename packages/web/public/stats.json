@@ -1373,6 +1373,12 @@
         "type": "territorial-display",
         "title": "Like I Said",
         "quote": "that is not what i asked for",
+        "quotes": [
+          "that is not what i asked for",
+          "like i said, just the button",
+          "do what i said, not what you think i meant",
+          "again, not what i wanted"
+        ],
         "caption": "You repeated the request, slower.",
         "at": "2026-10-14T23:12:00Z"
       },
@@ -1380,6 +1386,7 @@
         "type": "trained-human",
         "title": "The Trained Human",
         "quote": "done",
+        "quotes": ["done", "signed in", "updated", "i did that", "entered it"],
         "caption": "My most reliable tool call was you.",
         "metric": "×6 in one session",
         "at": "2026-09-02T16:40:00Z"
@@ -1388,6 +1395,7 @@
         "type": "minimum-viable-management",
         "title": "Minimum Viable Management",
         "quote": "make it work",
+        "quotes": ["make it work", "fix it", "ship", "make it better"],
         "caption": "That was the whole brief.",
         "metric": "61 tool calls",
         "at": "2026-11-19T02:05:00Z"

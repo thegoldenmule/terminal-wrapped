@@ -3,15 +3,16 @@
  * On each the sighting's title is the headline, the biggest thing on the slide; the prompt and
  * Claude's one-line reply come under it.
  *
- *   poster    the title gigantic and centred, like a motivational poster; the prompt in large type;
- *             Claude's reply small at the bottom
+ *   poster    the title gigantic and centred, like a motivational poster; under it a carousel of
+ *             every prompt of that kind (`Sighting.quotes`), turning on its own
  *   chat      the prompt as a sent bubble with "Read {time}", then "Claude is typing…", then the reply
  *   terminal  a dark terminal panel: "> {prompt}", then the reply as output
  */
 
-import { motion, useReducedMotion } from 'motion/react';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { motion, useIsPresent, useReducedMotion } from 'motion/react';
+import { useEffect, useMemo, useState, type CSSProperties, type FocusEvent } from 'react';
 import type { Sighting } from '../../../api/types';
+import { carouselMs, sightingQuotes, wrapIndex } from '../../../lib/claudeQuotes';
 import { COPY } from '../../../lib/copy';
 import { themeVars } from '../../../lib/palette';
 import type { ClaudeLayout } from '../../../lib/slides';
@@ -65,6 +66,107 @@ function Title({ sighting, headingId, className, style }: { sighting: Sighting; 
   );
 }
 
+/** Small round control under the carousel and the replays. Buttons never advance the deck. */
+const CONTROL =
+  'inline-flex h-9 min-w-9 items-center justify-center rounded-full border-2 border-fg px-3 text-sm font-black text-fg transition-colors hover:bg-fg hover:text-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg';
+
+/**
+ * The poster's quotes: every prompt of this kind, one at a time. Turns on its own (2.5s + 60ms a
+ * character, 3–9s), pauses on hover and focus, stops for good once you press back or next, and
+ * stops when the slide leaves. Reduced motion: no turning, no fade; the buttons still work. All
+ * quotes share one grid cell, so the box is as tall as the tallest and the slide never jumps.
+ */
+function QuoteCarousel({ sighting }: { sighting: Sighting }) {
+  const reduce = useReducedMotion();
+  const present = useIsPresent();
+  const quotes = useMemo(() => sightingQuotes(sighting), [sighting]);
+  const n = quotes.length;
+  const [index, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [said, setSaid] = useState('');
+
+  const auto = n > 1 && !reduce && present && !manual && !hovered && !focused;
+  useEffect(() => {
+    if (!auto) return;
+    const t = window.setTimeout(() => setIndex((i) => wrapIndex(i + 1, n)), carouselMs(quotes[index]));
+    return () => window.clearTimeout(t);
+  }, [auto, index, n, quotes]);
+
+  const step = (by: number) => {
+    const i = wrapIndex(index + by, n);
+    setManual(true);
+    setIndex(i);
+    setSaid(`Quote ${i + 1} of ${n}: ${quotes[i]}`);
+  };
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+  };
+
+  if (n <= 1) {
+    return (
+      <p className={`mx-auto max-w-2xl break-words font-semibold italic leading-tight ${n ? quoteSize(quotes[0]) : 'text-2xl'}`}>
+        <span className="sr-only">You: </span>
+        <span aria-hidden="true">“</span>
+        <Quote sighting={sighting} />
+        <span aria-hidden="true">”</span>
+      </p>
+    );
+  }
+
+  return (
+    <div
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Your prompts of this kind"
+      data-no-advance
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={onBlur}
+      className="mx-auto max-w-2xl"
+    >
+      <div className="grid">
+        {quotes.map((q, i) => (
+          <motion.p
+            key={i}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${n}`}
+            aria-hidden={i === index ? undefined : true}
+            initial={false}
+            animate={{ opacity: i === index ? 1 : 0 }}
+            transition={{ duration: reduce ? 0 : 0.35 }}
+            className={`col-start-1 row-start-1 self-center break-words font-semibold italic leading-tight ${quoteSize(q)} ${
+              i === index ? '' : 'pointer-events-none select-none'
+            }`}
+          >
+            <span className="sr-only">You: </span>
+            <span aria-hidden="true">“</span>
+            <BleepedText text={q} />
+            <span aria-hidden="true">”</span>
+          </motion.p>
+        ))}
+      </div>
+      <div className="mt-5 flex items-center justify-center gap-3 sm:mt-6">
+        <button type="button" className={CONTROL} aria-label="Previous quote" onClick={() => step(-1)}>
+          <span aria-hidden="true">‹</span>
+        </button>
+        <span className="min-w-[3.5rem] text-sm font-black tabular-nums" aria-hidden="true">
+          {index + 1} / {n}
+        </span>
+        <button type="button" className={CONTROL} aria-label="Next quote" onClick={() => step(1)}>
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {said}
+      </p>
+    </div>
+  );
+}
+
 /** Layout A: a motivational poster. */
 function Poster({ sighting, headingId }: ClaudeSlideProps) {
   return (
@@ -78,19 +180,8 @@ function Poster({ sighting, headingId }: ClaudeSlideProps) {
       <Reveal>
         <div aria-hidden="true" className="mx-auto mt-6 h-1.5 w-24 rounded-full bg-fg sm:mt-8" />
       </Reveal>
-      <Reveal>
-        <p className={`mx-auto mt-6 max-w-2xl break-words font-semibold italic leading-tight sm:mt-8 ${sighting.quote ? quoteSize(sighting.quote) : 'text-2xl'}`}>
-          <span className="sr-only">You: </span>
-          <span aria-hidden="true">“</span>
-          <Quote sighting={sighting} />
-          <span aria-hidden="true">”</span>
-        </p>
-      </Reveal>
-      <Reveal>
-        <p className="mx-auto mt-8 max-w-xl text-sm font-bold text-muted sm:mt-10 sm:text-base">
-          <span className="font-black text-fg">Claude: </span>
-          {sighting.caption}
-        </p>
+      <Reveal className="mt-6 sm:mt-8">
+        <QuoteCarousel sighting={sighting} />
       </Reveal>
     </div>
   );
