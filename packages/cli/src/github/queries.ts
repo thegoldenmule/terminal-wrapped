@@ -239,3 +239,58 @@ export function monthlyPrCountsQuery(n: number): string {
 ${body}
 }`;
 }
+
+// ----------------------------------------------------------------------------
+// Commits, from git history (see fetch/commitHistory.ts)
+// ----------------------------------------------------------------------------
+
+/** Repos that may hold your commits: the ones you own or can push to, newest push first, and public ones you contributed to. */
+export const COMMIT_REPOS_QUERY = /* GraphQL */ `
+query CommitRepos($login: String!, $from: DateTime!, $to: DateTime!, $after: String) {
+  rateLimit { cost remaining resetAt }
+  user(login: $login) {
+    id
+    contributionsCollection(from: $from, to: $to) {
+      commitContributionsByRepository(maxRepositories: 100) { repository { nameWithOwner } }
+    }
+    repositories(first: 100, after: $after, affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER],
+                 ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], orderBy: {field: PUSHED_AT, direction: DESC}) {
+      pageInfo { hasNextPage endCursor } nodes { nameWithOwner pushedAt }
+    }
+  }
+}`;
+
+const times = (n: number, f: (i: number) => string, sep = '\n') => Array.from({ length: n }, (_, i) => f(i)).join(sep);
+
+/** Per repo (r0..): the head commit, and how many commits in the window are yours and anyone's. */
+export function commitCountsQuery(n: number): string {
+  return `query CommitCounts($id: ID!, $since: GitTimestamp!, $until: GitTimestamp!, ${times(n, (i) => `$o${i}: String!, $n${i}: String!`, ', ')}) {
+  rateLimit { cost remaining resetAt }
+${times(
+  n,
+  (i) => `  r${i}: repository(owner: $o${i}, name: $n${i}) {
+    isPrivate isFork
+    defaultBranchRef { target { oid ... on Commit {
+      all: history(first: 0, since: $since, until: $until) { totalCount }
+      mine: history(first: 0, since: $since, until: $until, author: {id: $id}) { totalCount }
+    } } }
+  }`,
+)}
+}`;
+}
+
+/** One page (r0..) of your commits per task: repo o/n at head h, landed in s..u, after cursor a. */
+export function commitHistoryQuery(n: number): string {
+  return `query CommitHistory($id: ID!, $first: Int!, ${times(n, (i) => `$o${i}: String!, $n${i}: String!, $h${i}: GitObjectID!, $s${i}: GitTimestamp!, $u${i}: GitTimestamp!, $a${i}: String`, ', ')}) {
+  rateLimit { cost remaining resetAt }
+${times(
+  n,
+  (i) => `  r${i}: repository(owner: $o${i}, name: $n${i}) { object(oid: $h${i}) { ... on Commit {
+    history(first: $first, after: $a${i}, since: $s${i}, until: $u${i}, author: {id: $id}) {
+      pageInfo { hasNextPage endCursor }
+      nodes { oid url message author { date } parents { totalCount } }
+    }
+  } } }`,
+)}
+}`;
+}

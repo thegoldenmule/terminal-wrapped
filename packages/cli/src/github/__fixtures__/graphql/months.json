@@ -17,14 +17,7 @@
         "isPrivate": false,
         "commits": 5
       }
-    ],
-    "words": {
-      "claude": 12,
-      "copilot": 0,
-      "fix": 3,
-      "revert": 0,
-      "wip": 1
-    }
+    ]
   },
   {
     "from": "2026-01-01",
@@ -49,14 +42,7 @@
         "isPrivate": true,
         "commits": 7
       }
-    ],
-    "words": {
-      "claude": 43,
-      "copilot": 1,
-      "fix": 10,
-      "revert": 1,
-      "wip": 3
-    }
+    ]
   },
   {
     "from": "2026-02-01",
@@ -76,14 +62,7 @@
         "isPrivate": false,
         "commits": 7
       }
-    ],
-    "words": {
-      "claude": 17,
-      "copilot": 0,
-      "fix": 4,
-      "revert": 0,
-      "wip": 1
-    }
+    ]
   },
   {
     "from": "2026-03-01",
@@ -108,14 +87,7 @@
         "isPrivate": false,
         "commits": 9
       }
-    ],
-    "words": {
-      "claude": 53,
-      "copilot": 1,
-      "fix": 12,
-      "revert": 1,
-      "wip": 3
-    }
+    ]
   },
   {
     "from": "2026-04-01",
@@ -135,14 +107,7 @@
         "isPrivate": false,
         "commits": 26
       }
-    ],
-    "words": {
-      "claude": 64,
-      "copilot": 1,
-      "fix": 15,
-      "revert": 1,
-      "wip": 4
-    }
+    ]
   },
   {
     "from": "2026-05-01",
@@ -162,14 +127,7 @@
         "isPrivate": false,
         "commits": 21
       }
-    ],
-    "words": {
-      "claude": 52,
-      "copilot": 1,
-      "fix": 12,
-      "revert": 1,
-      "wip": 3
-    }
+    ]
   },
   {
     "from": "2026-06-01",
@@ -194,14 +152,7 @@
         "isPrivate": false,
         "commits": 7
       }
-    ],
-    "words": {
-      "claude": 40,
-      "copilot": 1,
-      "fix": 9,
-      "revert": 0,
-      "wip": 3
-    }
+    ]
   },
   {
     "from": "2026-07-01",
@@ -216,14 +167,7 @@
         "isPrivate": false,
         "commits": 9
       }
-    ],
-    "words": {
-      "claude": 6,
-      "copilot": 0,
-      "fix": 1,
-      "revert": 0,
-      "wip": 0
-    }
+    ]
   },
   {
     "from": "2026-08-01",
@@ -243,14 +187,7 @@
         "isPrivate": false,
         "commits": 21
       }
-    ],
-    "words": {
-      "claude": 51,
-      "copilot": 1,
-      "fix": 12,
-      "revert": 1,
-      "wip": 3
-    }
+    ]
   },
   {
     "from": "2026-09-01",
@@ -275,14 +212,7 @@
         "isPrivate": true,
         "commits": 16
       }
-    ],
-    "words": {
-      "claude": 97,
-      "copilot": 2,
-      "fix": 23,
-      "revert": 1,
-      "wip": 6
-    }
+    ]
   },
   {
     "from": "2026-10-01",
@@ -307,14 +237,7 @@
         "isPrivate": false,
         "commits": 14
       }
-    ],
-    "words": {
-      "claude": 88,
-      "copilot": 2,
-      "fix": 20,
-      "revert": 1,
-      "wip": 6
-    }
+    ]
   },
   {
     "from": "2026-11-01",
@@ -334,14 +257,7 @@
         "isPrivate": false,
         "commits": 29
       }
-    ],
-    "words": {
-      "claude": 73,
-      "copilot": 1,
-      "fix": 17,
-      "revert": 1,
-      "wip": 5
-    }
+    ]
   },
   {
     "from": "2026-12-01",
@@ -366,13 +282,6 @@
         "isPrivate": true,
         "commits": 7
       }
-    ],
-    "words": {
-      "claude": 44,
-      "copilot": 1,
-      "fix": 10,
-      "revert": 1,
-      "wip": 3
-    }
+    ]
   }
 ]

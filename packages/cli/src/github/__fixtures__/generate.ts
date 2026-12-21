@@ -298,24 +298,12 @@ export function generateFixtures(ds: GitHubDataset = buildSampleDataset(), outDi
   });
 
   w(rest, 'user.json', { login: ds.login });
-  // Commits are searchable (author-date range, leading word, per_page/page); stale page files go.
+  // The account's commits: search and history fixtures both answer from them; stale page files go.
   for (const f of existsSync(rest) ? readdirSync(rest) : []) if (/^searchCommits\.\d+\.json$/.test(f)) rmSync(join(rest, f));
   w(rest, 'searchCommits.nodes.json', (ds.commits ?? []).map(commitItem));
   if (existsSync(join(rest, 'searchCommits.totals.json'))) rmSync(join(rest, 'searchCommits.totals.json'));
 
   // The bigger year the sample is cut from, per month: period-aware fixture answers read it.
-  const words = Object.entries(ds.commitWords ?? {}) as [string, number][];
-  const perMonthWords = months.map(() => ({}) as Record<string, number>);
-  const totalCommits = months.reduce((s, m) => s + m.commits, 0);
-  for (const [word, n] of words) {
-    // largest remainder: month shares of the year total, summing exactly to n
-    const raw = months.map((m) => (totalCommits ? (n * m.commits) / totalCommits : 0));
-    const out = raw.map(Math.floor);
-    const order = raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-    const short = n - out.reduce((s, x) => s + x, 0);
-    for (let k = 0; k < short; k++) out[order[k % order.length][1]]++;
-    out.forEach((c, i) => (perMonthWords[i][word] = c));
-  }
   w(
     gql,
     'months.json',
@@ -327,7 +315,6 @@ export function generateFixtures(ds: GitHubDataset = buildSampleDataset(), outDi
       opened: ds.monthlyPrs?.[i]?.opened ?? 0,
       merged: ds.monthlyPrs?.[i]?.merged ?? 0,
       topRepos: m.topRepos,
-      words: perMonthWords[i],
     })),
   );
 }

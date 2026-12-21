@@ -38,8 +38,8 @@ export interface Fetcher {
   breadthRemaining?(): number;
   /** what this fetcher's list covers (lists with a coverage slot only) */
   coverage?(): Coverage;
-  /** makes REST search calls (their own, stricter rate limit) */
-  restSearch?: boolean;
+  /** steps that may run side by side (default 1) */
+  parallel?: number;
   /** short progress token for the summary line, e.g. "reviews 200/312 ✓" */
   progress(): string;
 }

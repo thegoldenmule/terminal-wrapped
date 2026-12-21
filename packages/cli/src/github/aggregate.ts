@@ -3,6 +3,7 @@
  * counting a sampled list would state a guess as a fact.
  */
 import type { GitHubStats } from '../analytics/models';
+import { inRange } from './range';
 import type { DetectorContext, GitHubDataset } from './types';
 
 export function aggregate(ds: GitHubDataset, ctx: DetectorContext): Pick<GitHubStats, 'totals' | 'calendar'> {
@@ -12,7 +13,9 @@ export function aggregate(ds: GitHubDataset, ctx: DetectorContext): Pick<GitHubS
   return {
     totals: {
       contributions: c?.total ?? null,
-      commits: c?.commits ?? null,
+      // Your own commits, as the offenses count them. The contributions count is of something else:
+      // no private repos, but merges, and commits since rewritten away.
+      commits: ds.commits && ds.coverage.commits.complete ? ds.commits.filter((x) => inRange(x.authoredAt, ctx)).length : null,
       // No fallback to the contributions counts: they leave out what GitHub won't name (private repos).
       prsOpened: n?.prsOpened ?? null,
       prsMerged: n?.prsMerged ?? null,

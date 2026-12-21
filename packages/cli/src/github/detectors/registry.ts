@@ -52,7 +52,7 @@ export const DETECTORS: DetectorDef[] = [
   D('typos', typos, [], ['commits', 'authoredPrs', 'issues', 'comments', 'reviewedPrs', 'shell']),
   D('temper', temper, [], ['comments', 'reviewedPrs', 'commits', 'shell']),
   D('concessions', concessions, ['comments']),
-  D('ai-coauthor', aiCoauthor, [], ['commits', 'commitWords']),
+  D('ai-coauthor', aiCoauthor, ['commits']),
   D('late-night', lateNight, ['commits']),
   D('rejected-issues', rejectedIssues, [], ['issues', 'counts']),
   D('ghosted-issues', ghostedIssues, ['issues']),

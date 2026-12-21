@@ -75,8 +75,13 @@ export function parseCoAuthors(message: string): { name: string; email: string }
 
 export const AI_COAUTHOR_RE = /claude|anthropic|copilot|cursor|codex|openai|gemini|devin|aider|windsurf/i;
 
+/** Claude and Devin are also people's names, so those need the product's name or its email. */
+const AI_NAME_RE =
+  /^(claude|devin)$|^claude[ -](code|opus|sonnet|haiku|fable|instant|ai\b|v?\d)|^devin[ -]?ai|anthropic|copilot|cursor|codex|openai|gemini|aider|windsurf/i;
+const AI_EMAIL_RE = /anthropic\.com$|openai\.com$|devin-ai|copilot|cursor|codex|gemini|aider|windsurf/i;
+
 export function isAiCoauthor(c: { name: string; email: string }): boolean {
-  return AI_COAUTHOR_RE.test(c.name) || AI_COAUTHOR_RE.test(c.email);
+  return AI_NAME_RE.test(c.name) || AI_EMAIL_RE.test(c.email);
 }
 
 /** True when the message carries an AI "Generated with" footer (e.g. "🤖 Generated with [Claude Code]"). */

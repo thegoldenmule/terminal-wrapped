@@ -206,9 +206,6 @@ export interface GhMonth {
   topRepos: { name: string; isPrivate: boolean; commits: number }[];
 }
 
-/** Words counted over every commit in the period (exact, via commit search totals). */
-export type CommitWord = 'claude' | 'copilot' | 'fix' | 'revert' | 'wip';
-
 /** Offline gh/git signals from shell history. Never emitted. */
 export interface GhShellSignals {
   terminalApprovals: number;
@@ -238,7 +235,6 @@ export interface GitHubDataset {
   months: GhMonth[] | null;
   /** same order as months */
   monthlyPrs: { opened: number; merged: number }[] | null;
-  commitWords: Partial<Record<CommitWord, number>> | null;
   coverage: GitHubStats['meta']['coverage'];
   /** false when repository pages were left unread */
   reposComplete: boolean;

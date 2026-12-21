@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import type { Coverage, GitHubShameId, GitHubStory, Period, ShameReport, StoryBeat } from '../../analytics/models';
 import { buildPersona } from '../../analytics/persona';
 import { rankShame } from '../../analytics/shameScore';
-import { daysAgo, LOGIN, makeCtx, makeDataset, makePr, makeRepo, makeRepoRef, NOW, PERIOD } from '../__fixtures__/factories';
+import { daysAgo, LOGIN, makeCommit, makeCtx, makeDataset, makePr, makeRepo, makeRepoRef, NOW, PERIOD } from '../__fixtures__/factories';
 import type { GhMonth, GitHubDataset, ShameDraft } from '../types';
 import { buildStory, repeatsCharge, statNumbers } from './index';
 import { buildCallbacks } from './callbacks';
@@ -54,6 +54,13 @@ function spread(total: number, days: string[]): Map<string, number> {
 
 const FLAT = () => 2;
 
+/** `total` commits, some of which say "fix" or "wip". */
+const commitsSaying = (w: Partial<Record<'fix' | 'wip', number>>, total: number) =>
+  Array.from({ length: total }, (_, i) => {
+    const text = i < (w.fix ?? 0) ? 'fix the thing' : i < (w.fix ?? 0) + (w.wip ?? 0) ? 'wip' : 'Add a thing';
+    return makeCommit(text, { at: daysAgo(1 + (i % 300)) });
+  });
+
 const draft = (id: GitHubShameId, stat = `1 ${id}`, basis: 'exact' | 'sample' = 'exact'): ShameDraft => ({
   id,
   title: id,
@@ -87,9 +94,9 @@ const has = (s: GitHubStory, id: string) => !!beat(s, id);
 const actIds = (s: GitHubStory) => s.acts.map((a) => a.id);
 
 const covOf = (complete: boolean): Coverage => ({ read: 30, total: complete ? 30 : 300, monthsRead: 13, monthsTotal: 13, complete });
-const coverage = (prs: boolean, commitsTotal: number | null = null) => ({
+const coverage = (prs: boolean, commits = prs) => ({
   prs: covOf(prs),
-  commits: { read: 10, total: commitsTotal, monthsRead: 13, monthsTotal: 13, complete: false },
+  commits: covOf(commits),
   reviews: covOf(true),
   comments: covOf(true),
 });
@@ -407,7 +414,8 @@ describe('bender', () => {
 // ------------------------------------------------------------- paper trail
 
 describe('paper trail', () => {
-  const words = (w: Partial<Record<'fix' | 'wip' | 'claude', number>>, total: number | null = 400) => cal(FLAT, { commitWords: w, coverage: coverage(true, total) });
+  const words = (w: Partial<Record<'fix' | 'wip', number>>, total = 400, complete = true) =>
+    cal(FLAT, { commits: commitsSaying(w, total), coverage: coverage(complete) });
 
   test('fix-word: 20+ commits and 5%+ of the commit total', () => {
     const at = beat(story(words({ fix: 20 })), 'fix-word')!;
@@ -416,7 +424,22 @@ describe('paper trail', () => {
     assert.equal(has(story(words({ fix: 19 })), 'fix-word'), false);
     assert.ok(has(story(words({ fix: 21 })), 'fix-word'));
     assert.equal(has(story(words({ fix: 20 }, 401)), 'fix-word'), false, '4.99%');
-    assert.equal(has(story(words({ fix: 20 }, null)), 'fix-word'), false, 'unknown total');
+    assert.equal(at.basis, 'exact');
+  });
+
+  test('fix-word counts the word itself, not "prefix", "fixture" or a trailer', () => {
+    const near = Array.from({ length: 30 }, (_, i) => makeCommit(`Add prefix fixtures ${i}\n\nCo-authored-by: fix bot <fix@example.com>`, { at: daysAgo(3) }));
+    assert.equal(has(story(cal(FLAT, { commits: near, coverage: coverage(true) })), 'fix-word'), false);
+  });
+
+  test('fix-word and wip-word from an incomplete list say so: never the period total, never exact', () => {
+    const fix = beat(story(words({ fix: 40 }, 400, false)), 'fix-word')!;
+    assert.equal(fix.headline, '40 commits on file say "fix". Some of them even fixed things.');
+    assert.equal(fix.basis, 'sample');
+    assert.ok(fix.footnote);
+    const wip = beat(story(words({ wip: 12 }, 400, false)), 'wip-word')!;
+    assert.match(wip.headline, /^12 commits on file say "wip"/);
+    assert.equal(wip.basis, 'sample');
   });
 
   test('wip-word: 10+ commits, when fix-word did not show', () => {
@@ -618,7 +641,7 @@ describe('no double jokes', () => {
     const s = story(gap15, [draft('force-pushes', '15 force pushes')]);
     assert.equal(has(s, 'silence'), false);
     assert.ok(has(s, 'streak'), 'silence did not show, so the streak may');
-    const fix = cal(FLAT, { commitWords: { fix: 40, wip: 12 }, coverage: coverage(true, 400) });
+    const fix = cal(FLAT, { commits: commitsSaying({ fix: 40, wip: 12 }, 400), coverage: coverage(true) });
     const blocked = story(fix, [draft('red-pr-rate', '10% red')]);
     assert.equal(has(blocked, 'fix-word'), false);
     assert.ok(has(blocked, 'wip-word'), 'fix-word did not show');

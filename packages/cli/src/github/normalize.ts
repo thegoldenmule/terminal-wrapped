@@ -327,6 +327,15 @@ export function normCommitRest(item: Any): GhCommit | null {
   };
 }
 
+/** A Commit node from repository history. The repo is the one it was read from. */
+export function normCommitGql(n: Any, repo: GhRepoRef): GhCommit | null {
+  const sha = str(n?.oid);
+  const authoredAt = str(n?.author?.date);
+  if (!sha || !authoredAt) return null;
+  const { hour, weekday } = localTimeParts(authoredAt);
+  return { sha, url: str(n.url) ?? '', repo, message: cleanText(typeof n.message === 'string' ? n.message : ''), authoredAt, localHour: hour, localWeekday: weekday };
+}
+
 // ----------------------------------------------------------------------------
 // REST fallback shapes
 // ----------------------------------------------------------------------------

@@ -70,7 +70,7 @@ The default period is the last 365 days. `--year`, `--since` and `--until` chang
 | `--limit <n>` | Max shell history commands to parse (default 50000) |
 | `--no-gh` | Skip GitHub |
 | `--gh-user <login>` | Wrap someone else's public activity. Their page skips your shell history and your Claude sessions |
-| `--gh-max-calls <n>` | Max GitHub API calls (default 60) |
+| `--gh-max-calls <n>` | Max GitHub API calls (default 150) |
 | `--gh-deep` | Enable expensive GitHub detectors (review-thread replies, per-commit CI) |
 | `--gh-refresh` | Ignore cached GitHub responses |
 | `--no-gh-cache` | Don't read or write the GitHub response cache |

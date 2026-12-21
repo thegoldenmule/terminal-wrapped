@@ -4021,13 +4021,6 @@
       "merged": 2
     }
   ],
-  "commitWords": {
-    "claude": 640,
-    "copilot": 12,
-    "fix": 148,
-    "revert": 9,
-    "wip": 41
-  },
   "coverage": {
     "prs": {
       "read": 16,

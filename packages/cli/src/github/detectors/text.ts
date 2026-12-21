@@ -3,13 +3,13 @@
  * ai-coauthor, late-night. Commit-based detectors fall back to shell `git commit -m` messages
  * when GitHub commits are unavailable.
  */
-import type { Receipt } from '../../analytics/models';
+import type { Basis, Receipt } from '../../analytics/models';
 import { classifyCommitMessage, findTypos, isConcession, stripTrailers, temperScore, TYPOS, type CommitCrime } from '../../analytics/text';
 import { inRange } from '../range';
 import type { DetectorContext, GhRepoRef, ShameDraft, GitHubDataset } from '../types';
 import { bump, fmt, fmtClock, fmtDuration, pct, plural, shortSha, subjectOf, topN } from '../util';
-import { isAiCommit } from './ai';
-import { basisOf, makeItem, metricIf, onFile, tier, type CoverageList } from './common';
+import { aiCredits } from './ai';
+import { basisOf, makeItem, MAX_RECEIPTS, metricIf, onFile, tier, type CoverageList } from './common';
 import { chargeTitle } from './shareCopy';
 
 // ----------------------------------------------------------------------------
@@ -54,19 +54,23 @@ export function commitMessages(ds: GitHubDataset, ctx: DetectorContext): MsgItem
   }));
 }
 
-/** Basis for commit-message detectors: GitHub commits use commit coverage; the shell fallback is exact. */
-function commitBasis(ds: GitHubDataset) {
-  return ds.commits ? basisOf(ds, ['commits']) : basisOf(ds, []);
+const SHELL_NOTE = 'From the `git commit -m` messages in your shell history.';
+
+/** Basis for commit-message detectors: commit coverage, or a sample when only shell history was there to read. */
+function commitBasis(ds: GitHubDataset): { basis: Basis; footnote?: string } {
+  return ds.commits ? basisOf(ds, ['commits']) : { basis: 'sample', footnote: SHELL_NOTE };
 }
 
 /** Basis for detectors over everything you wrote: every list that contributed. */
-function textBasis(ds: GitHubDataset, opts: { titles: boolean }) {
+function textBasis(ds: GitHubDataset, opts: { titles: boolean }): { basis: Basis; footnote?: string } {
   const lists: CoverageList[] = [];
   if (ds.commits) lists.push('commits');
   if (ds.comments) lists.push('comments');
   if (ds.reviewedPrs) lists.push('reviews');
   if (opts.titles && ds.authoredPrs) lists.push('prs');
-  return basisOf(ds, lists);
+  const b = basisOf(ds, lists);
+  if (ds.commits || !ds.shell?.commitMessages.length) return b;
+  return { basis: 'sample', footnote: [b.footnote, SHELL_NOTE].filter(Boolean).join(' ') };
 }
 
 export function msgReceipt(ctx: DetectorContext, m: MsgItem, metric?: string, quote?: string): Receipt {
@@ -369,60 +373,34 @@ function launchesLine(ds: GitHubDataset): string {
 }
 
 /**
- * Exact when commit search counted the AI's name over every commit; otherwise co-author trailers in
- * the commits read. count = the percentage, so volume cannot swamp the ranking.
+ * The share of your commits that credit an AI in a Co-Authored-By trailer, for the AI credited most.
+ * Numerator and denominator are the same list, so the share is exact when every commit was read and
+ * a sample otherwise. A message that only talks about Claude does not count.
+ * count = the percentage, so volume cannot swamp the ranking.
  */
 export function aiCoauthor(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
-  const total = ds.coverage?.commits?.total ?? ds.contributions?.commits ?? null;
-  const words = ds.commitWords;
-  if (words && total && total > 0) {
-    const claude = words.claude ?? 0;
-    const copilot = words.copilot ?? 0;
-    const [name, n] = copilot > claude ? ['Copilot', copilot] : ['Claude', claude];
-    const share = n / total;
-    if (n >= 5 && n <= total && share >= 0.1) {
-      const p = pct(n, total);
-      const receipts = (ds.commits ?? [])
-        .filter((c) => inRange(c.authoredAt, ctx) && new RegExp(`\\b${name}\\b`, 'i').test(c.message))
-        .sort((a, b) => b.authoredAt.localeCompare(a.authoredAt))
-        .map((c) => msgReceipt(ctx, toMsg(c), `mentions ${name}`));
-      return makeItem({
-        id: 'ai-coauthor',
-        title: chargeTitle['ai-coauthor'],
-        stat: `${p}% mention ${name}`,
-        summary: `**${fmt(n)}** of your **${fmt(total)}** commits mention **${name}**. Generous billing for a colleague who skips standup.` + launchesLine(ds),
-        count: p,
-        severity: tier(share, 0.25, 0.5),
-        metric: { label: `mention ${name}`, value: p, unit: '%' },
-        receipts,
-        basis: 'exact',
-        facts: { pct: p, n, total },
-      });
-    }
-  }
   const commits = (ds.commits ?? []).filter((c) => inRange(c.authoredAt, ctx));
   if (commits.length < 5) return null;
+  const credits = commits.map((c) => aiCredits(c.message));
   const names = new Map<string, number>();
-  const ai = commits.filter((c) => {
-    const r = isAiCommit(c.message);
-    for (const nm of new Set(r.names)) bump(names, nm);
-    return r.ai;
-  });
-  const share = ai.length / commits.length;
+  for (const cs of credits) for (const name of cs) bump(names, name);
+  const [name, n] = topN(names, 1)[0] ?? ['', 0];
+  const share = n / commits.length;
   if (share < 0.1) return null;
-  const p = pct(ai.length, commits.length);
-  const [topName] = topN(names, 1)[0] ?? ['AI'];
+  const p = pct(n, commits.length);
+  const b = basisOf(ds, ['commits']);
+  const of = b.basis === 'exact' ? `of your **${fmt(commits.length)}** commits` : `of the **${fmt(commits.length)}** commits on file`;
   return makeItem({
     id: 'ai-coauthor',
     title: chargeTitle['ai-coauthor'],
-    stat: `${p}% AI co-authored`,
-    summary: `**${fmt(ai.length)}** of the **${fmt(commits.length)}** commits on file list an AI co-author, mostly **${topName}**. Generous billing for a colleague who skips standup.` + launchesLine(ds),
+    stat: `${p}% credit ${name}`,
+    summary: `**${fmt(n)}** ${of} credit **${name}** as a co-author, merge commits not counted. Generous billing for a colleague who skips standup.` + launchesLine(ds),
     count: p,
     severity: tier(share, 0.25, 0.5),
-    metric: { label: 'AI co-authored', value: p, unit: '%' },
-    receipts: ai.map((c) => msgReceipt(ctx, toMsg(c), `co-authored by ${isAiCommit(c.message).names[0] ?? 'AI'}`)),
-    ...basisOf(ds, ['commits']),
-    facts: { pct: p, top: topName, n: ai.length },
+    metric: { label: `credit ${name}`, value: p, unit: '%' },
+    receipts: commits.filter((_, i) => credits[i].includes(name)).slice(0, MAX_RECEIPTS).map((c) => msgReceipt(ctx, toMsg(c), `co-authored by ${name}`)),
+    ...b,
+    facts: { pct: p, top: name, n, total: commits.length },
   });
 }
 

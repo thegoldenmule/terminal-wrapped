@@ -518,35 +518,55 @@ test('commit-crimes drops a 0% metric; fix-spiral names no repo', () => {
   assert.ok(!('repo' in (fs.facts ?? {})));
 });
 
-test('ai-coauthor: exact from commit words over the commit total; count is the percentage', () => {
-  const total = (t: number) => ({ ...allComplete, commits: { read: 10, total: t, monthsRead: 12, monthsTotal: 12, complete: false } });
-  const hit = run(aiCoauthor, { commitWords: { claude: 640, copilot: 12 }, coverage: total(1000), commits: [] })!;
+const claude = (i: number, model = 'Claude Opus 5.5') => makeCommit(`Step ${i}\n\nCo-Authored-By: ${model} <noreply@anthropic.com>`, { at: at(i) });
+const plain = (i: number, text = `Human step ${i}`) => makeCommit(text, { at: at(i) });
+const list = (n: number, f: (i: number) => ReturnType<typeof makeCommit>) => Array.from({ length: n }, (_, i) => f(i));
+
+test('ai-coauthor: co-author credits over the same commits; every commit read means exact', () => {
+  const commits = [...list(4, (i) => claude(i)), ...list(2, (i) => claude(i, 'Claude Haiku 4.5 (1M context)')), ...list(4, (i) => plain(i))];
+  const hit = run(aiCoauthor, { commits, coverage: allComplete })!;
   assert.equal(hit.basis, 'exact');
-  assert.equal(hit.stat, '64% mention Claude');
-  assert.equal(hit.count, 64);
-  assert.equal(hit.summary, '**640** of your **1,000** commits mention **Claude**. Generous billing for a colleague who skips standup.');
-  assert.equal(run(aiCoauthor, { commitWords: { claude: 3, copilot: 90 }, coverage: total(100), commits: [] })!.stat, '90% mention Copilot');
-  // threshold 10%: at, under, over
-  assert.equal(run(aiCoauthor, { commitWords: { claude: 100 }, coverage: total(1000), commits: [] })!.count, 10);
-  assert.equal(run(aiCoauthor, { commitWords: { claude: 99 }, coverage: total(1000), commits: [] }), null);
-  assert.equal(run(aiCoauthor, { commitWords: { claude: 101 }, coverage: total(1000), commits: [] })!.count, 10);
-  // more mentions than commits: not a percentage we can state, fall back to trailers
-  assert.equal(run(aiCoauthor, { commitWords: { claude: 2000 }, coverage: total(1000), commits: [] }), null);
+  assert.equal(hit.stat, '60% credit Claude');
+  assert.equal(hit.count, 60);
+  assert.equal(hit.summary, '**6** of your **10** commits credit **Claude** as a co-author, merge commits not counted. Generous billing for a colleague who skips standup.');
+  assert.equal(hit.receipts[0].metric, 'co-authored by Claude');
 });
 
-test('ai-coauthor fallback: co-author trailers read; shell launches line from 20 claude launches', () => {
-  const ai = (i: number) => makeCommit(`Step ${i}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, { at: at(i) });
-  const human = (i: number) => makeCommit(`Human step ${i}`, { at: at(i) });
-  const commits = [ai(1), ai(2), ai(3), ...Array.from({ length: 7 }, (_, i) => human(i))];
-  const launches = (claude: number, editor?: { name: string; count: number }) => ({ ...emptyShellSignals(), launches: { claude, editor } });
-  const hit = run(aiCoauthor, { commits, shell: launches(20, { name: 'code', count: 9 }) })!;
-  assert.equal(hit.stat, '30% AI co-authored');
-  assert.equal(hit.count, 30);
+test('ai-coauthor: talking about Claude is not crediting Claude', () => {
+  const mentions = list(9, (i) => plain(i, `Update CLAUDE.md, part ${i}\n\nExplains how Claude runs the tests.`));
+  assert.equal(run(aiCoauthor, { commits: mentions, coverage: allComplete }), null);
+  const namesake = list(9, (i) => plain(i, `Step ${i}\n\nCo-authored-by: Claude Dupont <claude@example.com>\nCo-authored-by: Devin Smith <devin@example.com>`));
+  assert.equal(run(aiCoauthor, { commits: namesake, coverage: allComplete }), null, 'people have those names too');
+  assert.equal(run(aiCoauthor, { commits: list(9, (i) => plain(i, `Step ${i}\n\nCo-authored-by: Copilot <copilot@users.noreply.github.com>`)), coverage: allComplete })!.stat, '100% credit Copilot');
+});
+
+test('ai-coauthor: contributions and search totals never become the denominator; an incomplete list is a sample', () => {
+  // The bug: 8 credits over a contributions count of another population read as an exact 80%.
+  const contributions = { total: 10, commits: 10, prs: 0, reviews: 0, issues: 0, restricted: 0, reposWithCommits: 1, reposCreated: 0, calendar: [] };
+  const commits = [...list(8, (i) => claude(i)), ...list(8, (i) => plain(i))];
+  const partial = { ...allComplete, commits: { read: 16, total: null, monthsRead: 3, monthsTotal: 13, complete: false } };
+  const hit = run(aiCoauthor, { commits, contributions, coverage: partial })!;
+  assert.equal(hit.stat, '50% credit Claude');
   assert.equal(hit.basis, 'sample');
-  assert.match(hit.summary, /Your shell history has \*\*claude\*\* 20 times and \*\*code\*\* 9 times\./);
+  assert.equal(hit.footnote, 'From the 16 commits GitHub returned.');
+  assert.match(hit.summary, /^\*\*8\*\* of the \*\*16\*\* commits on file credit/);
+  assert.equal(run(aiCoauthor, { commits: null, contributions, coverage: partial }), null, 'no commits read: no share');
+});
+
+test('ai-coauthor: shell launches line from 20 claude launches', () => {
+  const commits = [...list(3, (i) => claude(i)), ...list(7, (i) => plain(i))];
+  const launches = (n: number, editor?: { name: string; count: number }) => ({ ...emptyShellSignals(), launches: { claude: n, editor } });
+  assert.match(run(aiCoauthor, { commits, shell: launches(20, { name: 'code', count: 9 }) })!.summary, /Your shell history has \*\*claude\*\* 20 times and \*\*code\*\* 9 times\./);
   assert.doesNotMatch(run(aiCoauthor, { commits, shell: launches(19, { name: 'code', count: 9 }) })!.summary, /shell history/);
   assert.doesNotMatch(run(aiCoauthor, { commits, shell: launches(50) })!.summary, /shell history/);
   assert.match(run(aiCoauthor, { commits, shell: launches(21, { name: 'nvim', count: 1 }) })!.summary, /\*\*nvim\*\* once/);
+});
+
+test('commit messages from shell history are a sample, never exact', () => {
+  const shell = { ...emptyShellSignals(), commitMessages: [{ message: 'wip' }, { message: 'asdf' }, { message: 'Add retries' }] };
+  const hit = run(commitCrimes, { commits: null, shell, coverage: allComplete })!;
+  assert.equal(hit.basis, 'sample');
+  assert.match(hit.footnote!, /shell history/);
 });
 
 test('shell detectors say "in your shell history" and carry no dates', () => {

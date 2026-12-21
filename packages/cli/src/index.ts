@@ -21,7 +21,7 @@ program
   .option('--claude-dir <path>', 'Claude config dir (contains projects/) or the projects dir itself')
   .option('--no-gh', 'Skip GitHub, which leaves only the Claude sightings')
   .option('--gh-user <login>', "Analyze another user's public activity (default: authenticated user)")
-  .option('--gh-max-calls <n>', 'Max GitHub API calls', '60')
+  .option('--gh-max-calls <n>', 'Max GitHub API calls', '150')
   .option('--gh-deep', 'Enable expensive GitHub detectors (review-thread replies, per-commit CI)')
   .option('--gh-refresh', 'Ignore cached GitHub responses')
   .option('--no-gh-cache', 'Do not read/write the GitHub response cache')

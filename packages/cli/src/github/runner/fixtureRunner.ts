@@ -8,13 +8,13 @@
  *   <dir>/<Op>.page<N>.json        GraphQL response bodies ({data, errors?}); N from the cursor
  *                                  (cursors in fixtures end with the next page number, e.g. "cursor:2")
  *   <dir>/rest/searchCommits.nodes.json
- *                                  searchable search/commits items: filtered by `author-date:A..B`,
- *                                  then by any leading word in q, paged by per_page/page
+ *                                  the account's commits, as search/commits items. Answers search/commits
+ *                                  (filtered by `author-date:A..B`, paged by per_page/page) and the history
+ *                                  ops CommitRepos, CommitCounts and CommitHistory
  *   <dir>/months.json              optional per-month table (FixtureMonth[]) of the bigger year the
  *                                  sample is cut from. When present, every period-dependent answer
  *                                  respects the requested dates: Profile totals and calendar, Counts,
- *                                  MonthlyContributions, MonthlyPrCounts, and search/commits
- *                                  total_count (commits and commit words). Partial months are
+ *                                  MonthlyContributions and MonthlyPrCounts. Partial months are
  *                                  scaled by the days they overlap.
  *   <dir>/rest/<slug>.<n>.json     REST bodies; slug = camelCased path ("search/commits" -> "searchCommits"),
  *   <dir>/rest/<slug>.json         n = 1-based call count for that slug (falls back to the un-numbered file)
@@ -42,7 +42,7 @@ export interface FixtureMap {
   rest?: Record<string, RestFixture>;
   /** searchable GraphQL ops: op name -> search nodes (see <Op>.nodes.json) */
   nodes?: Record<string, unknown[]>;
-  /** searchable search/commits items (see rest/searchCommits.nodes.json) */
+  /** the account's commits, as search/commits items (see rest/searchCommits.nodes.json) */
   commitNodes?: unknown[];
   /** per-month table for period-aware answers (see <dir>/months.json) */
   months?: FixtureMonth[];
@@ -110,8 +110,6 @@ export interface FixtureMonth {
   opened: number;
   merged: number;
   topRepos: { name: string; isPrivate: boolean; commits: number }[];
-  /** commits in this month mentioning each word */
-  words: Record<string, number>;
 }
 
 const dayNum = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000;
@@ -208,32 +206,66 @@ export function periodAware(op: string, body: unknown, vars: Record<string, unkn
   return body;
 }
 
-/** A search/commits response over `items`: author-date range, then leading words, newest first. */
-export function searchCommitsResponse(items: unknown[], params: Record<string, string | number>, months?: FixtureMonth[]): unknown {
-  const q = String(params.q ?? '');
-  const m = rangeDays(q, '\\bauthor-date:');
-  const words: string[] = [];
-  for (const tok of q.split(/\s+/).filter(Boolean)) {
-    if (tok.includes(':')) break;
-    words.push(tok.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-  }
-  const date = (it: any): string => String(it?.commit?.author?.date ?? '');
+const authorDate = (it: any): string => String(it?.commit?.author?.date ?? '');
+const landedAt = (it: any): number => Date.parse(String(it?.commit?.committer?.date ?? authorDate(it)));
+const newestFirst = (a: any, b: any) => Date.parse(authorDate(b)) - Date.parse(authorDate(a));
+
+/** A search/commits response over `items`: author-date range, newest first. */
+export function searchCommitsResponse(items: unknown[], params: Record<string, string | number>): unknown {
+  const m = rangeDays(params.q, '\\bauthor-date:');
   const list = (items as any[])
-    .filter((it) => it && date(it))
-    .filter((it) => !m || (date(it).slice(0, 10) >= m[0] && date(it).slice(0, 10) <= m[1]))
-    .filter((it) => words.every((w) => !w || new RegExp(`\\b${w}\\b`, 'i').test(String(it?.commit?.message ?? ''))))
-    .sort((a, b) => Date.parse(date(b)) - Date.parse(date(a)));
+    .filter((it) => it && authorDate(it))
+    .filter((it) => !m || (authorDate(it).slice(0, 10) >= m[0] && authorDate(it).slice(0, 10) <= m[1]))
+    .sort(newestFirst);
   const perPage = Math.max(1, Number(params.per_page) || 30);
   const page = Math.max(1, Number(params.page) || 1);
-  // The sample is a slice of a bigger year: report that year's total for the same dates.
-  let hint = 0;
-  if (months?.length && words.length <= 1) {
-    const a = m ? m[0] : months[0].from;
-    const b = m ? m[1] : months[months.length - 1].to;
-    hint = sumMonths(months, a, b, (mo) => (words.length ? mo.words[words[0]] ?? 0 : mo.commits));
+  return { total_count: list.length, incomplete_results: false, items: list.slice((page - 1) * perPage, page * perPage) };
+}
+
+/** The history ops over the same items. An item may carry `merge: true` and `repository.fork`. */
+export function commitHistoryResponse(op: string, items: unknown[], vars: Record<string, unknown>): unknown {
+  const all = (items as any[]).filter((it) => it && authorDate(it));
+  const inRepo = (name: string) => all.filter((it) => it.repository?.full_name === name);
+  const within = (list: any[], since: unknown, until: unknown) =>
+    list.filter((it) => landedAt(it) >= Date.parse(String(since)) && landedAt(it) <= Date.parse(String(until)) + 999).sort(newestFirst);
+  if (op === 'CommitRepos') {
+    const names = [...new Set(all.map((it) => String(it.repository?.full_name)))];
+    const nodes = names.map((n) => ({ nameWithOwner: n, pushedAt: new Date(Math.max(...inRepo(n).map(landedAt))).toISOString() })).sort((a, b) => b.pushedAt.localeCompare(a.pushedAt));
+    return { data: { rateLimit: FIXTURE_RATE, user: { id: 'U_1', contributionsCollection: { commitContributionsByRepository: [] }, repositories: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } } };
   }
-  const total = Math.max(list.length, hint);
-  return { total_count: total, incomplete_results: false, items: list.slice((page - 1) * perPage, page * perPage) };
+  const data: Record<string, unknown> = { rateLimit: FIXTURE_RATE };
+  for (let i = 0; typeof vars[`o${i}`] === 'string'; i++) {
+    const mine = inRepo(`${vars[`o${i}`]}/${vars[`n${i}`]}`);
+    if (op === 'CommitCounts') {
+      const n = within(mine, vars.since, vars.until).length;
+      const repo = mine[0]?.repository;
+      data[`r${i}`] = {
+        isPrivate: !!repo?.private,
+        isFork: !!repo?.fork,
+        defaultBranchRef: { target: { oid: 'head', all: { totalCount: n }, mine: { totalCount: n } } },
+      };
+      continue;
+    }
+    const list = within(mine, vars[`s${i}`], vars[`u${i}`]);
+    const offset = Number(/(\d+)$/.exec(String(vars[`a${i}`] ?? ''))?.[1] ?? 0);
+    const end = offset + (Number(vars.first) || 100);
+    data[`r${i}`] = {
+      object: {
+        history: {
+          totalCount: list.length,
+          pageInfo: { hasNextPage: end < list.length, endCursor: end < list.length ? `head ${end}` : null },
+          nodes: list.slice(offset, end).map((it) => ({
+            oid: it.sha,
+            url: it.html_url,
+            message: it.commit.message,
+            author: { date: authorDate(it) },
+            parents: { totalCount: it.merge ? 2 : 1 },
+          })),
+        },
+      },
+    };
+  }
+  return { data };
 }
 
 function failure(kind: FixtureFailure, what: string): Error {
@@ -283,6 +315,11 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
     return monthsCache ?? undefined;
   };
 
+  const commitItems = (): unknown[] | undefined =>
+    dir
+      ? ([join(dir, 'rest'), join(dir, '..', 'rest')].map((b) => readJson(join(b, 'searchCommits.nodes.json'))).find(Array.isArray) as unknown[] | undefined)
+      : map.commitNodes;
+
   /** Run a fixture body through the real classifier so partial-error handling matches production. */
   const asResult = (body: unknown, kind: 'graphql' | 'rest') => {
     const hasErrors = !!(body && typeof body === 'object' && Array.isArray((body as { errors?: unknown }).errors));
@@ -316,8 +353,11 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
       take(op);
       const page = pageFromVars(variables);
       let body: unknown;
+      const commits = ['CommitRepos', 'CommitCounts', 'CommitHistory'].includes(op) && !map.graphql?.[op] ? commitItems() : undefined;
       const searchable = dir ? readJson(join(dir, `${op}.nodes.json`)) : map.nodes?.[op];
-      if (Array.isArray(searchable)) {
+      if (commits) {
+        body = commitHistoryResponse(op, commits, variables);
+      } else if (Array.isArray(searchable)) {
         body = searchNodesResponse(searchable, variables);
       } else if (dir) {
         body = readJson(join(dir, `${op}.page${page}.json`));
@@ -344,14 +384,9 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
       const n = (restCounts.get(slug) ?? 0) + 1;
       restCounts.set(slug, n);
       let body: unknown;
-      const commitNodes =
-        clean === 'search/commits'
-          ? dir
-            ? [join(dir, 'rest'), join(dir, '..', 'rest')].map((b) => readJson(join(b, 'searchCommits.nodes.json'))).find(Array.isArray)
-            : map.commitNodes
-          : undefined;
-      if (Array.isArray(commitNodes)) {
-        body = searchCommitsResponse(commitNodes, params, monthTable());
+      const commitNodes = clean === 'search/commits' ? commitItems() : undefined;
+      if (commitNodes) {
+        body = searchCommitsResponse(commitNodes, params);
       } else if (dir) {
         for (const base of [join(dir, 'rest'), join(dir, '..', 'rest')]) {
           body = readJson(join(base, `${slug}.${n}.json`)) ?? readJson(join(base, `${slug}.json`));

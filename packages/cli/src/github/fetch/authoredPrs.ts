@@ -27,6 +27,7 @@ export function createAuthoredPrsFetcher(ctx: FetchCtx, windows: SampleWindow[] 
     minWindows: 4,
     maxCalls: Number.MAX_SAFE_INTEGER,
     maxPagesPerWindow: Number.MAX_SAFE_INTEGER,
+    parallel: 3,
     pageSize: PR_PAGE,
     smallPageSize: PR_SMALL_PAGE,
     async fetchPage(w, after, first) {

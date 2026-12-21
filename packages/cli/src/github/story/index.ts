@@ -5,7 +5,8 @@
  * is skipped when it states a number that is also some charge's `stat` (no double jokes).
  */
 import type { ActId, Basis, GitHubShameId, GitHubStory, ShameReport, StoryAct, StoryBeat, StoryMonth, StoryShape } from '../../analytics/models';
-import { basisOf } from '../detectors/common';
+import { basisOf, onFile } from '../detectors/common';
+import { commitMessages } from '../detectors/text';
 import { inRange } from '../range';
 import type { DetectorContext, GhPullRequest, GitHubDataset, ShameDraft } from '../types';
 import { DAY_MS, fmt, isBotPr, localDate, median, ms, pct, plural, round1 } from '../util';
@@ -316,16 +317,19 @@ function mergeRate({ ds, ctx }: Inputs, shown: Set<string>): Candidate | null {
 
 // ------------------------------------------------------------ paper trail
 
-function commitTotal(ds: GitHubDataset): number | null {
-  return ds.coverage?.commits?.total ?? ds.contributions?.commits ?? null;
+/** How many of your commit messages (trailers aside) contain a word, out of how many. */
+function commitsSaying(word: string, { ds, ctx }: Inputs): { n: number; total: number } {
+  const re = new RegExp(`\\b${word}\\b`, 'i');
+  const messages = commitMessages(ds, ctx).filter((m) => m.source === 'github');
+  return { n: messages.filter((m) => re.test(m.text)).length, total: messages.length };
 }
 
-function fixWord({ ds }: Inputs): Candidate | null {
-  const n = ds.commitWords?.fix;
-  const total = commitTotal(ds);
-  if (n === undefined || !total || n < 20 || n > total || n / total < 0.05) return null;
+function fixWord(inp: Inputs): Candidate | null {
+  const { n, total } = commitsSaying('fix', inp);
+  if (!total || n < 20 || n / total < 0.05) return null;
   const p = pct(n, total);
-  return { beat: full('fix-word', `${fmt(n)} commits say "fix". Some of them even fixed things.`, `That's ${p}% of them. Your words, not ours.`), nums: [n, `${p}%`] };
+  const b = basisOf(inp.ds, ['commits']);
+  return { beat: full('fix-word', `${fmt(n)} commits${onFile(b)} say "fix". Some of them even fixed things.`, `That's ${p}% of them. Your words, not ours.`, b), nums: [n, `${p}%`] };
 }
 
 function blinkMerge({ ds, ctx }: Inputs): Candidate | null {
@@ -350,11 +354,12 @@ function blinkMerge({ ds, ctx }: Inputs): Candidate | null {
   };
 }
 
-function wipWord({ ds }: Inputs, shown: Set<string>): Candidate | null {
+function wipWord(inp: Inputs, shown: Set<string>): Candidate | null {
   if (shown.has('fix-word')) return null;
-  const n = ds.commitWords?.wip;
-  if (n === undefined || n < 10) return null;
-  return { beat: full('wip-word', `${fmt(n)} commits say "wip". The progress is implied.`, 'Pushed as-is. Bold.'), nums: [n] };
+  const { n } = commitsSaying('wip', inp);
+  if (n < 10) return null;
+  const b = basisOf(inp.ds, ['commits']);
+  return { beat: full('wip-word', `${fmt(n)} commits${onFile(b)} say "wip". The progress is implied.`, 'Pushed as-is. Bold.', b), nums: [n] };
 }
 
 // ----------------------------------------------------------------- bodies

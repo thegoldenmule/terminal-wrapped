@@ -415,7 +415,7 @@ test('searchable GraphQL fixtures: filter by created range, newest first, page b
   assert.equal(p2.data.search.pageInfo.hasNextPage, false);
 });
 
-test('searchable commit fixtures: author-date range, leading word, per_page/page, month-table totals', () => {
+test('searchable commit fixtures: author-date range, per_page/page', () => {
   const item = (date: string, message: string) => ({ sha: date, commit: { author: { date }, message } });
   const items = [
     item('2026-03-02T10:00:00-05:00', 'fix the build'),
@@ -429,17 +429,6 @@ test('searchable commit fixtures: author-date range, leading word, per_page/page
   assert.deepEqual(all.items.map((i) => i.sha), ['2026-03-09T10:00:00-05:00', '2026-03-05T10:00:00-05:00']);
   const page2 = searchCommitsResponse(items, { q: 'author:x author-date:2026-03-01..2026-03-31', per_page: 2, page: 2 }) as R;
   assert.equal(page2.items.length, 1);
-  const fix = searchCommitsResponse(items, { q: 'fix author:x author-date:2026-03-01..2026-03-31', per_page: 1 }) as R;
-  assert.equal(fix.total_count, 2, '"Prefix" is not the word fix');
-  const month = (from: string, to: string, commits: number, fix: number) => ({ from, to, commits, restricted: 0, opened: 0, merged: 0, topRepos: [], words: { fix } });
-  const table = [month('2026-03-01', '2026-03-31', 50, 31), month('2026-04-01', '2026-04-30', 20, 10)];
-  const marchFix = searchCommitsResponse(items, { q: 'fix author:x author-date:2026-03-01..2026-03-31', per_page: 1 }, table) as R;
-  assert.equal(marchFix.total_count, 31, 'words counted only inside the dates');
-  const both = searchCommitsResponse(items, { q: 'author:x author-date:2026-03-01..2026-04-30', per_page: 100 }, table) as R;
-  assert.equal(both.total_count, 70);
-  assert.equal(both.items.length, 4);
-  const half = searchCommitsResponse(items, { q: 'fix author:x author-date:2026-04-01..2026-04-15', per_page: 1 }, table) as R;
-  assert.equal(half.total_count, 5, 'a partial month is scaled by its days');
 });
 
 test('the JSON fixtures are up to date with generate.ts', async () => {

@@ -15,7 +15,7 @@ import { GhBudgetExhausted, GhRateLimitError, GhUnavailableError } from '../runn
 import type { GhRunner, GitHubDataset } from '../types';
 import { createAuthoredPrsFetcher } from './authoredPrs';
 import { createCommentsFetcher } from './comments';
-import { createCommitsFetcher, createCommitWordsFetcher } from './commits';
+import { createCommitHistoryFetcher, type CommitHistoryState } from './commitHistory';
 import type { Fetcher, FetchCtx } from './core';
 import { createCountsFetcher } from './counts';
 import { createMonthlyPrsFetcher, createMonthsFetcher } from './monthly';
@@ -64,7 +64,6 @@ export function emptyDataset(login: string): GitHubDataset {
     shell: null,
     months: null,
     monthlyPrs: null,
-    commitWords: null,
     // fetchDataset fills coverage and reposComplete in finish().
     coverage: { prs: unreadCoverage(), commits: unreadCoverage(), reviews: unreadCoverage(), comments: unreadCoverage() },
     reposComplete: false,
@@ -72,10 +71,6 @@ export function emptyDataset(login: string): GitHubDataset {
 }
 
 interface RunState {
-  /** GraphQL mode: a REST search hit a rate limit; only REST-search fetchers stop */
-  searchBlocked?: boolean;
-  /** 'graphql' when REST searches are a side channel that may stop on their own */
-  mode?: 'graphql' | 'rest';
   aborted: boolean;
   partial: boolean;
   budgetGone: boolean;
@@ -87,15 +82,6 @@ interface RunState {
 function handleError(f: Fetcher, e: unknown, st: RunState, logger: Logger): void {
   if (e instanceof GhBudgetExhausted) {
     st.budgetGone = true;
-    return;
-  }
-  if (e instanceof GhRateLimitError && f.restSearch && st.mode === 'graphql') {
-    // REST search has its own (stricter) limits; GraphQL can carry on without it.
-    st.searchBlocked = true;
-    st.partial = true;
-    const msg = 'search rate limited: commit results are partial';
-    if (!st.warnings.includes(msg)) st.warnings.push(msg);
-    logger.verbose(`GitHub: ${f.id} hit a search rate limit; stopping REST searches`);
     return;
   }
   if (e instanceof GhRateLimitError) {
@@ -119,16 +105,20 @@ function handleError(f: Fetcher, e: unknown, st: RunState, logger: Logger): void
 }
 
 async function runSteps(f: Fetcher, n: number, st: RunState, logger: Logger): Promise<void> {
-  for (let i = 0; i < n; i++) {
-    if (st.aborted || st.budgetGone || f.done || f.failed || (f.restSearch && st.searchBlocked)) return;
-    try {
-      await f.step();
-      st.steps++;
-    } catch (e) {
-      handleError(f, e, st, logger);
-      return;
+  let left = n;
+  const lane = async () => {
+    while (left-- > 0) {
+      if (st.aborted || st.budgetGone || f.done || f.failed) return;
+      try {
+        await f.step();
+        st.steps++;
+      } catch (e) {
+        handleError(f, e, st, logger);
+        return;
+      }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, f.parallel ?? 1) }, lane));
 }
 
 /** Hand the remaining budget to fetchers in priority order, `want(f)` calls each, until nothing moves. */
@@ -146,7 +136,7 @@ async function allocate(
     if (left <= 0) return;
     const jobs: Promise<void>[] = [];
     for (const f of sorted) {
-      if (skipped.has(f.id) || f.done || f.failed || (f.restSearch && st.searchBlocked)) continue;
+      if (skipped.has(f.id) || f.done || f.failed) continue;
       const alloc = Math.min(want(f), left);
       if (alloc <= 0) continue;
       left -= alloc;
@@ -177,7 +167,7 @@ export async function runPasses(fetchers: Fetcher[], runner: GhRunner, st: RunSt
   }
   await Promise.all(pass1.map((f) => runSteps(f, f.minCalls, st, logger)));
 
-  // Pass 2 (breadth): first pages for unread windows, the oldest repos, the other commit words.
+  // Pass 2 (breadth): first pages for unread windows and the oldest repos.
   await allocate(sorted, skipped, (f) => f.breadthRemaining?.() ?? 0, runner, st, logger);
   // Pass 3 (depth): further pages, by priority.
   await allocate(sorted, skipped, (f) => f.estimateRemaining(), runner, st, logger);
@@ -232,7 +222,7 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
   const months = periodMonths(opts.range);
   let fetchers: Fetcher[];
   const finalizers: (() => void)[] = [];
-  st.mode = mode;
+  const history: CommitHistoryState = { repos: [], since: '', until: '' };
   if (mode === 'graphql') {
     fetchers = [
       createCountsFetcher(ctx),
@@ -241,9 +231,8 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
       createOpenListsFetcher(ctx),
       createReposFetcher(ctx, profileState),
       createAuthoredPrsFetcher(ctx),
-      createCommitsFetcher(ctx),
+      createCommitHistoryFetcher(ctx, history),
       createReviewedPrsFetcher(ctx),
-      createCommitWordsFetcher(ctx),
       createIssuesFetcher(ctx),
       createCommentsFetcher(ctx),
     ];
@@ -275,7 +264,7 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
     const cov = (id: string): Coverage => all.find((f) => f.id === id)?.coverage?.() ?? unread();
     ds.coverage = { prs: cov('authoredPrs'), commits: cov('commits'), reviews: cov('reviewedPrs'), comments: cov('comments') };
     ds.reposComplete = ds.repos !== null && !profileState.reposHasNext;
-    const order = ['profile', 'repos', 'counts', 'months', 'monthlyPrs', 'openLists', 'authoredPrs', 'commits', 'reviewedPrs', 'commitWords', 'issues', 'comments'];
+    const order = ['profile', 'repos', 'counts', 'months', 'monthlyPrs', 'openLists', 'authoredPrs', 'commits', 'reviewedPrs', 'issues', 'comments'];
     const shown = all
       .filter((f) => !(mode === 'rest' && f.id === 'profile'))
       .filter((f) => order.includes(f.id) || f.ok)

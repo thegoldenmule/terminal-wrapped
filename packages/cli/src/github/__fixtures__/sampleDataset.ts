@@ -462,7 +462,6 @@ export function buildSampleDataset(opts: { plantToken?: boolean } = {}): GitHubD
     shell: shell(),
     months: months(),
     monthlyPrs: YEAR.map(({ opened, merged }) => ({ opened, merged })),
-    commitWords: { claude: 640, copilot: 12, fix: 148, revert: 9, wip: 41 },
     coverage: {
       prs: { read: ownPrs.length, total: contrib.prs, monthsRead: monthsTotal, monthsTotal, complete: false },
       commits: { read: ownCommits.length, total: contrib.commits, monthsRead: monthsTotal, monthsTotal, complete: false },

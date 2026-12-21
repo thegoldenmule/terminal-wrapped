@@ -32,11 +32,11 @@ export interface WindowedConfig<T> {
   minWindows: number;
   maxCalls: number;
   maxPagesPerWindow: number;
+  /** windows read side by side (default 1) */
+  parallel?: number;
   pageSize: number;
   /** cursor paging only: page size for all later calls once the runner had to halve a page */
   smallPageSize?: number;
-  /** makes REST search calls */
-  restSearch?: boolean;
   fetchPage(w: SampleWindow, cursor: string | null, first: number): Promise<WindowPage<T>>;
   key(item: T): string;
   /** newest first */
@@ -56,6 +56,8 @@ interface WindowState {
   /** no more reading planned */
   done: boolean;
   failed: boolean;
+  /** a page is being read */
+  busy: boolean;
 }
 
 export type WindowedFetcher = Fetcher & {
@@ -77,6 +79,7 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
     exhausted: false,
     done: false,
     failed: false,
+    busy: false,
   }));
   const byKey = new Map<string, T>();
   let pageSize = cfg.pageSize;
@@ -86,7 +89,7 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
   /** Fewest pages first, ties in spread order: one page everywhere before a second anywhere. */
   const next = (): WindowState | undefined => {
     let best: WindowState | undefined;
-    for (const ws of order) if (open(ws) && (!best || ws.pages < best.pages)) best = ws;
+    for (const ws of order) if (open(ws) && !ws.busy && (!best || ws.pages < best.pages)) best = ws;
     return best;
   };
   const total = (): number | null => {
@@ -99,7 +102,7 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
   };
   const items = () => [...byKey.values()].sort((a, b) => cfg.sortKey(b).localeCompare(cfg.sortKey(a)));
   const settle = () => {
-    if (!next() || callsLeft() <= 0) {
+    if (!order.some(open) || callsLeft() <= 0) {
       f.done = true;
       // Nothing read and at least one window failed: the whole list failed.
       if (!f.ok && order.some((ws) => ws.failed)) f.failed = true;
@@ -111,7 +114,7 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
     priority: cfg.priority,
     minCalls: Math.min(cfg.minWindows, n),
     maxCalls: cfg.maxCalls,
-    restSearch: cfg.restSearch,
+    parallel: cfg.parallel,
     calls: 0,
     done: n === 0,
     failed: false,
@@ -122,15 +125,19 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
     async step() {
       const ws = next();
       if (!ws || callsLeft() <= 0) {
-        f.done = true;
+        // Every open window is being read by another step: leave the rest to it.
+        if (!order.some((w) => w.busy)) f.done = true;
         return;
       }
+      ws.busy = true;
       f.calls++;
       const asked = pageSize;
       let page: WindowPage<T>;
       try {
         page = await cfg.fetchPage(ws.w, ws.cursor, asked);
+        ws.busy = false;
       } catch (e) {
+        ws.busy = false;
         if (!(e instanceof GhCallError)) throw e;
         ws.failed = true;
         ws.done = true;

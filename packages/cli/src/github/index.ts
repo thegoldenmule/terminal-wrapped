@@ -29,7 +29,7 @@ export interface CollectGitHubOptions {
   login?: string;
   /** raw --year/--since/--until; github/range.ts applies the rolling-365d default */
   filters: DateFilters;
-  /** --gh-max-calls, default 60 */
+  /** --gh-max-calls, default 150 */
   maxCalls: number;
   deep: boolean;
   /** --gh-refresh */

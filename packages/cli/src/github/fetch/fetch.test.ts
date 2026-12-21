@@ -7,7 +7,7 @@ import { LOGIN, makeCtx, NOW } from '../__fixtures__/factories';
 import { aggregate } from '../aggregate';
 import { periodMonths, qRange, resolveGitHubRange, sampleWindows, ymd } from '../range';
 import { GhCallError } from '../runner/errors';
-import { createFixtureRunner, searchCommitsResponse, searchNodesResponse, type FixtureMap } from '../runner/fixtureRunner';
+import { createFixtureRunner, searchNodesResponse, type FixtureMap } from '../runner/fixtureRunner';
 import type { GhRunner } from '../types';
 import { monthlyContributionVars } from './monthly';
 import { profileVars } from './profile';
@@ -144,60 +144,57 @@ test('full GraphQL fetch from the fixture directory', async () => {
   assert.equal(ds.months?.length, 13);
   assert.deepEqual(ds.months?.map((m) => m.full), [false, ...Array(11).fill(true), false]);
   assert.equal(ds.monthlyPrs?.length, 13);
-  assert.deepEqual(ds.commitWords, { claude: 640, fix: 148, copilot: 12, revert: 9, wip: 41 });
   assert.equal(ds.authoredPrs!.find((p) => p.number === 140)!.forcePushes, 14, 'filteredCount, not totalCount');
   assert.deepEqual(ds.coverage.prs, { read: 16, total: 16, monthsRead: 13, monthsTotal: 13, complete: true });
-  assert.deepEqual(ds.coverage.commits, { read: 30, total: 1028, monthsRead: 13, monthsTotal: 13, complete: false });
+  assert.deepEqual(ds.coverage.commits, { read: 30, total: 30, monthsRead: 13, monthsTotal: 13, complete: true });
   assert.equal(ds.coverage.reviews.complete, true);
   assert.equal(ds.coverage.comments.complete, true);
   assert.ok(res.warnings.some((w) => /SAML/.test(w)), 'partial GraphQL errors become warnings');
   assert.match(res.progress, /profile ✓/);
-  assert.match(res.progress, /commits 30\/1,028 ✓/);
+  assert.match(res.progress, /commits 30 ✓/);
 });
 
-test('budgets 12, 20, 35 and 60: PRs and commits are spread across the period', async () => {
-  const seen: Record<number, { prs: Set<number>; commits: Set<number> }> = {};
+test('budgets 12, 20, 35 and 60: PRs are spread across the period; a partly read commit list never looks whole', async () => {
+  const commitsRead: number[] = [];
   for (const max of [12, 20, 35, 60]) {
     const { runner, calls } = recording(createFixtureRunner(fixtureMap({}, true), { maxCalls: max }));
     runner.budget.tryTake(); // detect
     const res = await fetchDataset(runner, opts);
     assert.ok(runner.callsMade <= max - 1, `${max}: ${runner.callsMade} calls`);
     const prs = new Set(calls.filter((c) => c.op === 'AuthoredPrs').map((c) => windowOf(c.vars.q)));
-    const commits = new Set(calls.filter((c) => c.op === 'search/commits' && c.vars.per_page === 100).map((c) => windowOf(c.vars.q)));
-    seen[max] = { prs, commits };
     assert.ok(prs.size >= 4, `${max}: at least 4 PR windows`);
     assert.ok(longestGap(windows.length, prs) <= Math.ceil(windows.length / prs.size), `${max}: PR windows ${[...prs]}`);
     assert.ok(prs.has(windows.length - 1), `${max}: the newest month is read`);
     assert.ok([...prs].some((i) => i < windows.length / 2), `${max}: the first half is read`);
-    if (commits.size) assert.ok(longestGap(windows.length, commits) <= Math.ceil(windows.length / commits.size), `${max}: commit windows`);
     assert.equal(res.dataset.coverage.prs.monthsRead, [...prs].reduce((s, i) => s + windows[i].months.length, 0));
     assert.equal(res.dataset.coverage.prs.complete, max === 60, `${max}: complete only when every page was read`);
+    const cov = res.dataset.coverage.commits;
+    const read = res.dataset.commits?.length ?? 0;
+    commitsRead.push(read);
+    assert.equal(cov.read, read);
+    assert.equal(cov.complete, read === 1950, `${max}: ${read} commits`);
+    assert.equal(cov.total, cov.complete ? 1950 : null);
   }
-  assert.equal(seen[12].commits.size, 0, 'budget 12: commits do not fit pass 1');
-  assert.equal(seen[20].commits.size, 4);
-  assert.equal(seen[35].prs.size, 12, 'budget 35: breadth reads every PR window');
-  for (const max of [35, 60]) assert.equal(seen[max].commits.size, 12, `${max}: every commit window`);
+  assert.equal(commitsRead[0], 0, 'budget 12: commits do not fit');
+  assert.equal(commitsRead[3], 1950);
 });
 
-test('budget 60 on a busy year: every month read, ~54 calls, first pages before second pages', async () => {
+test('budget 60 on a busy year: every PR and every commit, first pages before second pages', async () => {
   const { runner, calls } = recording(createFixtureRunner(fixtureMap({}, true), { maxCalls: 60 }));
   runner.budget.tryTake();
   const res = await fetchDataset(runner, opts);
   const cov = res.dataset.coverage;
   assert.equal(cov.prs.monthsRead, cov.prs.monthsTotal);
-  assert.equal(cov.commits.monthsRead, cov.commits.monthsTotal);
   assert.equal(cov.prs.total, 780);
   assert.equal(cov.prs.read, 780, 'two 50-PR pages per month');
   assert.equal(cov.prs.complete, true);
+  assert.deepEqual(cov.commits, { read: 1950, total: 1950, monthsRead: 13, monthsTotal: 13, complete: true });
   assert.ok(runner.callsMade <= 59);
   const pr = calls.filter((c) => c.op === 'AuthoredPrs');
   const firstSecond = pr.findIndex((c) => c.vars.after !== null);
-  assert.equal(firstSecond, windows.length, 'one page in every window before a second in any');
+  assert.ok(firstSecond >= windows.length, 'one page in every window before a second in any');
   assert.ok(pr.every((c) => c.vars.first === 50));
-  const commitPages = calls.filter((c) => c.op === 'search/commits' && c.vars.per_page === 100);
-  assert.ok(commitPages.length <= 22);
-  const firstPage2 = commitPages.findIndex((c) => c.vars.page === 2);
-  assert.ok(firstPage2 === -1 || firstPage2 >= windows.length);
+  assert.ok(!calls.some((c) => c.op === 'search/commits'), 'no commit search in GraphQL mode');
   assert.equal(res.dataset.authoredPrs!.reduce((s, p) => s + (p.forcePushes ?? 0), 0), 780, 'one force push each, not 40');
 });
 
@@ -225,28 +222,6 @@ test('a window that finally fails is isolated: one warning, the rest is read', a
   assert.ok(!res.skipped.includes('authoredPrs'));
 });
 
-test('incomplete_results: the window total and the commit word become unknown', async () => {
-  const items = load('rest/searchCommits.nodes.json');
-  const map = fixtureMap({
-    commitNodes: undefined,
-    rest: {
-      user: load('rest/user.json'),
-      'search/commits': (p) => {
-        const body = searchCommitsResponse(items, p) as Record<string, unknown>;
-        const q = String(p.q);
-        if (q.startsWith('fix ') || windowOf(q) === 3) return { ...body, incomplete_results: true };
-        return body;
-      },
-    },
-  });
-  const res = await fetchDataset(createFixtureRunner(map, { maxCalls: 60 }), opts);
-  assert.equal(res.dataset.coverage.commits.total, null);
-  assert.equal(res.dataset.coverage.commits.complete, false);
-  assert.equal(res.dataset.coverage.commits.monthsRead, 13);
-  assert.ok(res.dataset.commitWords && !('fix' in res.dataset.commitWords));
-  assert.equal(typeof res.dataset.commitWords!.claude, 'number');
-});
-
 test('rate limit aborts every pass and marks the result partial', async () => {
   const runner = createFixtureRunner(fixtureMap({ fail: { AuthoredPrs: 'rate-limit' } }), { maxCalls: 60 });
   const res = await fetchDataset(runner, opts);
@@ -254,17 +229,6 @@ test('rate limit aborts every pass and marks the result partial', async () => {
   assert.equal(res.dataset.authoredPrs, null);
   assert.ok(res.dataset.contributions, 'data collected before the limit is kept');
   assert.ok(res.warnings.some((w) => /rate limit/.test(w)));
-});
-
-test('a REST search rate limit in GraphQL mode stops only the REST searches', async () => {
-  const runner = createFixtureRunner(fixtureMap({ fail: { 'search/commits': 'rate-limit' } }, true), { maxCalls: 60 });
-  const res = await fetchDataset(runner, opts);
-  assert.equal(res.partial, true);
-  assert.ok(res.warnings.includes('search rate limited: commit results are partial'));
-  assert.ok(!res.warnings.includes('rate limited: results are partial'), 'GraphQL work was not aborted');
-  assert.equal(res.dataset.commits, null);
-  assert.equal(res.dataset.coverage.prs.monthsRead, res.dataset.coverage.prs.monthsTotal, 'every PR month still read');
-  assert.ok(res.dataset.reviewedPrs && res.dataset.issues && res.dataset.comments);
 });
 
 test('a failing fetcher leaves its slot null without breaking others', async () => {
@@ -288,18 +252,17 @@ test('low remaining quota shrinks the budget', async () => {
   assert.ok(res.warnings.some((w) => /low GitHub API quota/.test(w)));
 });
 
-test('fixtures respect a custom period: commit words, their denominators and every total', async () => {
+test('fixtures respect a custom period: every total', async () => {
   const spring = resolveGitHubRange({ since: new Date(2026, 2, 1), until: new Date(2026, 4, 31, 23, 59, 59) }, NOW);
   const res = await fetchDataset(createFixtureRunner(GQL, { maxCalls: 60 }), { ...opts, range: spring });
   const ds = res.dataset;
-  const table: { from: string; commits: number; opened: number; merged: number; words: Record<string, number> }[] = load('graphql/months.json');
+  const table: { from: string; commits: number; opened: number; merged: number }[] = load('graphql/months.json');
   const inSpring = table.filter((m) => m.from >= '2026-03-01' && m.from <= '2026-05-31');
   const sum = (f: (m: (typeof inSpring)[number]) => number) => inSpring.reduce((s, m) => s + f(m), 0);
   assert.equal(inSpring.length, 3);
-  assert.equal(ds.contributions!.commits, sum((m) => m.commits), 'commit denominator covers Mar-May only');
-  assert.equal(ds.coverage.commits.total, sum((m) => m.commits));
-  for (const w of ['claude', 'fix', 'copilot', 'revert', 'wip']) assert.equal(ds.commitWords![w as 'fix'], sum((m) => m.words[w] ?? 0), w);
-  assert.ok(ds.commitWords!.fix! <= ds.contributions!.commits);
+  assert.equal(ds.contributions!.commits, sum((m) => m.commits), 'the contributions count covers Mar-May only');
+  assert.equal(ds.coverage.commits.complete, true);
+  assert.equal(ds.coverage.commits.total, ds.commits!.length);
   assert.equal(ds.counts!.prsOpened, sum((m) => m.opened));
   assert.equal(ds.counts!.prsMerged, sum((m) => m.merged));
   assert.deepEqual(ds.months!.map((m) => [m.from, m.commits]), inSpring.map((m) => [m.from, m.commits]));
@@ -372,7 +335,7 @@ test('a count GitHub did not answer is unknown, not zero, and has no stand-in', 
   assert.equal(typeof totals.prsClosedUnmerged, 'number');
 });
 
-test('GraphQL unavailable -> REST fallback: 4 windows, null months/words, no fake zeros', async () => {
+test('GraphQL unavailable -> REST fallback: 4 windows, null months, no fake zeros', async () => {
   const searchItem = (over: Record<string, unknown>) => ({
     number: 1,
     title: 'x',
@@ -418,7 +381,6 @@ test('GraphQL unavailable -> REST fallback: 4 windows, null months/words, no fak
   assert.equal(ds.contributions, null, 'no calendar in REST mode');
   assert.equal(ds.months, null);
   assert.equal(ds.monthlyPrs, null);
-  assert.equal(ds.commitWords, null);
   assert.deepEqual(ds.counts, { prsOpened: 7, prsMerged: 7, prsClosedUnmerged: 7, prsReviewed: 7, issuesOpened: 7, issuesNotPlanned: 7, ignoredClosed: 7, pendingRequests: 7 });
   const prSearches = calls.filter((c) => c.op === 'search/issues' && /is:pr author:/.test(String(c.vars.q)) && !/is:open/.test(String(c.vars.q)) && c.vars.per_page === 100);
   assert.equal(prSearches.length, 4, 'authored PRs: 4 windows, one page each');

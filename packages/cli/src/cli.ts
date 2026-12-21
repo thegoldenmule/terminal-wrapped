@@ -46,7 +46,7 @@ export interface CLIOptions {
   gh: boolean;
   /** --gh-user */
   ghUser?: string;
-  /** --gh-max-calls (default "60") */
+  /** --gh-max-calls (default "150") */
   ghMaxCalls: string;
   /** --gh-deep */
   ghDeep?: boolean;
@@ -82,7 +82,7 @@ export async function runGitHubWrapped(historyPath: string | undefined, rawOptio
             collectGitHubStats({
               login: options.ghUser,
               filters,
-              maxCalls: parseInt(options.ghMaxCalls, 10) || 60,
+              maxCalls: parseInt(options.ghMaxCalls, 10) || 150,
               deep: !!options.ghDeep,
               refresh: !!options.ghRefresh,
               cache: options.ghCache,
@@ -211,7 +211,7 @@ function withDefaults(o: CLIOptions): CLIOptions {
     shell: o.shell ?? true,
     claude: o.claude ?? true,
     gh: o.gh ?? true,
-    ghMaxCalls: o.ghMaxCalls ?? '60',
+    ghMaxCalls: o.ghMaxCalls ?? '150',
     ghCache: o.ghCache ?? true,
     quotes: o.quotes ?? true,
   };

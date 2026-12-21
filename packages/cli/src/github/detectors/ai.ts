@@ -1,19 +1,11 @@
-/** AI co-author detection on a single commit message. */
-import { isAiCoauthor, parseCoAuthors } from '../../analytics/text';
+/** AI co-author credits on a single commit message. */
+import { aiCoauthorName, isAiCoauthor, parseCoAuthors } from '../../analytics/text';
 
-export function isAiCommit(message: string): { ai: boolean; names: string[] } {
-  let names: string[] = [];
+/** The AIs a commit credits in Co-Authored-By trailers, by product name ("Claude"), each once. */
+export function aiCredits(message: string): string[] {
   try {
-    names = parseCoAuthors(message)
-      .filter((c) => isAiCoauthor(c))
-      .map((c) => c.name.replace(/\s+\d+(\.\d+)*$/, '').trim() || c.email);
+    return [...new Set(parseCoAuthors(message).filter(isAiCoauthor).map(aiCoauthorName))];
   } catch {
-    names = [];
+    return [];
   }
-  const generated = /🤖 Generated with/i.test(message);
-  if (!names.length && generated) {
-    const m = /Generated with \[?([A-Za-z][\w .-]{1,30}?)\]?(\(|\s*$|\n)/.exec(message);
-    names = [m ? m[1].trim() : 'AI'];
-  }
-  return { ai: names.length > 0, names };
 }
