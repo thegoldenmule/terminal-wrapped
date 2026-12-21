@@ -4,12 +4,12 @@
  * Two views, both addressed by the URL hash (lib/route.ts):
  *   #/N        the tap-through story, slide N (lib/slides.ts builds the deck)
  *   #/all      "The full damage" (See everything): one scrolling page; #charge-{id} opens it at that offense
- * App owns which Claude sightings are hidden and which share card is selected, so both views agree.
+ * App owns which share card is selected, so both views agree.
  */
 
 import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { GitHubShameId, SightingType, Stats } from './api/types';
+import type { GitHubShameId, Stats } from './api/types';
 import { useStats } from './api/useStats';
 import { AllView } from './components/all/AllView';
 import { Deck } from './components/deck/Deck';
@@ -51,14 +51,13 @@ function routeFromLocation(): Route {
 
 function Wrapped({ stats }: { stats: Stats }) {
   const { github, testimony } = stats;
-  const [hiddenSightings, setHiddenSightings] = useState<Set<SightingType>>(() => new Set());
   const [selection, setSelection] = useState<ShareSelection>({ card: 'summary' });
   const [route, setRoute] = useState<Route>(routeFromLocation);
   const [lastSlide, setLastSlide] = useState(route.view === 'deck' ? route.slide : 1);
   const label = github?.meta.period.label;
   const brand = label ? `GitHub Wrapped ${label}` : 'GitHub Wrapped';
 
-  const slides = useMemo(() => buildSlides({ github, testimony, hidden: hiddenSightings }), [github, testimony, hiddenSightings]);
+  const slides = useMemo(() => buildSlides({ github, testimony }), [github, testimony]);
   const current = route.view === 'deck' ? clampSlide(route.slide, slides.length) : clampSlide(lastSlide, slides.length);
 
   useEffect(() => {
@@ -83,8 +82,6 @@ function Wrapped({ stats }: { stats: Stats }) {
     window.location.hash = slideHash(current);
   }, [current]);
 
-  const hide = useCallback((type: SightingType) => setHiddenSightings((prev) => new Set(prev).add(type)), []);
-  const showHidden = useCallback(() => setHiddenSightings(new Set()), []);
   const shareOffense = useCallback(
     (chargeId: GitHubShameId) => {
       setSelection({ card: 'offense', chargeId });
@@ -97,9 +94,6 @@ function Wrapped({ stats }: { stats: Stats }) {
   const ctx: SlideContext = {
     github,
     testimony,
-    hiddenSightings,
-    onHide: hide,
-    onShowHidden: showHidden,
     onNext: () => goSlide(Math.min(current + 1, slides.length)),
     onShareOffense: shareOffense,
     onSeeAll: seeAll,
@@ -114,9 +108,6 @@ function Wrapped({ stats }: { stats: Stats }) {
           github={github}
           testimony={testimony}
           brand={brand}
-          hiddenSightings={hiddenSightings}
-          onHide={hide}
-          onShowHidden={showHidden}
           selection={selection}
           onSelect={setSelection}
           onBack={backToDeck}

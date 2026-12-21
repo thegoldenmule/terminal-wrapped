@@ -4,7 +4,7 @@
  *
  * Order (a slide appears only when its data exists):
  *   cold open → Episodes → The Announcement → The Byline →
- *   up to 3 Claude slides (one may be said-vs-did) → the offense section: solo jokes (cowboy-merge,
+ *   up to 3 Claude slides (poster, chat, terminal) → the offense section: solo jokes (cowboy-merge,
  *   blink-merge, lgtm-huge) interleaved with the themed slides (or Suspiciously Clean)
  *   → The Reveal → Share.
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
@@ -13,7 +13,7 @@
  * share are always ink.
  */
 
-import type { GitHubShameId, GitHubStats, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
+import type { GitHubStats, ShameItem, Sighting, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
@@ -28,14 +28,9 @@ interface Base {
   heading: string;
 }
 
-/** What every Claude slide carries: the first one has the eyebrow and "bring them back". */
-export interface ClaudeSlideBase {
-  sighting: Sighting;
-  first: boolean;
-  hiddenCount: number;
-  /** shown sightings past the third, as a strip on the last Claude slide */
-  extras: Sighting[];
-}
+/** How a Claude slide looks, by position, so neighbouring Claude slides never look alike. */
+export type ClaudeLayout = 'poster' | 'chat' | 'terminal';
+export const CLAUDE_LAYOUTS: readonly ClaudeLayout[] = ['poster', 'chat', 'terminal'];
 
 export type Slide = Base &
   (
@@ -44,9 +39,7 @@ export type Slide = Base &
     | { kind: 'episodes' }
     | { kind: 'announcement'; post: Announcement }
     | { kind: 'byline'; item: ShameItem }
-    | ({ kind: 'sighting' } & ClaudeSlideBase)
-    | ({ kind: 'said-did'; item: ShameItem } & ClaudeSlideBase)
-    | { kind: 'claude-hidden'; hiddenCount: number }
+    | { kind: 'sighting'; sighting: Sighting; layout: ClaudeLayout }
     | { kind: 'solo'; item: ShameItem }
     | { kind: 'solo-beat'; beat: StoryBeat }
     | { kind: 'offense-theme'; def: OffenseThemeDef; hero: ShameItem; also: AlsoLine[] }
@@ -60,23 +53,12 @@ export type SlideKind = Slide['kind'];
 export interface DeckInput {
   github?: GitHubStats;
   testimony?: Testimony;
-  hidden: ReadonlySet<SightingType>;
 }
 
-/** At most this many Claude slides; more shown sightings fold into a strip on the last one. */
-export const CLAUDE_SLIDES_MAX = 3;
+/** At most this many Claude slides, one per layout; later sightings are not shown in the deck. */
+export const CLAUDE_SLIDES_MAX = CLAUDE_LAYOUTS.length;
 
-/** Said vs did: a sighting type and the offense it contradicts. */
-export const SAID_DID: Partial<Record<SightingType, GitHubShameId>> = {
-  'minimum-viable-management': 'cowboy-merge',
-  'restraining-order': 'force-pushes',
-  'territorial-display': 'force-pushes',
-  'trained-human': 'fix-spiral',
-  'full-surrender': 'ai-coauthor',
-  grunt: 'commit-crimes',
-};
-
-export function buildSlides({ github, testimony, hidden }: DeckInput): Slide[] {
+export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   const slides: Slide[] = [];
   let chapter = 0;
   const nextTheme = () => cycleTheme(chapter++);
@@ -90,7 +72,7 @@ export function buildSlides({ github, testimony, hidden }: DeckInput): Slide[] {
 
   if (!github) {
     slides.push({ key: 'connect', kind: 'connect', theme: nextTheme(), heading: COPY.noGitHubTitle });
-    pushClaude(slides, testimony, hidden, new Map(), nextTheme);
+    pushClaude(slides, testimony, nextTheme);
     return slides;
   }
 
@@ -105,7 +87,7 @@ export function buildSlides({ github, testimony, hidden }: DeckInput): Slide[] {
   const byline = items.get(BYLINE_ID);
   if (byline) slides.push({ key: 'byline', kind: 'byline', theme: nextTheme(), heading: `${COPY.plaqueEyebrow}: ${aiName(byline)}`, item: byline });
 
-  pushClaude(slides, testimony, hidden, items, nextTheme);
+  pushClaude(slides, testimony, nextTheme);
 
   const section = offenseSection(github);
   for (const e of section) {
@@ -127,45 +109,12 @@ export function buildSlides({ github, testimony, hidden }: DeckInput): Slide[] {
   return slides;
 }
 
-/**
- * The Claude slides. At most one is said-vs-did: the first shown sighting with a quote whose paired
- * offense exists. If it would fall past the third slide, it takes the third slide's place.
- * With every sighting hidden, one slide says so and offers them back.
- */
-function pushClaude(
-  slides: Slide[],
-  testimony: Testimony | undefined,
-  hidden: ReadonlySet<SightingType>,
-  items: Map<GitHubShameId, ShameItem>,
-  nextTheme: () => ThemeName,
-): void {
+/** The Claude slides: the first three sightings, laid out poster, chat, terminal in that order. */
+function pushClaude(slides: Slide[], testimony: Testimony | undefined, nextTheme: () => ThemeName): void {
   if (!testimony || testimony.sightings.length === 0) return;
   const theme = nextTheme();
-  const shown = testimony.sightings.filter((s) => !hidden.has(s.type));
-  const hiddenCount = testimony.sightings.length - shown.length;
-  if (shown.length === 0) {
-    slides.push({ key: 'claude-hidden', kind: 'claude-hidden', theme, heading: COPY.allHiddenTitle, hiddenCount });
-    return;
-  }
-  const pairOf = (s: Sighting) => {
-    const id = SAID_DID[s.type];
-    return s.quote && id ? items.get(id) : undefined;
-  };
-  const pair = shown.find((s) => pairOf(s));
-  let primary = shown.slice(0, CLAUDE_SLIDES_MAX);
-  if (pair && !primary.includes(pair)) primary = [...shown.slice(0, CLAUDE_SLIDES_MAX - 1), pair];
-  const extras = shown.filter((s) => !primary.includes(s));
-  primary.forEach((sighting, i) => {
-    const base: ClaudeSlideBase = {
-      sighting,
-      first: i === 0,
-      hiddenCount: i === 0 ? hiddenCount : 0,
-      extras: i === primary.length - 1 ? extras : [],
-    };
-    const item = sighting === pair ? pairOf(sighting) : undefined;
-    const key = `sighting-${sighting.type}`;
-    if (item) slides.push({ key, kind: 'said-did', theme, heading: sighting.title, item, ...base });
-    else slides.push({ key, kind: 'sighting', theme, heading: sighting.title, ...base });
+  testimony.sightings.slice(0, CLAUDE_SLIDES_MAX).forEach((sighting, i) => {
+    slides.push({ key: `sighting-${sighting.type}`, kind: 'sighting', theme, heading: sighting.title, sighting, layout: CLAUDE_LAYOUTS[i] });
   });
 }
 

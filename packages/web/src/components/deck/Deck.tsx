@@ -31,7 +31,7 @@ export interface DeckProps {
 const INTERACTIVE = 'a,button,input,select,textarea,label,summary,details,canvas,[role="button"],[role="radio"],[data-no-advance]';
 const SWIPE_PX = 50;
 const DRAG_PX = 10;
-const WIDE = new Set<Slide['kind']>(['share', 'episodes', 'offense-theme', 'solo', 'solo-beat', 'said-did', 'byline']);
+const WIDE = new Set<Slide['kind']>(['share', 'episodes', 'offense-theme', 'solo', 'solo-beat', 'byline']);
 
 export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckProps) {
   const reduce = useReducedMotion();
@@ -63,7 +63,7 @@ export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckPro
       document.querySelector<HTMLElement>(`[data-slide="${slide.key}"] [data-slide-heading]`)?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- announce when the slide or the total changes ("bring them back")
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- announce when the slide or the total changes
   }, [slide.key, current, count]);
 
   useEffect(() => {

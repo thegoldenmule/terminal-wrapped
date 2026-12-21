@@ -1,9 +1,9 @@
 /** Renders one slide's content by kind. */
 
-import type { GitHubShameId, GitHubStats, SightingType, Testimony } from '../../api/types';
+import type { GitHubShameId, GitHubStats, Testimony } from '../../api/types';
 import type { Slide } from '../../lib/slides';
 import type { ShareSelection } from '../../share/types';
-import { ClaudeHiddenSlide, SaidDidSlide, SightingSlide } from './slides/ClaudeSlides';
+import { ClaudeSlide } from './slides/ClaudeSlides';
 import { RevealSlide, ShareSlide } from './slides/EndSlides';
 import { BylineSlide, CleanSlide, SoloBeatSlide, SoloSlide, ThemeSlide } from './slides/OffenseSlides';
 import { AnnouncementSlide, ConnectSlide, EpisodesSlide, IntroSlide } from './slides/StorySlides';
@@ -11,9 +11,6 @@ import { AnnouncementSlide, ConnectSlide, EpisodesSlide, IntroSlide } from './sl
 export interface SlideContext {
   github?: GitHubStats;
   testimony?: Testimony;
-  hiddenSightings: ReadonlySet<SightingType>;
-  onHide(type: SightingType): void;
-  onShowHidden(): void;
   onNext(): void;
   onShareOffense(id: GitHubShameId): void;
   onSeeAll(): void;
@@ -28,23 +25,8 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
       return <IntroSlide github={github} headingId={headingId} onStart={ctx.onNext} />;
     case 'connect':
       return <ConnectSlide headingId={headingId} hasClaude={!!testimony} />;
-    case 'claude-hidden':
-      return <ClaudeHiddenSlide hiddenCount={slide.hiddenCount} onShowHidden={ctx.onShowHidden} headingId={headingId} />;
     case 'sighting':
-    case 'said-did': {
-      if (!testimony) return null;
-      const common = {
-        sighting: slide.sighting,
-        first: slide.first,
-        hiddenCount: slide.hiddenCount,
-        extras: slide.extras,
-        testimony,
-        onHide: ctx.onHide,
-        onShowHidden: ctx.onShowHidden,
-        headingId,
-      };
-      return slide.kind === 'said-did' ? <SaidDidSlide {...common} item={slide.item} /> : <SightingSlide {...common} />;
-    }
+      return <ClaudeSlide sighting={slide.sighting} layout={slide.layout} headingId={headingId} />;
   }
   if (!github) return null;
   switch (slide.kind) {
@@ -77,7 +59,6 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
         <ShareSlide
           github={github}
           testimony={testimony}
-          hiddenSightings={ctx.hiddenSightings}
           selection={ctx.selection}
           onSelect={ctx.onSelect}
           onSeeAll={ctx.onSeeAll}

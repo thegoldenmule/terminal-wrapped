@@ -8,7 +8,7 @@ The React page the CLI serves. It fetches `/stats.json` (the `Stats` model in `s
 pnpm dev:web            # from the repo root: Vite at http://localhost:5173
 ```
 
-The dev server serves `public/stats.json`, an invented mock that exercises every slide: all five offense themes plus the byline, 18 offenses, both bases (`exact` and `sample`), a private receipt, five Claude sightings (one said-vs-did, two in the extras strip) and a full calendar.
+The dev server serves `public/stats.json`, an invented mock that exercises every slide: all five offense themes plus the byline, 18 offenses, both bases (`exact` and `sample`), a private receipt, five Claude sightings (the first three get a slide each) and a full calendar.
 
 ## Routes
 
@@ -30,7 +30,7 @@ Query parameters, applied to the mock on the dev server only (`src/lib/devOverri
 | `?drop=github` | No GitHub: cold open, "Nothing to make fun of yet." with `gh auth login`, then the Claude slides |
 | `?drop=claude` | No Claude slides |
 | `?drop=github,claude` | Cold open and the `gh auth login` slide only |
-| `?quotes=0` | Like `--no-quotes`: no quote anywhere; sightings read `[withheld]`; no said-vs-did |
+| `?quotes=0` | Like `--no-quotes`: no quote anywhere; sightings read `[withheld]` |
 | `?gh=partial` | A partial run: the data notice opens by default |
 | `?gh=rest` | The REST fallback: no calendar, no fling strip, sample-based opening |
 | `?quiet=1` | A low-volume year (shape `quiet`) |
@@ -46,7 +46,7 @@ Slides are built by `buildSlides()` in `src/lib/slides.ts`. Each appears only wh
 2. **Episodes**: `story.opening` over the calendar, the busiest days that hold half the contributions lit (`busiestDays`)
 3. **The Announcement**: a parody network post (`lib/announcement.ts`). "**n** merged pull requests taught me three things about leadership: 🧵", then up to 3 lessons from the best-ranked exact offenses in `LESSONS` ("Trust the process. (12 red merges.)"), "Agree?", and "👏 Claude and 0 others" (or "You and 0 others"). Fewer than 2 lessons: "Humbled to share I merged **n** pull requests this year. 🚀 Couldn't have done it without my incredible team." No merges, no slide
 4. **The Byline**: the `ai-coauthor` offense as an "Employee of the month" plaque: the name from `metric.label` ("mention Claude" → Claude, else "Your AI"), "Credited on **n%** of your commits." and the kicker
-5. **Claude kept notes**: at most 3 slides. Chat bubbles ("Read 2:14 AM", "Claude is typing…", the caption as the reply); at most one **said vs did** (`SAID_DID` in `slides.ts`); shown sightings past the third fold into a strip on the last. A small **Hide this prompt** link hides one (for screen sharing); **Show hidden prompts (n)** sits on the first Claude slide (or on the one slide left when every sighting is hidden)
+5. **Claude slides**: the first three sightings, one slide each. The sighting title is the huge headline; the prompt and Claude's caption sit under it. Each position has its own layout (`CLAUDE_LAYOUTS` in `slides.ts`): **poster** (the title gigantic and centred, the prompt large, the caption small at the bottom), **chat** (a sent bubble, "Read 2:14 AM", "Claude is typing…", the caption as the reply), **terminal** (an ink terminal panel: "> prompt", the caption as output). No hiding, no extras; later sightings are on See everything
 6. **The offense section** (`lib/themes.ts`, `offenseSection`): solo jokes interleaved with themed slides, solo, theme, solo, theme, solo, theme, theme…, skipping any that are absent
    - **Solos**, in order: `cowboy-merge` (share line, stat, one receipt), the `blink-merge` beat (headline, body as the punchline), `lgtm-huge`
    - **Themes**, in order Self-Service (what is left of it), Rules Were Present, In Writing, The Graveyard, Left on Read: the best-ranked offense's share line, its stat, one receipt "For example", up to two "Also:" lines (other offenses and folded-in beats), **Brag about this**
@@ -65,7 +65,7 @@ Accessibility: each slide is a `<section>` labelled by its heading. On every cha
 ## Layout
 
 ```
-App                          loads stats; owns the route, hidden sightings and the share selection
+App                          loads stats; owns the route and the share selection
 ├─ deck/Deck                 progress bar, header, tap/keys/swipe, slide transitions, live region
 │  ├─ deck/SlideFrame        full-screen section, themed colour block, background shape, wipe
 │  └─ deck/SlideContent      slide kind → slides/{Story,Claude,Offense,End}Slides

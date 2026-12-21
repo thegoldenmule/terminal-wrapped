@@ -7,7 +7,7 @@
  */
 
 import { useEffect, type CSSProperties } from 'react';
-import type { GitHubShameId, GitHubStats, ShameItem, SightingType, Testimony } from '../../api/types';
+import type { GitHubShameId, GitHubStats, ShameItem, Testimony } from '../../api/types';
 import { topArtists } from '../../lib/artists';
 import { wrongTallyLine } from '../../lib/charges';
 import { claudeEyebrow, COPY, notViewerLine, safeCallbacks, scoreKicker } from '../../lib/copy';
@@ -34,9 +34,6 @@ export interface AllViewProps {
   github?: GitHubStats;
   testimony?: Testimony;
   brand: string;
-  hiddenSightings: ReadonlySet<SightingType>;
-  onHide(type: SightingType): void;
-  onShowHidden(): void;
   selection: ShareSelection;
   onSelect(next: ShareSelection): void;
   onBack(): void;
@@ -160,20 +157,7 @@ function Artists({ github }: { github: GitHubStats }) {
   );
 }
 
-function Claude({
-  testimony,
-  hidden,
-  onHide,
-  onShowHidden,
-}: {
-  testimony: Testimony;
-  hidden: ReadonlySet<SightingType>;
-  onHide(type: SightingType): void;
-  onShowHidden(): void;
-}) {
-  const shown = testimony.sightings.filter((s) => !hidden.has(s.type));
-  const hiddenCount = testimony.sightings.length - shown.length;
-  const focusSection = () => requestAnimationFrame(() => document.getElementById('claude')?.focus({ preventScroll: true }));
+function Claude({ testimony }: { testimony: Testimony }) {
   return (
     <Section
       id="claude"
@@ -182,7 +166,7 @@ function Claude({
       subtitle={<p>{claudeEyebrow(formatMonthDay(testimony.observed.from.slice(0, 10)))}</p>}
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((s) => (
+        {testimony.sightings.map((s) => (
           <article key={s.type} className="flex min-w-0 flex-col rounded-2xl bg-panel p-5 md:p-6">
             <h3 className="text-xs font-black uppercase tracking-[0.25em] text-muted">{s.title}</h3>
             <blockquote className="mt-4 break-words text-2xl font-black leading-snug">
@@ -200,41 +184,13 @@ function Claude({
               <span className="font-black">Claude: </span>
               {s.caption}
             </p>
-            <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-5">
-              <p className="text-xs text-muted">
-                {s.metric && <span className="mr-2 font-bold tabular-nums text-fg">{s.metric}</span>}
-                <time dateTime={s.at}>{formatDateTime(s.at)}</time>
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onHide(s.type);
-                  focusSection();
-                }}
-                aria-label={`Hide this: ${s.title}`}
-                className="focus-ring rounded-md px-2 py-1 text-xs font-bold text-muted underline underline-offset-4 hover:text-fg"
-              >
-                {COPY.hide}
-              </button>
-            </div>
+            <p className="mt-auto pt-5 text-xs text-muted">
+              {s.metric && <span className="mr-2 font-bold tabular-nums text-fg">{s.metric}</span>}
+              <time dateTime={s.at}>{formatDateTime(s.at)}</time>
+            </p>
           </article>
         ))}
       </div>
-      {hiddenCount > 0 && (
-        <p className="mt-5 text-sm text-muted">
-          {hiddenCount} hidden, as if that helps.{' '}
-          <button
-            type="button"
-            onClick={() => {
-              onShowHidden();
-              focusSection();
-            }}
-            className="focus-ring rounded-sm font-bold text-fg underline underline-offset-4"
-          >
-            {COPY.showHidden(hiddenCount)}
-          </button>
-        </p>
-      )}
     </Section>
   );
 }
@@ -284,7 +240,7 @@ function Personality({ github }: { github: GitHubStats }) {
   );
 }
 
-export function AllView({ github, testimony, brand, hiddenSightings, onHide, onShowHidden, selection, onSelect, onBack }: AllViewProps) {
+export function AllView({ github, testimony, brand, selection, onSelect, onBack }: AllViewProps) {
   useEffect(() => {
     if (!window.location.hash.startsWith('#charge-')) window.scrollTo(0, 0);
   }, []);
@@ -314,7 +270,7 @@ export function AllView({ github, testimony, brand, hiddenSightings, onHide, onS
         <Hero github={github} testimony={testimony} brand={brand} />
         <div className="mx-auto max-w-5xl px-5 sm:px-8">
           {github && <Year github={github} />}
-          {testimony && <Claude testimony={testimony} hidden={hiddenSightings} onHide={onHide} onShowHidden={onShowHidden} />}
+          {testimony && <Claude testimony={testimony} />}
           {github && (
             <Section
               id="offenses"
@@ -335,7 +291,6 @@ export function AllView({ github, testimony, brand, hiddenSightings, onHide, onS
             <ShareSection
               github={github}
               testimony={testimony}
-              hiddenSightings={hiddenSightings}
               selection={selection}
               onSelect={onSelect}
             />

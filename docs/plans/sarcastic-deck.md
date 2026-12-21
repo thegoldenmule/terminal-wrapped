@@ -45,13 +45,14 @@ Each slide appears only when its data exists. Order:
    - "Credited on **{metric.value}%** of your commits. Never asked for a raise. Never asked what you were doing."
    - No runner-up line. "Brag about this" stays.
    - Say "credited"; never claim that Claude wrote the code.
-5. **Claude kept notes** (at most 3 slides).
-   - The first slide's eyebrow: "Claude kept notes. Anything before {from}, Claude has mercifully forgotten."
-   - **Chat bubble.** The prompt is a sent chat bubble with "Read {time}" under it (from `at`). Then "Claude is typing…", then the caption as Claude's reply. Don't comment on the hour.
-   - **Said vs did.** At most one sighting uses this two-column layout, when its type maps to an offense that exists. Left: "You, to Claude: "{quote}"". Right: "You, on GitHub: {offense stat}".
-     - Map: minimum-viable-management → cowboy-merge; restraining-order or territorial-display → force-pushes; trained-human → fix-spiral; full-surrender → ai-coauthor; grunt → commit-crimes.
-   - **Extras.** If more than 3 sightings are shown, the extras fold into a strip on the third slide.
-   - **Hiding.** A utility for screen sharing, not a joke: a small, muted "Hide this prompt" link. When something is hidden, "Show hidden prompts ({n})" appears. With everything hidden: "Prompts hidden. Claude still remembers." The aria-live total must update immediately.
+5. **Claude slides** (at most 3: the first three sightings; later ones are on See everything only).
+   - **The title is the headline**: the sighting title ("Minimum Viable Management") in huge, heavy type, the most noticeable thing on the slide, and the aria heading. The prompt and Claude's one-line caption come under it.
+   - No eyebrow, no hide link, no extras strip, no said-vs-did (offense stats have their own slides).
+   - **One layout per position**, so neighbouring Claude slides never look alike (one sighting: A; two: A, B; three: A, B, C). They share the slide colour.
+     - **A, the poster.** Centred, the title gigantic in capitals like a motivational poster, a short rule, the prompt in large italic type, "Claude: {caption}" small at the bottom.
+     - **B, the chat.** The title, then the prompt as a sent chat bubble with "Read {time}" under it (from `at`), then "Claude is typing…", then the caption as Claude's reply. Don't comment on the hour.
+     - **C, the terminal.** The title, then a dark terminal panel (always the ink theme, so contrast holds on any slide colour) in monospace: "> {prompt}", then the caption as output with a block cursor.
+   - Reduced motion: the reply at once, the cursor still.
    - No metric or timestamp footer.
 6. **The offense section.** Solo jokes spread between themed slides.
    - **Solos**, one joke each, one big number, at most one receipt, no "Also:" lines, in order:

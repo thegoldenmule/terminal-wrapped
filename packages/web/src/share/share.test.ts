@@ -394,14 +394,14 @@ test('quote options: visible sightings and receipt quotes, <= 120 chars, private
       { type: 'trained-human', title: 'The Trained Human', caption: 'c', at: '2026-01-04T00:00:00Z' },
     ],
   };
-  const opts = quoteOptions(g, t, new Set(['first-contact']));
+  const opts = quoteOptions(g, t);
   const byText = new Map(opts.map((o) => [o.text, o]));
   assert.ok(byText.has('refactor'));
-  assert.ok(!byText.has('hello'), 'struck from the record');
+  assert.equal(byText.get('hello')?.note, 'to Claude');
   assert.equal(byText.get('short one')?.note, 'from a private repo');
   assert.ok(![...byText.keys()].some((k) => k.length > 120));
   assert.equal(new Set(opts.map((o) => o.key)).size, opts.length);
-  assert.deepEqual(quoteOptions(g, undefined, new Set()).filter((o) => o.key.startsWith('s:')), []);
+  assert.deepEqual(quoteOptions(g, undefined).filter((o) => o.key.startsWith('s:')), []);
 });
 
 // ---------------------------------------------------------------- colour

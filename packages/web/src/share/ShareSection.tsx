@@ -41,7 +41,7 @@ function canCopyImage(): boolean {
   return typeof window !== 'undefined' && typeof window.ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
 }
 
-export function ShareSection({ github, testimony, hiddenSightings, selection, onSelect }: ShareSectionProps) {
+export function ShareSection({ github, testimony, selection, onSelect }: ShareSectionProps) {
   const [withHandle, setWithHandle] = useState(false);
   const [withQuote, setWithQuote] = useState(false);
   const [quoteKey, setQuoteKey] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export function ShareSection({ github, testimony, hiddenSightings, selection, on
 
   // A login that is not the viewer's is never offered: no other person's login on a card.
   const handleAllowed = github.meta.isViewer;
-  const options = useMemo(() => quoteOptions(github, testimony, hiddenSightings), [github, testimony, hiddenSightings]);
+  const options = useMemo(() => quoteOptions(github, testimony), [github, testimony]);
   const chosen = withQuote ? (options.find((o) => o.key === quoteKey) ?? options[0]) : undefined;
 
   const data = useMemo(

@@ -2,7 +2,7 @@
  * The finale: The Reveal (persona, score badge, resolution, 1–2 callbacks) and Share.
  */
 
-import type { GitHubStats, SightingType, Testimony } from '../../../api/types';
+import type { GitHubStats, Testimony } from '../../../api/types';
 import { COPY, revealCallbacks, scoreBadge, scoreKicker } from '../../../lib/copy';
 import { ShareSection } from '../../../share/ShareSection';
 import type { ShareSelection } from '../../../share/types';
@@ -58,14 +58,13 @@ export function RevealSlide({ github, headingId }: { github: GitHubStats; headin
 export interface ShareSlideProps {
   github: GitHubStats;
   testimony?: Testimony;
-  hiddenSightings: ReadonlySet<SightingType>;
   selection: ShareSelection;
   onSelect(next: ShareSelection): void;
   onSeeAll(): void;
   headingId: string;
 }
 
-export function ShareSlide({ github, testimony, hiddenSightings, selection, onSelect, onSeeAll, headingId }: ShareSlideProps) {
+export function ShareSlide({ github, testimony, selection, onSelect, onSeeAll, headingId }: ShareSlideProps) {
   return (
     <div className="min-w-0">
       <Reveal>
@@ -75,7 +74,7 @@ export function ShareSlide({ github, testimony, hiddenSightings, selection, onSe
       </Reveal>
       <Reveal className="mt-2">
         <div data-no-advance>
-          <ShareSection github={github} testimony={testimony} hiddenSightings={hiddenSightings} selection={selection} onSelect={onSelect} />
+          <ShareSection github={github} testimony={testimony} selection={selection} onSelect={onSelect} />
         </div>
       </Reveal>
       <Reveal className="flex flex-wrap items-center gap-4">
