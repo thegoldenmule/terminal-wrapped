@@ -136,7 +136,7 @@ const BANNED = new RegExp(
 /** sarcastic-deck §1: the whole app is the joke, so it never calls itself one. */
 const ROAST = /\broast(s|ed|ing)?\b/i;
 /** Identifier values (ids, enums) and user-written text (receipts, quotes) are not our copy. */
-const NOT_COPY = new Set(['id', 'tier', 'kind', 'basis', 'shape', 'type', 'chargeId', 'source', 'receipts', 'quote', 'quotes', 'prompt', 'url']);
+const NOT_COPY = new Set(['id', 'tier', 'kind', 'basis', 'shape', 'type', 'chargeId', 'source', 'receipts', 'quote', 'quotes', 'misspellings', 'prompt', 'url']);
 
 function copyStrings(v: unknown, path: string, out: { path: string; text: string }[]): void {
   if (typeof v === 'string') out.push({ path, text: v });
@@ -197,6 +197,24 @@ test('--no-quotes: no quote key anywhere', () => {
   assert.ok(text(runs.base).includes('"quotes":'), 'and the quote lists');
 });
 
+test('misspellings: only the word, its everyday fix and a count; no name, secret or pasted text; absent under --no-quotes', () => {
+  assert.ok(!text(runs.noQuotes).includes('"misspellings"'));
+  for (const name of ['base', 'redact'] as const) {
+    const list = runs[name].testimony!.misspellings!;
+    assert.ok(list.length >= 8, `${name}: the fixtures plant enough to test`);
+    for (const m of list) {
+      assert.deepEqual(Object.keys(m).sort(), ['count', 'fix', 'word']);
+      assert.match(m.word, /^[a-z']+$/);
+      assert.match(m.fix, /^[a-z']+$/);
+      assert.ok(Number.isInteger(m.count) && m.count >= 1);
+    }
+    // planted: misspelled client names, a private word, and typos inside code, quotes and a paste
+    for (const w of [...PROJECT_WORDS, ...CLIENT_NAMES, 'globx', 'prizma', 'salary', 'salery', 'recieved', 'occured', 'brokn']) {
+      assert.ok(!list.some((m) => m.word === w || m.fix === w), `${name}: ${w}`);
+    }
+  }
+});
+
 test('--gh-redact-private: no private repo name, title or URL anywhere, story included', () => {
   const gh = runs.redact.github!;
   assert.equal(gh.meta.redactedPrivate, true);
@@ -253,7 +271,8 @@ test('default share content (all three cards and the copied text): no private de
       { card: 'story' as const },
       ...gh.shame.items.map((i) => ({ card: 'offense' as const, chargeId: i.id })),
     ];
-    const bad = forbiddenInShareCopy(gh);
+    // misspelled words stay on their slide
+    const bad = [...forbiddenInShareCopy(gh), ...(runs.base.testimony!.misspellings ?? []).map((m) => m.word)];
     for (const spec of specs) {
       const texts: string[] = [];
       const collect = (ops: readonly { kind: string; text?: string; ops?: unknown[] }[]) => {

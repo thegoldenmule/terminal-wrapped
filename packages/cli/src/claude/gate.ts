@@ -147,6 +147,11 @@ export function gateFailures(p: GateInput, ctx: GateContext): GateRule[] {
   return fails;
 }
 
+/** Rule 7 on its own, for text that isn't a whole prompt. */
+export function isSensitive(text: string): boolean {
+  return SENSITIVE_RE.test(text);
+}
+
 /** The first rule the prompt fails, or null when it may be quoted. */
 export function gateReason(p: GateInput, ctx: GateContext): GateRule | null {
   return gateFailures(p, ctx)[0] ?? null;

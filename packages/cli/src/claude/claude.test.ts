@@ -13,11 +13,11 @@ const logger: Logger = { log: () => {}, warn: () => {}, error: () => {}, verbose
 
 test('readTranscripts: sessions and prompts, deduped; sidechain, meta and wrapper rows are not prompts', async () => {
   const r = (await readTranscripts({ claudeDir: FIXTURES, range: {}, logger }))!;
-  assert.equal(r.sessions.length, 14);
-  // 13 typed alpha + 1 rejection feedback + 1 resumed + 6 beta + 1 gamma + 20 delta + 4 globex
+  assert.equal(r.sessions.length, 15);
+  // 13 typed alpha + 1 rejection feedback + 1 resumed + 6 beta + 1 gamma + 22 delta + 4 globex
   // (delta drops a side-agent note, a peer note, an accepted suggestion and a paste-only row;
   // it keeps a planted email + home-path prompt that the safety gate must reject)
-  assert.equal(r.prompts.length, 46);
+  assert.equal(r.prompts.length, 48);
   const text = JSON.stringify(r.prompts.map((p) => p.text));
   for (const s of [
     'META_SENTINEL', 'LOCAL_STDOUT_SENTINEL', 'PEER_SENTINEL', 'SUBAGENT_PROMPT_SENTINEL', 'ASSISTANT_SENTINEL',
@@ -57,7 +57,7 @@ test('date range: mtime skip + year exclusion', async () => {
     const { roots } = resolveClaudeRoots({ claudeDir: dir });
     const listed = await listTranscriptFiles(roots, range);
     assert.equal(listed.skippedByMtime, 1);
-    assert.equal(listed.files.length, 14);
+    assert.equal(listed.files.length, 15);
 
     // keep gamma's mtime fresh so the row-level range filter is what excludes it
     fs.utimesSync(gamma, new Date(), new Date());

@@ -1,6 +1,6 @@
 /**
  * Claude Code transcripts: the witness.
- * roots -> files -> stream + normalize -> sessions -> sightings
+ * roots -> files -> stream + normalize -> sessions -> sightings + misspellings
  */
 import type { Testimony } from '../analytics/models';
 import type { DateRange } from '../util/dateRange';
@@ -11,6 +11,7 @@ import { normalizeEntry } from './normalize';
 import { promisePool, readJsonlLines, type ReadStats } from './reader';
 import { buildSessions, type BuildResult } from './sessions';
 import { buildGateContext, gateReason, type GateRule } from './gate';
+import { findMisspellings } from './misspellings';
 import { findCandidates, managementTally, pickCandidates, toSighting } from './sightings';
 
 export interface LoadTestimonyOptions {
@@ -18,7 +19,7 @@ export interface LoadTestimonyOptions {
   claudeDir?: string;
   /** unbounded unless the user passed date flags */
   range: DateRange;
-  /** false under --no-quotes: omit every Sighting.quote and Sighting.quotes */
+  /** false under --no-quotes: omit every Sighting.quote and Sighting.quotes, and the misspellings */
   quotes: boolean;
   logger: Logger;
 }
@@ -91,7 +92,11 @@ export interface TestimonyDiagnostics {
   eligible: number;
   rejected: Record<GateRule, number>;
   candidates: number;
+  misspellings: number;
 }
+
+/** Without sightings, this many different misspellings are worth a testimony of their own (the web needs 8 for its slide). */
+export const MIN_MISSPELLINGS_ALONE = 8;
 
 /** Window the transcripts actually cover: first to last in-range message. */
 function observedWindow(built: BuildResult): { from: string; to: string } {
@@ -120,24 +125,35 @@ export function buildTestimony(
   });
   const candidates = findCandidates(eligible);
   const picks = pickCandidates(candidates);
-  const diagnostics = { prompts: built.prompts.length, eligible: eligible.length, rejected, candidates: candidates.length };
-  if (picks.length < 3) return { testimony: undefined, diagnostics };
+  const misspellings = quotes ? findMisspellings(built.prompts, ctx) : [];
+  const diagnostics = {
+    prompts: built.prompts.length, eligible: eligible.length, rejected, candidates: candidates.length, misspellings: misspellings.length,
+  };
+  const found = misspellings.length ? { misspellings } : {};
+  if (picks.length < 3) {
+    const alone = misspellings.length >= MIN_MISSPELLINGS_ALONE;
+    return { testimony: alone ? { observed: observedWindow(built), sightings: [], ...found } : undefined, diagnostics };
+  }
   // counts only, so every prompt of the type counts, gated out or not
   const tally = managementTally(built.prompts);
   return {
-    testimony: { observed: observedWindow(built), sightings: picks.map((c) => toSighting(c, quotes, candidates, tally)) },
+    testimony: {
+      observed: observedWindow(built),
+      sightings: picks.map((c) => toSighting(c, quotes, candidates, tally)),
+      ...found,
+    },
     diagnostics,
   };
 }
 
-/** 3-5 funny prompts that pass the safety gate, or undefined. */
+/** 3-5 funny prompts that pass the safety gate and the words misspelled along the way, or undefined. */
 export async function loadTestimony(opts: LoadTestimonyOptions): Promise<Testimony | undefined> {
   const built = await readTranscripts(opts);
   if (!built) return undefined;
   const { testimony, diagnostics: d } = buildTestimony(built, opts.quotes);
   opts.logger.verbose(
     `Claude: ${d.eligible} of ${d.prompts} prompts passed the safety gate, ${d.candidates} candidates, ` +
-      `${testimony?.sightings.length ?? 0} sightings`,
+      `${testimony?.sightings.length ?? 0} sightings, ${d.misspellings} misspellings`,
   );
   return testimony;
 }

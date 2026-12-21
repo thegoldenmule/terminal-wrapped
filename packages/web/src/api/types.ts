@@ -255,9 +255,25 @@ export interface SightingTally {
   toolCalls: number;
 }
 
+export interface Misspelling {
+  /** as typed, lowercase */
+  word: string;
+  /** the everyday dictionary word it was meant to be */
+  fix: string;
+  /** how many times the user typed it */
+  count: number;
+}
+
 export interface Testimony {
   /** the window transcripts actually cover; ISO */
   observed: { from: string; to: string };
-  /** 3-5, best first */
+  /** 3-5, best first; empty when there are too few and only `misspellings` had enough to show */
   sightings: Sighting[];
+  /**
+   * Words the user misspelled in prompts they typed: most frequent first, then alphabetically, at most 60.
+   * Only the words, never their context, and only when `fix` is an everyday English word, so no name,
+   * secret or client term gets through. Absent when there are none and under --no-quotes.
+   * Never on share cards or in copied text.
+   */
+  misspellings?: Misspelling[];
 }
