@@ -5,6 +5,8 @@ import { homedir } from 'os';
 import { join } from 'path';
 
 export const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+/** Part of every key. Bumped when entries written by an older version must not be read. */
+export const CACHE_VERSION = 2;
 
 export interface GhCache {
   get<T>(key: string): Promise<T | undefined>;

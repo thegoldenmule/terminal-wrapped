@@ -8,7 +8,7 @@ import type { Readable, Writable } from 'stream';
 import type { Logger } from '../../util/logger';
 import type { CallBudgetLike, GhIdentity, GhRateLimitInfo, GhRunner } from '../types';
 import { CallBudget } from './budget';
-import { cacheKey, createDiskCache, type GhCache } from './cache';
+import { cacheKey, CACHE_VERSION, createDiskCache, type GhCache } from './cache';
 import { GhBudgetExhausted, GhCallError, GhRateLimitError, GhUnavailableError } from './errors';
 import { Semaphore } from './semaphore';
 
@@ -60,6 +60,8 @@ const MAX_STDOUT = 50 * 1024 * 1024;
 const AUTH_RE = /gh auth login|HTTP 401|authentication required|token .* invalid|not logged (in)?to any|bad credentials/i;
 const RATE_RE = /rate limit|HTTP 429|secondary rate|RATE_LIMITED/i;
 const GQL_RETRY_RE = /timeout|timed out|something went wrong/i;
+/** GraphQL errors that a later call would only repeat (SAML-protected orgs, deleted repos). */
+const PERMANENT_ERRORS = new Set(['FORBIDDEN', 'NOT_FOUND', 'INSUFFICIENT_SCOPES']);
 
 export function ghEnv(): NodeJS.ProcessEnv {
   return {
@@ -164,11 +166,18 @@ interface GqlBody {
   message?: string;
 }
 
+export interface GhResult {
+  body: unknown;
+  warnings: string[];
+  /** false when GitHub cut the answer short (timeout, incomplete_results): usable, but never cached */
+  complete: boolean;
+}
+
 /**
  * Classify a raw gh result. Returns parsed JSON (+ warnings for partial GraphQL data)
  * or throws a typed error.
  */
-export function classifyGhResult(raw: RawGhResult, kind: 'graphql' | 'rest'): { body: unknown; warnings: string[] } {
+export function classifyGhResult(raw: RawGhResult, kind: 'graphql' | 'rest'): GhResult {
   if (raw.spawnError) {
     if (raw.spawnError.code === 'ENOENT') throw new GhUnavailableError('not-installed');
     throw new GhCallError('unknown', `failed to run gh: ${raw.spawnError.message}`);
@@ -186,11 +195,11 @@ export function classifyGhResult(raw: RawGhResult, kind: 'graphql' | 'rest'): { 
   // GraphQL partial success: data present alongside errors -> return with warnings.
   if (kind === 'graphql' && gql.data && typeof gql.data === 'object' && Object.keys(gql.data as object).length > 0) {
     if (errTypes.includes('RATE_LIMITED')) throw new GhRateLimitError(errMessages.join('; '));
-    return { body, warnings: [...new Set(errMessages)] };
+    return { body, warnings: [...new Set(errMessages)], complete: errTypes.every((t) => PERMANENT_ERRORS.has(t)) };
   }
 
   if (raw.code === 0 && body !== undefined && !(kind === 'graphql' && errMessages.length)) {
-    return { body, warnings: [] };
+    return { body, warnings: [], complete: (body as { incomplete_results?: unknown } | null)?.incomplete_results !== true };
   }
 
   // Failures.
@@ -305,7 +314,7 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
     },
 
     async graphql<T>(op: string, query: string, variables: Record<string, unknown>) {
-      const key = cache ? cacheKey([host, login, 'graphql', op, cacheKey([query]), variables]) : '';
+      const key = cache ? cacheKey([CACHE_VERSION, host, login, 'graphql', op, cacheKey([query]), variables]) : '';
       if (cache) {
         const hit = await cache.get<{ data: T; warnings: string[] }>(key);
         if (hit) {
@@ -316,8 +325,10 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
       let vars = variables;
       const attempt = async () => {
         const res = await call('graphql', ['api', 'graphql', '--input', '-'], JSON.stringify({ query, variables: vars }), op);
+        complete = res.complete;
         return { data: (res.body as { data: T }).data, warnings: res.warnings };
       };
+      let complete = true;
       let out: { data: T; warnings: string[] };
       try {
         out = await attempt();
@@ -330,14 +341,17 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
         }
         out = await attempt();
       }
-      if (cache) await cache.set(key, out);
+      // A rerun must ask again for what this answer is missing.
+      if (cache && complete) await cache.set(key, out);
       return out;
     },
 
     async rest<T>(path: string, params: Record<string, string | number> = {}) {
-      const key = cache ? cacheKey([host, login, 'rest', path, params]) : '';
-      if (cache) {
-        const hit = await cache.get<T>(key);
+      // Who is signed in is never cached: after `gh auth switch` it would name the previous account.
+      const cached = cache && path !== 'user' ? cache : null;
+      const key = cached ? cacheKey([CACHE_VERSION, host, login, 'rest', path, params]) : '';
+      if (cached) {
+        const hit = await cached.get<T>(key);
         if (hit !== undefined) {
           cacheHits++;
           return hit;
@@ -345,7 +359,12 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
       }
       const args = ['api', '-X', 'GET', path.replace(/^\//, '')];
       for (const [k, v] of Object.entries(params)) args.push('-f', `${k}=${v}`);
-      const attempt = async () => (await call('rest', args, undefined, path)).body as T;
+      let complete = true;
+      const attempt = async () => {
+        const res = await call('rest', args, undefined, path);
+        complete = res.complete;
+        return res.body as T;
+      };
       let out: T;
       try {
         out = await attempt();
@@ -354,7 +373,7 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
         await sleep(retryDelay);
         out = await attempt();
       }
-      if (cache) await cache.set(key, out);
+      if (cached && complete) await cached.set(key, out);
       return out;
     },
   };

@@ -188,6 +188,62 @@ test('budget: throws GhBudgetExhausted once used up; cache hits do not count', a
   assert.equal(calls.length, 2);
 });
 
+/** An in-memory GhCache that lists what it holds. */
+function memoryCache(): { cacheImpl: GhCache; store: Map<string, unknown> } {
+  const store = new Map<string, unknown>();
+  const cacheImpl: GhCache = {
+    async get<T>(k: string) {
+      return store.get(k) as T | undefined;
+    },
+    async set(k, v) {
+      store.set(k, v);
+    },
+  };
+  return { cacheImpl, store };
+}
+
+test('cache: an answer GitHub cut short is used but never cached, so the next run asks again', async () => {
+  const cut = JSON.stringify({ total_count: 7, incomplete_results: true, items: [] });
+  const whole = JSON.stringify({ total_count: 9, incomplete_results: false, items: [] });
+  const { spawnFn, calls } = fakeSpawn([{ code: 0, stdout: cut }, { code: 0, stdout: whole }]);
+  const { cacheImpl } = memoryCache();
+  const r = createGhRunner({ maxCalls: 9, spawnFn, cacheImpl, searchIntervalMs: 0 });
+  const ask = () => r.rest<{ total_count: number }>('search/commits', { q: 'x' });
+  assert.equal((await ask()).total_count, 7);
+  assert.equal((await ask()).total_count, 9);
+  assert.equal((await ask()).total_count, 9);
+  assert.equal(calls.length, 2, 'only the complete answer came from the cache');
+
+  const partial = (type: string) => JSON.stringify({ data: { a: null, b: { issueCount: 2 } }, errors: [{ type, message: type }] });
+  const gql = fakeSpawn([
+    { code: 1, stdout: partial('SOMETHING_TIMED_OUT') },
+    { code: 1, stdout: partial('FORBIDDEN') },
+  ]);
+  const mem = memoryCache();
+  const g = createGhRunner({ maxCalls: 9, spawnFn: gql.spawnFn, cacheImpl: mem.cacheImpl });
+  await g.graphql('Counts', 'q', {});
+  assert.equal(mem.store.size, 0, 'a timed out field is not cached');
+  await g.graphql('Counts', 'q', {});
+  assert.equal(mem.store.size, 1, 'a protected org answers the same way every time');
+});
+
+test('cache: a failed or rate limited call leaves nothing behind', async () => {
+  const { spawnFn } = fakeSpawn([{ code: 1, stdout: '{"message":"API rate limit exceeded"}', stderr: 'gh: API rate limit exceeded (HTTP 403)' }, { code: 0, stdout: '{"total_count":4}' }]);
+  const { cacheImpl, store } = memoryCache();
+  const r = createGhRunner({ maxCalls: 9, spawnFn, cacheImpl, searchIntervalMs: 0 });
+  await assert.rejects(r.rest('search/commits', { q: 'x' }), GhRateLimitError);
+  assert.equal(store.size, 0);
+  assert.deepEqual(await r.rest('search/commits', { q: 'x' }), { total_count: 4 });
+});
+
+test('cache: who is signed in is asked every time', async () => {
+  const { spawnFn } = fakeSpawn([{ code: 0, stdout: '{"login":"octocat"}' }, { code: 0, stdout: '{"login":"hubot"}' }]);
+  const { cacheImpl } = memoryCache();
+  const r = createGhRunner({ maxCalls: 9, spawnFn, cacheImpl });
+  assert.equal((await r.rest<{ login: string }>('user')).login, 'octocat');
+  assert.equal((await r.rest<{ login: string }>('user')).login, 'hubot', 'after gh auth switch');
+});
+
 test('CallBudget.shrinkTo never raises and never goes below used', () => {
   const b = new CallBudget(10);
   b.tryTake();
