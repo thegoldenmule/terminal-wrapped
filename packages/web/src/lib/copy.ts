@@ -22,7 +22,7 @@ export const COPY = {
   noGitHubClaude: 'Claude kept notes anyway. Keep tapping.',
   introLineYear: "We read the whole year. You weren't careful.",
   introLinePeriod: "We read the whole thing. You weren't careful.",
-  start: "Let's get this over with",
+  start: 'Review self-worth',
   claudeTyping: 'Claude is typing…',
   /** The misspellings slide: the title and the line under it. */
   misspellingsTitle: "Don't worry.",

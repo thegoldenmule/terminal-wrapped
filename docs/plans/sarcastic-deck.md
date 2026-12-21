@@ -24,9 +24,9 @@ Precedence: this file > `wrapped-redesign.md` > `roast-contract.md`. The data co
 Each slide appears only when its data exists. Order:
 
 1. **Cold open.**
-   - "GitHub Wrapped {year}", @login, and the dates in small print.
+   - "GitHub Wrapped {year}" and @login. No dates (owner's request).
    - Line: "We read the whole year. You weren't careful."
-   - Button: "Let's get this over with".
+   - Button: "Review self-worth".
 2. **Episodes.**
    - The opening headline over the full calendar, with the busiest days lit. No caption under the calendar: the lit days speak for themselves.
    - Headline: "{contributions} contributions. Half in {halfDays} days."

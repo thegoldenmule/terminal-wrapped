@@ -10,7 +10,6 @@ import { linkedInShareUrl, type Announcement } from '../../../lib/announcement';
 import { busiestDays } from '../../../lib/calendar';
 import { splitHeadline } from '../../../lib/charges';
 import { COPY, notViewerLine } from '../../../lib/copy';
-import { formatDateSpan } from '../../../lib/period';
 import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
 import { CalendarSpine } from '../../story/CalendarSpine';
@@ -77,10 +76,7 @@ export function IntroSlide({ github, headingId, onStart }: { github?: GitHubStat
           <Reveal as="p" className="mt-6 break-all text-3xl font-black sm:text-4xl">
             @{github.meta.login}
           </Reveal>
-          <Reveal as="p" className="mt-1 text-sm font-semibold text-muted">
-            {formatDateSpan(github.meta.period.from, github.meta.period.to)}
-          </Reveal>
-          <Reveal as="p" className={`mt-6 max-w-xl ${LEAD}`}>
+          <Reveal as="p" className={`mt-4 max-w-xl ${LEAD}`}>
             {github.meta.period.kind === 'custom' ? COPY.introLinePeriod : COPY.introLineYear}
           </Reveal>
         </>

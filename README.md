@@ -36,7 +36,7 @@ Full-screen slides, one idea each, in bold colour blocks. Tap the right side (or
 
 Each slide appears only when its data exists, so a full year runs 12 to 16 slides and a light one fewer.
 
-1. **Cold open.** "GitHub Wrapped {year}", @you and the dates in small print. "We read the whole year. You weren't careful."
+1. **Cold open.** "GitHub Wrapped {year}", @you, "We read the whole year. You weren't careful." and a button: "Review self-worth".
 2. **Episodes.** The opening line ("3,209 contributions. Half in 39 days.") over your contribution calendar, with the busiest days lit.
 3. **The Announcement.** A parody professional-network post: "1,234 blindly merged pull requests taught me 3 things about B2B sales:", cut off at "…see more". Liked by Claude, Codex, Gemini and 0 humans.
 4. **Claude slides.** Up to three kinds of funny things you typed at Claude Code, one slide each under a huge title: a poster that turns through your prompts, a chat with Claude's reply, or a terminal log of Claude calling a tool named Human ("Good boy."). Your shortest orders, *Minimum Viable Management*, have no slide for now; they are still on the full page. After the first comes *Don't worry.*: a word cloud of every word you misspell at Claude.
