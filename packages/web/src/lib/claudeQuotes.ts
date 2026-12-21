@@ -1,9 +1,11 @@
 /**
  * Pure timing and list logic for the Claude slides that show more than one prompt:
  * the poster's carousel (A), the chat thread (B) and the terminal log of calls to Human (C).
+ * The chat's work thread (B with `Sighting.tally`): each prompt answered by a block of tool calls,
+ * then the tally.
  */
 
-import type { Sighting } from '../api/types.ts';
+import type { Sighting, SightingTally } from '../api/types.ts';
 
 /** Every prompt the slide may show: `quotes`, else the single `quote`, else none (--no-quotes). */
 export function sightingQuotes(s: Pick<Sighting, 'quote' | 'quotes'>): string[] {
@@ -69,4 +71,66 @@ export function firstStep(delays: readonly number[]): number {
 /** "3 calls to Human" */
 export function humanCalls(n: number): string {
   return `${n.toLocaleString('en-US')} ${n === 1 ? 'call' : 'calls'} to Human`;
+}
+
+// ------------------------------------------------------------ work thread (B with a tally)
+
+export interface WorkEntry {
+  text: string;
+  toolCalls: number;
+}
+
+/** `quotes` paired with `quoteToolCalls`, index for index; [] unless both are there and line up. */
+export function workEntries(s: Pick<Sighting, 'quotes' | 'quoteToolCalls'>): WorkEntry[] {
+  const q = s.quotes ?? [];
+  const t = s.quoteToolCalls ?? [];
+  if (!q.length || q.length !== t.length) return [];
+  return q.map((text, i) => ({ text, toolCalls: Math.max(0, t[i]) }));
+}
+
+/** Smallest work block, as a percentage of the thread's width, so its label always fits. */
+export const MIN_WORK_PCT = 30;
+
+/** A work block's width: its tool calls against the thread's largest, MIN_WORK_PCT–100, whole percent. */
+export function workWidthPct(toolCalls: number, max: number): number {
+  if (max <= 0) return 100;
+  return clamp(Math.round((100 * toolCalls) / max), MIN_WORK_PCT, 100);
+}
+
+/** Tool calls per word, rounded; one decimal when that would round to 0. */
+export function callsPerWord(t: Pick<SightingTally, 'words' | 'toolCalls'>): number {
+  const r = t.toolCalls / Math.max(1, t.words);
+  return r >= 0.5 ? Math.round(r) : Math.round(r * 10) / 10;
+}
+
+const fmt = (n: number) => n.toLocaleString('en-US');
+const plural = (n: number, one: string, many: string) => `${fmt(n)} ${n === 1 ? one : many}`;
+
+/** The punchline, three lines, numbers in **bold**. */
+export function tallyLines(t: SightingTally): [string, string, string] {
+  const per = callsPerWord(t);
+  return [
+    t.count === 1 ? 'You did this **once**.' : `You did this **${fmt(t.count)}** times.`,
+    `**${plural(t.words, 'word', 'words')}** from you. **${plural(t.toolCalls, 'tool call', 'tool calls')}** from Claude.`,
+    `That's **${fmt(per)}** tool ${per === 1 ? 'call' : 'calls'} per word.`,
+  ];
+}
+
+/** The punchline as one plain sentence, for the aria label. */
+export function tallyLabel(t: SightingTally): string {
+  return tallyLines(t).map((l) => l.replace(/\*\*/g, '')).join(' ');
+}
+
+/** Pause after a prompt before its work block, and after a block (its count-up included) before the next prompt. */
+export const PROMPT_TO_WORK_MS = 550;
+export const WORK_TO_NEXT_MS = 1150;
+
+/**
+ * The work thread's steps. Step k (1..2n) shows k items, prompt and work block alternating;
+ * step 2n+1 adds the tally. The first prompt is there at once; with no entries, so is the tally.
+ */
+export function workDelays(n: number): number[] {
+  const out = [0];
+  for (let i = 1; i <= 2 * n; i++) out.push(i % 2 ? PROMPT_TO_WORK_MS : WORK_TO_NEXT_MS);
+  return out;
 }

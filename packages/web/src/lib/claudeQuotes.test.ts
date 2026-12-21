@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  callsPerWord,
+  MIN_WORK_PCT,
+  PROMPT_TO_WORK_MS,
+  tallyLabel,
+  tallyLines,
+  WORK_TO_NEXT_MS,
+  workDelays,
+  workEntries,
+  workWidthPct,
   bubbleGapMs,
   carouselMs,
   chatDelays,
@@ -60,4 +69,57 @@ test('terminalDelays: entries stream, then the caption; one entry is all at once
 test('humanCalls', () => {
   assert.equal(humanCalls(1), '1 call to Human');
   assert.equal(humanCalls(4), '4 calls to Human');
+});
+
+// ------------------------------------------------------------ work thread
+
+test('workEntries: quotes paired with quoteToolCalls, else nothing', () => {
+  assert.deepEqual(workEntries({ quotes: ['ship', 'fix it'], quoteToolCalls: [63, 21] }), [
+    { text: 'ship', toolCalls: 63 },
+    { text: 'fix it', toolCalls: 21 },
+  ]);
+  assert.deepEqual(workEntries({ quotes: ['ship', 'fix it'], quoteToolCalls: [63] }), [], 'misaligned');
+  assert.deepEqual(workEntries({ quotes: ['ship'] }), []);
+  assert.deepEqual(workEntries({}), [], '--no-quotes');
+});
+
+test('workWidthPct: against the largest, floored, whole percent', () => {
+  assert.equal(workWidthPct(90, 90), 100);
+  assert.equal(workWidthPct(45, 90), 50);
+  assert.equal(workWidthPct(81, 90), 90);
+  assert.equal(workWidthPct(28, 90), 31);
+  assert.equal(workWidthPct(20, 90), MIN_WORK_PCT);
+  assert.equal(workWidthPct(0, 0), 100);
+});
+
+test('callsPerWord: rounded, one decimal below one half', () => {
+  assert.equal(callsPerWord({ words: 17, toolCalls: 270 }), 16); // 15.88
+  assert.equal(callsPerWord({ words: 4, toolCalls: 50 }), 13); // 12.5 rounds up
+  assert.equal(callsPerWord({ words: 0, toolCalls: 20 }), 20);
+  assert.equal(callsPerWord({ words: 10, toolCalls: 3 }), 0.3);
+});
+
+test('tallyLines: en-US numbers in bold, singulars', () => {
+  assert.deepEqual(tallyLines({ count: 1234, words: 2500, toolCalls: 61000 }), [
+    'You did this **1,234** times.',
+    '**2,500 words** from you. **61,000 tool calls** from Claude.',
+    "That's **24** tool calls per word.",
+  ]);
+  assert.deepEqual(tallyLines({ count: 1, words: 1, toolCalls: 1 }), [
+    'You did this **once**.',
+    '**1 word** from you. **1 tool call** from Claude.',
+    "That's **1** tool call per word.",
+  ]);
+  assert.equal(
+    tallyLabel({ count: 6, words: 17, toolCalls: 270 }),
+    "You did this 6 times. 17 words from you. 270 tool calls from Claude. That's 16 tool calls per word.",
+  );
+});
+
+test('workDelays: prompt, block, prompt, block, then the tally', () => {
+  assert.deepEqual(workDelays(2), [0, PROMPT_TO_WORK_MS, WORK_TO_NEXT_MS, PROMPT_TO_WORK_MS, WORK_TO_NEXT_MS]);
+  assert.equal(workDelays(4).length, 2 * 4 + 1);
+  assert.equal(firstStep(workDelays(3)), 1, 'the first prompt at once');
+  assert.deepEqual(workDelays(0), [0]);
+  assert.equal(firstStep(workDelays(0)), 1, 'no entries: the tally at once');
 });

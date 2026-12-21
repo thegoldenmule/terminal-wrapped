@@ -6,19 +6,37 @@
  *   poster    the title gigantic and centred, like a motivational poster; under it a carousel of
  *             every prompt of that kind (`Sighting.quotes`), turning on its own
  *   chat      every prompt of that kind arriving as sent bubbles, each "Read" (the first with its
- *             time), then "Claude is typing…", then the reply
+ *             time), then "Claude is typing…", then the reply. With a tally (minimum viable
+ *             management): each small prompt answered by a big block of Claude's tool calls, then
+ *             the tally in big type, and no reply
  *   terminal  a dark terminal panel: a log of tool calls to "Human", each answered with a prompt,
  *             then the reply as output
  */
 
 import { motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState, type CSSProperties, type FocusEvent } from 'react';
-import type { Sighting } from '../../../api/types';
-import { carouselMs, chatDelays, firstStep, humanCalls, sightingQuotes, terminalDelays, wrapIndex } from '../../../lib/claudeQuotes';
+import type { Sighting, SightingTally } from '../../../api/types';
+import {
+  carouselMs,
+  chatDelays,
+  firstStep,
+  humanCalls,
+  sightingQuotes,
+  tallyLabel,
+  tallyLines,
+  terminalDelays,
+  workDelays,
+  workEntries,
+  workWidthPct,
+  wrapIndex,
+  type WorkEntry,
+} from '../../../lib/claudeQuotes';
 import { COPY } from '../../../lib/copy';
 import { themeVars } from '../../../lib/palette';
 import type { ClaudeLayout } from '../../../lib/slides';
+import { CountUp } from '../../motion/CountUp';
 import { BleepedText } from '../../text/BleepedText';
+import { RichText } from '../../text/RichText';
 import { Reveal, SlideHeading } from '../parts';
 
 export interface ClaudeSlideProps {
@@ -331,9 +349,94 @@ function ChatThread({ sighting, quotes }: { sighting: Sighting; quotes: string[]
   );
 }
 
-/** Layout B: the chat. One prompt: a single bubble; more: the thread. */
+/**
+ * Layout B with a tally: each prompt arrives as a small sent bubble and is answered by a big block of
+ * Claude's tool calls, as wide as its share of the thread's largest, counting up. Then the tally in
+ * big type. Older rows scroll up inside a fixed-height box. Screen readers get the thread and the
+ * tally at once; the animated copy is hidden from them.
+ */
+function WorkThread({ entries, tally }: { entries: WorkEntry[]; tally: SightingTally }) {
+  const reduce = useReducedMotion();
+  const [run, setRun] = useState(0);
+  const delays = useMemo(() => workDelays(entries.length), [entries.length]);
+  const step = useSteps(delays, run);
+  const items = 2 * entries.length;
+  const shown = Math.min(step, items);
+  const done = step > items;
+  const max = Math.max(0, ...entries.map((e) => e.toolCalls));
+  const enter = reduce ? false : { opacity: 0, y: 12, scale: 0.96 };
+  const lines = tallyLines(tally);
+  return (
+    <div role="region" aria-label={tallyLabel(tally)} className="mt-5 sm:mt-6">
+      {entries.length ? (
+        <>
+          <ol className="sr-only">
+            {entries.map((e, i) => (
+              <li key={i}>
+                You: {e.text}. Claude: {e.toolCalls.toLocaleString('en-US')} tool calls.
+              </li>
+            ))}
+          </ol>
+          <div aria-hidden="true" style={SCROLL_UP} className="flex h-[clamp(9rem,23dvh,17rem)] flex-col justify-end gap-2 overflow-hidden">
+            {entries.flatMap((e, i) => {
+              const rows = [];
+              if (shown > 2 * i)
+                rows.push(
+                  <motion.div key={`${run}-p${i}`} initial={enter} animate={{ opacity: 1, y: 0, scale: 1 }} className="flex shrink-0 justify-end">
+                    <p className="max-w-[70%] break-words rounded-2xl rounded-br-md bg-fg px-3.5 py-1.5 text-sm font-black leading-tight text-bg sm:text-base">
+                      <BleepedText text={e.text} />
+                    </p>
+                  </motion.div>,
+                );
+              if (shown > 2 * i + 1)
+                rows.push(
+                  <motion.div
+                    key={`${run}-w${i}`}
+                    initial={reduce ? false : { width: `${Math.min(workWidthPct(e.toolCalls, max), 30)}%`, opacity: 0 }}
+                    animate={{ width: `${workWidthPct(e.toolCalls, max)}%`, opacity: 1 }}
+                    transition={{ duration: 0.7, ease: 'easeOut' }}
+                    className="flex h-12 min-w-fit shrink-0 flex-col justify-center overflow-hidden whitespace-nowrap rounded-2xl rounded-bl-md bg-panel px-4 sm:h-14"
+                  >
+                    <span className="text-xl font-black tabular-nums leading-none sm:text-2xl">
+                      <span className="mr-2">⚙</span>
+                      <CountUp value={e.toolCalls} duration={0.7} /> tool calls
+                    </span>
+                    <span className="mt-1.5 block h-1.5 w-full rounded-full bg-accent sm:h-2" />
+                  </motion.div>,
+                );
+              return rows;
+            })}
+          </div>
+        </>
+      ) : null}
+      <div className="relative mt-4">
+        <motion.div
+          aria-hidden="true"
+          initial={false}
+          animate={{ opacity: done ? 1 : 0, y: done || reduce ? 0 : 10 }}
+          transition={{ duration: reduce ? 0 : 0.4 }}
+          className="min-w-0 space-y-1 text-xl font-bold leading-tight sm:text-[1.75rem]"
+        >
+          <RichText as="p" text={lines[0]} />
+          <RichText as="p" text={lines[1]} />
+          <RichText as="p" text={lines[2]} className="text-muted" boldClassName="font-black text-fg" />
+        </motion.div>
+        {entries.length ? (
+          // beside the first line, which is short, so the tally never wraps around it
+          <div className="sm:absolute sm:right-0 sm:top-0">
+            <Replay show={done} onReplay={() => setRun((r) => r + 1)} />
+          </div>
+        ) : null}
+      </div>
+      <p className="sr-only">{tallyLabel(tally)}</p>
+    </div>
+  );
+}
+
+/** Layout B: the chat. With a tally: the work thread; else one prompt: a single bubble; more: the thread. */
 function Chat({ sighting, headingId }: ClaudeSlideProps) {
   const quotes = useMemo(() => sightingQuotes(sighting), [sighting]);
+  const entries = useMemo(() => workEntries(sighting), [sighting]);
   return (
     <div className="min-w-0" style={COLUMN}>
       <Title
@@ -342,7 +445,11 @@ function Chat({ sighting, headingId }: ClaudeSlideProps) {
         className="font-black leading-[0.9] tracking-tight"
         style={titleStyle(sighting.title, 12, 6.5)}
       />
-      {quotes.length > 1 ? (
+      {sighting.tally ? (
+        <Reveal>
+          <WorkThread entries={entries} tally={sighting.tally} />
+        </Reveal>
+      ) : quotes.length > 1 ? (
         <Reveal>
           <ChatThread sighting={sighting} quotes={quotes} />
         </Reveal>

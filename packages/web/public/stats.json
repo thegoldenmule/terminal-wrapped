@@ -1383,6 +1383,17 @@
         "at": "2026-10-14T23:12:00Z"
       },
       {
+        "type": "minimum-viable-management",
+        "title": "Minimum Viable Management",
+        "quote": "make it work",
+        "quotes": ["make it work", "fix it", "ship", "make it better"],
+        "quoteToolCalls": [61, 34, 88, 23],
+        "tally": { "count": 9, "words": 21, "toolCalls": 412 },
+        "caption": "That was the whole brief.",
+        "metric": "61 tool calls",
+        "at": "2026-11-19T02:05:00Z"
+      },
+      {
         "type": "trained-human",
         "title": "The Trained Human",
         "quote": "done",
@@ -1390,15 +1401,6 @@
         "caption": "My most reliable tool call was you.",
         "metric": "×6 in one session",
         "at": "2026-09-02T16:40:00Z"
-      },
-      {
-        "type": "minimum-viable-management",
-        "title": "Minimum Viable Management",
-        "quote": "make it work",
-        "quotes": ["make it work", "fix it", "ship", "make it better"],
-        "caption": "That was the whole brief.",
-        "metric": "61 tool calls",
-        "at": "2026-11-19T02:05:00Z"
       },
       {
         "type": "restraining-order",
