@@ -1,49 +1,64 @@
 # GitHub Wrapped
 
-A year of your GitHub history, played back Spotify Wrapped style, with the commentary nobody asked for. GitHub Wrapped reads your GitHub activity and turns it into tap-through stories: the busiest days, your monthly favourite repos, what Claude Code noticed about you, your habits grouped by theme, a shame score, your GitHub personality, and share cards built to be screenshotted. Every slide is sarcastic. None of it is straight stats.
+Your year on GitHub as a slideshow, Spotify Wrapped style, with the commentary nobody asked for. It counts your ghost repos, your 13-second merges and your force pushes, assigns you a class, and hands you badges for all of it. Every slide is sarcastic. None of it is straight stats.
 
-![Screenshot](./screenshot.png)
+It runs on your machine and reads GitHub through your own `gh` login.
 
-> `screenshot.png` still shows the old shell-history dashboard and needs retaking.
+![The class card: The Undertaker, a Legendary Disaster with a score of 90](./site/screenshots/class-card.webp)
 
-The package and binary are still called `terminal-wrapped`. It is not published to npm; run it from this repo.
+| | |
+|---|---|
+| ![Three tombstones: 57 ghost repos, 23 PRs rotting, 31 reviews ignored](./site/screenshots/graveyard.webp) | ![2026 Vibe Coding Best Practices, ticked off, with Work-life balance crossed out. Fully compliant.](./site/screenshots/best-practices.webp) |
+| ![A word cloud of misspelled words under a gold sticker, "Acheivement Unlokced: #1 spell-ist"](./site/screenshots/misspellings.webp) | ![Your most thorough review: a pull request merged 13 seconds after opening](./site/screenshots/pull-request.webp) |
 
-## Quick Start
+The data in the pictures is invented. Yours won't be. There are more on [the website](https://thegoldenmule.com/terminal-wrapped/), along with a one-line install that asks Claude very nicely.
+
+## Run it
+
+You need [Node](https://nodejs.org/) 22.13 or newer, [pnpm](https://pnpm.io/installation) and [`gh`](https://cli.github.com/), the GitHub CLI.
 
 ```bash
-pnpm install
-pnpm build
-
 # Sign in to GitHub once, if you haven't
 gh auth login
 
-# Run it: the last 365 days, opened in your browser
+git clone https://github.com/thegoldenmule/terminal-wrapped
+cd terminal-wrapped
+pnpm install
+pnpm build
+
+# The last 365 days, opened in your browser. Ctrl-C stops it.
 pnpm cli
 ```
 
-Pass options straight after `pnpm cli`, with no `--`:
+Pass options straight after `pnpm cli`, with no `--` in between (pnpm would pass it on, and the CLI would read your first option as a file path):
 
 ```bash
-pnpm cli --year 2026
+pnpm cli --year 2025
 pnpm cli --no-quotes --gh-redact-private
 ```
 
-pnpm passes a literal `--` through to the CLI, which then reads the first option as the shell history path. Use `pnpm cli [options]`, not `pnpm cli -- [options]`.
+The package and binary are still called `terminal-wrapped`, after an earlier life. It is not on npm; run it from this repo.
 
-## The page
+## The slides
 
-Full-screen slides, one idea each, in bold colour blocks. Tap the right side (or press → / Space) to go on, the left side (or ←) to go back, or swipe. Nothing advances on its own. The URL keeps your place (`#/7`), so reload and Back work.
+Full-screen, one idea each. Tap the right side (or press → / Space) to go on, the left side (or ←) to go back, or swipe. Nothing advances on its own. The URL keeps your place (`#/7`), so reload and Back work.
 
 Each slide appears only when its data exists, so a full year runs 11 to 15 slides and a light one fewer.
 
-1. **Cold open.** "GitHub Wrapped {year}", @you, "We read the whole year. You weren't careful." and a button: "Review self-worth".
-2. **Episodes.** The opening line ("3,209 contributions. Half in 39 days.") over your contribution calendar, with the busiest days lit.
-3. **The Announcement.** A parody professional-network post: "1,234 blindly merged pull requests taught me 3 things about B2B sales:", cut off at "…see more". The number is your unreviewed self-merges; if that is only a sample, it is all your merges, and "blindly" goes. Liked by Claude, Codex, Gemini and 0 humans.
-4. **Claude slides.** Up to three kinds of funny things you typed at Claude Code, one slide each under a huge title: a poster that turns through your prompts, a chat with Claude's reply, or a terminal log of Claude calling a tool named Human ("You are Claude's favorite tool call." "Good boy."). Your shortest orders, *Minimum Viable Management*, have no slide for now; they are still on the full page. After the first comes *Don't worry.*: a word cloud of every word you misspell at Claude, and an achievement for it, which you can share on LinkedIn.
-5. **Your habits.** A one-joke slide (your fastest merge, the pull request itself) among one slide per theme that has anything in it: *Self-Service*, *Vibe Coding Best Practices*, *In Writing* and *The Graveyard*. A theme leads with its worst offense and up to two "Also:" lines, with a **Brag about this** share button; *Vibe Coding Best Practices* is a rulebook with every rule you broke struck out, *In Writing* is your longest confirmed run of fixes that fixed the fix before them, drawn as a git log that goes in circles, and *The Graveyard* is just tombstones: your ghost repos, your rotting PRs and the reviews you ignored. A spotless year gets one slide instead: "Nothing to report."
-6. **The Reveal.** Your class, as a collectible card that flips over: "The Undertaker", with your shame score as its power, a rarity to match, and your New Year's resolution as its only quest. The worse the year, the shinier the foil.
-7. **Your badges.** Go on and the same card turns over: a badge for everything we noticed, best first, in gold, silver and bronze. Pick one to see what you did to earn it.
-8. **Share.** Any slide you just saw, as an image signed with your handle: pick one from the row of thumbnails, then save it, copy it, or copy a humblebrag to go with it. There is a highlights card too. **Brag about this** on a slide brings you here with that slide picked.
+1. **Cold open.** "We read the whole year. You weren't careful." The button says "Review self-worth".
+2. **Episodes.** "3,209 contributions. Half in 39 days." Your contribution calendar, with the busiest days lit.
+3. **The Announcement.** Your year as a professional-network post: "1,234 blindly merged pull requests taught me 3 things about B2B sales:", cut off at "…see more". Liked by Claude, Codex, Gemini and 0 humans. The number is your unreviewed self-merges; if that is only a sample, it is all your merges, and "blindly" goes.
+4. **What Claude noticed.** Up to three slides of funny things you typed at Claude Code: a poster of your prompts, a chat, or a terminal log of Claude calling a tool named Human. "Good boy." Then *Don't worry.*: a word cloud of the words you misspell at Claude, and an achievement for it.
+5. **Your habits.** Your fastest merge, with the pull request itself, among one slide per theme that has anything in it:
+   - *Self-Service*: approvals faster than humanly readable, and friends.
+   - *Vibe Coding Best Practices*: a checklist of the practices you follow, such as "If git objects, --force.", each ticked and stamped with your number. "Work-life balance" is crossed out. "Fully compliant."
+   - *In Writing*: your longest run of fixes that fixed the fix before them, as a git log that goes in circles.
+   - *The Graveyard*: tombstones for your ghost repos, your rotting PRs and the reviews you ignored.
+
+   A spotless year gets one slide instead: "Nothing to report."
+6. **The Reveal.** Your class, as a collectible card: your shame score is its power, and your New Year's resolution is its only quest. The worse the year, the shinier the foil.
+7. **Your badges.** The same card, turned over: a badge for everything we noticed, best first, in gold, silver and bronze. Pick one to see what you did to earn it.
+8. **Share.** Save or copy any slide as an image signed with your handle, copy a humblebrag to go with it, or save the whole deck as a PDF that LinkedIn shows as a slideshow. **Brag about this** on a slide brings you here with that slide picked.
 
 **Show me the damage** (on the last slide, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
 
@@ -96,7 +111,7 @@ pnpm cli:help                                # every option
 - **Claude sightings are filtered hard.** A prompt is only eligible if it is short, single-line, typed by you, made of common words, and free of names, paths, URLs, numbers, secrets and sensitive topics. Anything doubtful is dropped, not redacted. Project names, session ids and paths are never emitted.
 - **Misspellings are single words.** A word is listed only when it is one slip away from an everyday English word, so names, secrets and client terms stay out. The rest of the prompt is never emitted, and the words show only on their slide and in its image, if you share it.
 - **Quotes are sanitized** (secret redaction, email masking, profanity masking, 140-character cap). `--no-quotes` drops them entirely.
-- **Images of slides** show what the slide shows, and you see them before you share them: your prompts, your misspellings, public repo names, pull request titles and commit subjects. Anything from a private repo is left out.
+- **Images of slides**, and the PDF made of them, show what the slides show, and you see them before you share them: your prompts, your misspellings, public repo names, pull request titles and commit subjects. Anything from a private repo is left out.
 - **The highlights card** and the copied text never include repo names, receipts, other people's logins or any quote.
 - **`--json` output can contain private repository names and titles.** Use `--gh-redact-private` before sharing it.
 - GitHub responses may be cached for 12 hours in your user cache directory (files are `0600`); disable with `--no-gh-cache`.
