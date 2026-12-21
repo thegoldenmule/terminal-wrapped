@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { GitHubShameId, GitHubStats, ShameItem, Stats, StoryMonth } from '../api/types.ts';
 import { topArtists } from './artists.ts';
+import { badgesFor } from './badges.ts';
 import { busiestDays } from './calendar.ts';
 import { COPY, safeCallbacks, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
-import { buildSlides, CLAUDE_SLIDES_MAX, frameOf, PARKED_SIGHTINGS, slideNumberOf, storyMarks, type Slide } from './slides.ts';
+import { buildSlides, CLAUDE_SLIDES_MAX, frameOf, PARKED_SIGHTINGS, PARKED_SOLOS, slideNumberOf, storyMarks, type Slide } from './slides.ts';
 import { MISSPELLINGS_MIN } from './wordCloud.ts';
 import { interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
 
@@ -47,8 +48,8 @@ test('full mock: the deck order of the spec', () => {
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 3);
   assert.equal(k.filter((x) => x === 'graveyard').length, 1);
-  assert.deepEqual(k.filter((x) => x === 'solo' || x === 'solo-beat'), ['solo', 'solo-beat']);
-  assert.ok(k.length >= 13 && k.length <= 18, `13–18 slides, got ${k.length}`);
+  assert.deepEqual(k.filter((x) => x === 'solo' || x === 'solo-beat'), ['solo-beat']);
+  assert.ok(k.length >= 12 && k.length <= 17, `12–17 slides, got ${k.length}`);
   assert.equal(k[k.indexOf('announcement') + 1], 'sighting', 'Claude comes right after the announcement');
   for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona', 'day', 'artists', 'byline']) {
     assert.ok(!(k as string[]).includes(cut), cut);
@@ -184,22 +185,20 @@ function withBeats(g: GitHubStats, ids: string[]): GitHubStats {
   return copy;
 }
 
-test('solos: cowboy-merge and blink-merge get a slide each; lgtm-huge has none, in Self-Service or anywhere', () => {
+test('solos: blink-merge gets a slide; cowboy-merge (parked) and lgtm-huge have none, in Self-Service or anywhere', () => {
   for (const t of OFFENSE_THEMES) {
     for (const id of ['cowboy-merge', 'lgtm-huge']) assert.ok(!(t.offenses as string[]).includes(id), `${t.id} ${id}`);
     assert.ok(!t.beats.includes('blink-merge'), t.id);
   }
   const g = withItems([item('cowboy-merge', 1, { receipts: [{ source: 'github', label: 'me/a#1' }, { source: 'github', label: 'me/a#2' }] }), item('lgtm-huge', 2)]);
   const slides = buildSlides({ github: g });
-  const cowboy = slides.find((s) => s.key === 'solo-cowboy-merge');
-  assert.ok(cowboy && cowboy.kind === 'solo' && cowboy.heading === '3 things');
   const blink = slides.find((s) => s.key === 'solo-blink-merge');
   assert.ok(blink && blink.kind === 'solo-beat');
   assert.equal(blink.heading, COPY.blinkTitle);
   assert.equal(blink.beat.headline, 'Merged 13 seconds after opening.');
   assert.equal(blink.beat.body, 'A thorough review, by hummingbird standards.');
   // pr-jump on its own does not make a Self-Service slide: it needs an offense
-  assert.deepEqual(section(slides), ['cowboy-merge', 'blink-merge']);
+  assert.deepEqual(section(slides), ['blink-merge']);
 });
 
 test('the offense section: solos and themes interleave, absent ones skipped', () => {
@@ -215,7 +214,6 @@ test('the offense section: solos and themes interleave, absent ones skipped', ()
     item('ai-coauthor', 8),
   ]);
   assert.deepEqual(section(buildSlides({ github: real })), [
-    'cowboy-merge',
     'rules',
     'blink-merge',
     'in-writing',
@@ -227,13 +225,13 @@ test('the offense section: solos and themes interleave, absent ones skipped', ()
   );
 
   // the mock: a Self-Service remainder
-  assert.deepEqual(section(deck(mock)), ['cowboy-merge', 'self-service', 'blink-merge', 'rules', 'in-writing', 'graveyard']);
+  assert.deepEqual(section(deck(mock)), ['self-service', 'blink-merge', 'rules', 'in-writing', 'graveyard']);
 
   // a missing solo closes the gap; solos left over run on after the themes
   const noBlink = withBeats(real, []);
-  assert.deepEqual(section(buildSlides({ github: noBlink })), ['cowboy-merge', 'rules', 'in-writing', 'graveyard']);
+  assert.deepEqual(section(buildSlides({ github: noBlink })), ['rules', 'in-writing', 'graveyard']);
   const oneTheme = withItems([item('cowboy-merge', 1), item('ghost-towns', 2)]);
-  assert.deepEqual(section(buildSlides({ github: oneTheme })), ['cowboy-merge', 'graveyard', 'blink-merge']);
+  assert.deepEqual(section(buildSlides({ github: oneTheme })), ['graveyard', 'blink-merge']);
   assert.deepEqual(interleave(['a', 'b', 'c'], [1, 2, 3, 4]), ['a', 1, 'b', 2, 'c', 3, 4]);
   assert.deepEqual(interleave([], [1, 2]), [1, 2]);
   assert.deepEqual(interleave(['a', 'b'], []), ['a', 'b']);
@@ -243,11 +241,32 @@ test('the offense section: only solos means no Self-Service slide, and no clean 
   const g = withItems([item('cowboy-merge', 1)]);
   const k = buildSlides({ github: g }).map((s) => s.kind);
   assert.ok(!k.includes('offense-theme') && !k.includes('clean'));
-  assert.deepEqual(section(buildSlides({ github: g })), ['cowboy-merge', 'blink-merge']);
+  assert.deepEqual(section(buildSlides({ github: g })), ['blink-merge']);
   // only the blink-merge beat still counts as something to report
   const beatOnly = withItems([]);
   assert.deepEqual(section(buildSlides({ github: beatOnly })), ['blink-merge']);
   assert.ok(!buildSlides({ github: beatOnly }).some((s) => s.kind === 'clean'));
+});
+
+test('cowboy-merge is parked: no slide, nothing in its place, the others keep their order and colours, and it still counts', () => {
+  assert.deepEqual(PARKED_SOLOS, ['cowboy-merge']);
+  // still a solo as far as the section goes: emptying the list brings the slide back
+  const [first] = offenseSection(mock.github!);
+  assert.ok(first.type === 'solo' && first.kind === 'offense' && first.item.id === 'cowboy-merge');
+  assert.ok(!deck(mock).some((s) => s.kind === 'solo'));
+  // blink-merge is as it was: after the first theme, in the same colour
+  const slides = deck(mock);
+  const blink = slides.findIndex((s) => s.key === 'solo-blink-merge');
+  assert.equal(slides[blink - 1].key, 'theme-self-service');
+  assert.equal(slides[blink].theme, 'cobalt');
+  // the post still has its number, and it is a badge
+  const exact = clone(mock);
+  exact.github!.shame.items.find((i) => i.id === 'cowboy-merge')!.basis = 'exact';
+  assert.match(deck(exact).find((s) => s.kind === 'announcement')!.heading, /^37 blindly merged/);
+  assert.ok(badgesFor(mock.github!, mock.testimony).some((b) => b.key === 'cowboy-merge'));
+  // the only offense: no slide of its own, but not "Nothing to report."
+  const only = withBeats(withItems([item('cowboy-merge', 1)]), []);
+  assert.deepEqual(buildSlides({ github: only }).map((s) => s.kind), ['intro', 'episodes', 'announcement', 'reveal', 'badges', 'share']);
 });
 
 test('the offense section: neighbours differ in colour whichever solos and themes exist', () => {

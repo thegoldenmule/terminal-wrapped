@@ -19,7 +19,7 @@ Precedence: this file > `wrapped-redesign.md` > `roast-contract.md`. The data co
 - **A light year still reads well.** Volume jokes switch off below their thresholds, and the fallbacks tease the habit.
 - **Chrome is copy too:** buttons, eyebrows, counters, empty states, loading, errors and the "See everything" view all get the voice. The one exception is accessibility text (aria labels, "Slide 3 of 14: …"), which stays plain.
 
-## 2. The deck (13–18 slides with full data)
+## 2. The deck (12–17 slides with full data)
 
 Each slide appears only when its data exists. Order:
 
@@ -81,7 +81,7 @@ Each slide appears only when its data exists. Order:
      - Always on ink, which no neighbour uses. The words pop in one by one; reduced motion: all at once. Screen readers get the words as a plain list.
 5. **The offense section.** Solo jokes spread between themed slides.
    - **Solos**, one joke each, one big number, no receipt (except blink-merge's pull request card), no "Also:" lines, in order:
-     - **cowboy-merge**: its stat on top with a count-up (the slide's heading), its `shareLine` under it as the punchline, then "Brag about this". The number is every unreviewed self-merge; the summary says how many were in repos where other people work and how many weren't;
+     - **cowboy-merge**, parked for now (owner's request, 2026-12-21: The Announcement already has the number): no slide (`PARKED_SOLOS` in `lib/slides.ts`), and nothing in its place; the other slides keep their order and colours. It is still a badge, in the score, in the post and on See everything. When it is back: its stat on top with a count-up (the slide's heading), its `shareLine` under it as the punchline, then "Brag about this". The number is every unreviewed self-merge; the summary says how many were in repos where other people work and how many weren't;
      - **blink-merge** (a full story beat): an award title on top, "Your most thorough review" (the heading, page copy), the beat's headline under it, the body as the punchline. Then the pull request itself pops onto the slide, a small card that looks like GitHub (light theme): repo, title and number, the purple Merged badge, and a timeline, "Opened this pull request", "Merged 13 seconds later". Only what the beat's receipt says: no approvals, reviewers, checks or line counts. No title, no card;
    - **Themes.** Each theme's best-ranked item is the hero: its `shareLine` is the headline, its stat the punchline with a count-up, no receipt, up to 2 "Also:" lines (title + stat) from other items in the theme, and "Brag about this". A theme with no offenses is skipped. Themes, in order (fixed map in the web app; ids not listed appear only in See everything):
      - **Self-Service**: offenses rubber-stamp, bot-babysitter, terminal-approvals, approved-then-reverted; beat pr-jump folded in ("Somebody found the button.").
@@ -99,7 +99,7 @@ Each slide appears only when its data exists. Order:
        - Plain-text heading, for screen readers: every stat, "12 ghost repos, 4 PRs rotting, 5 reviews ignored".
        - Animation: the stones rise out of the ground one after the other, each number counts up as its stone lands, then a ghost looks out. Reduced motion: all there at once.
      - **Left on Read** is cut (owner's request, 2026-12-21): ignored-reviews is a tombstone; ghosted-issues, rejected-issues and changes-requested are on See everything only.
-   - **Order.** solo 1, theme 1, solo 2, theme 2, theme 3, …, skipping any that are absent and running on with whatever is left. With both solos, no Self-Service remainder and three themes: cowboy-merge, Vibe Coding Best Practices, blink-merge, In Writing, The Graveyard.
+   - **Order.** solo 1, theme 1, solo 2, theme 2, theme 3, …, skipping any that are absent and running on with whatever is left. With both solos, no Self-Service remainder and three themes: cowboy-merge (parked, so left out), Vibe Coding Best Practices, blink-merge, In Writing, The Graveyard.
    - **Nothing at all.** With no solos, no themes and no offense of any kind (one without a slide still counts as something to report), one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
 6. **The Reveal.** The user's class as a collectible game card, alone on a dark stage with light rays. It must look like no other slide, and say little: no "with a side of", no score kicker, no callbacks (See everything keeps them).
    - "After careful review, HR has classified you as…" appears first and small, on its own. Then the card is dealt face down and flips over; the line is gone by then. It plays on every visit, except coming back from the badges. Going on while it plays finishes it at once.
@@ -127,7 +127,7 @@ Each slide appears only when its data exists. Order:
     - A short status line after saving or copying; its room is always there, so nothing moves.
     - Fits without scrolling. Plain-text heading, for screen readers only: "Your share card".
 
-**Cut from the deck:** Minimum Viable Management (parked, see 4), The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything, with its card, and in the score, and joins no theme), the blind approvals (`lgtm-huge`, cut and kept the same way; nothing replaces it), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
+**Cut from the deck:** Minimum Viable Management (parked, see 4), the unreviewed self-merges (`cowboy-merge`, parked, see 5), The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything, with its card, and in the score, and joins no theme), the blind approvals (`lgtm-huge`, cut and kept the same way; nothing replaces it), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
 
 ## 3. Chrome strings
 

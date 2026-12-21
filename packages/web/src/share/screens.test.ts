@@ -28,7 +28,9 @@ test('every slide can be shared but the cold open and Share itself, in deck orde
 });
 
 test('"Brag about this" on See everything: the slide that leads with the offense, else its card', () => {
-  assert.deepEqual(choiceForOffense(slides, 'cowboy-merge'), { card: 'slide', key: 'solo-cowboy-merge' });
+  assert.deepEqual(choiceForOffense(slides, 'rubber-stamp'), { card: 'slide', key: 'theme-self-service' });
+  // its slide is parked
+  assert.deepEqual(choiceForOffense(slides, 'cowboy-merge'), { card: 'offense', chargeId: 'cowboy-merge' });
   assert.deepEqual(choiceForOffense(slides, 'stale-prs'), { card: 'slide', key: 'theme-graveyard' });
   assert.deepEqual(choiceForOffense(slides, 'ai-coauthor'), { card: 'offense', chargeId: 'ai-coauthor' });
 });
@@ -41,9 +43,12 @@ test('the copied text: the slide\'s heading and share line, signed, and no repo 
   assert.equal(text('badges'), `${opening}Humbled to announce: my ${sample.github.shame.items.length + 1} badges. Agree? #grateful #shipping`);
   assert.ok(text('solo-blink-merge').startsWith(`${opening}Humbled to announce: my most thorough review. Merged `));
   assert.match(text('solo-blink-merge'), /Merged 13 seconds after opening\*\. Agree\?/);
-  const cowboy = slides.find((s) => s.kind === 'solo') as Extract<Slide, { kind: 'solo' }>;
-  assert.ok(text(cowboy.key).includes(`${cowboy.item.stat}*. ${cowboy.item.shareLine}`));
-  assert.match(text(cowboy.key), /\* from a sample/);
+  // a solo offense: parked for now, so made here
+  const item = sample.github.shame.items.find((i) => i.id === 'cowboy-merge')!;
+  const cowboy: Slide = { key: 'solo-cowboy-merge', kind: 'solo', theme: 'pink', heading: item.stat, item };
+  const copied = choiceText({ card: 'slide', key: cowboy.key }, [...slides, cowboy], data);
+  assert.ok(copied.includes(`${item.stat}*. ${item.shareLine}`));
+  assert.match(copied, /\* from a sample/);
 
   const forbidden = [
     ...sample.testimony.sightings.flatMap((s) => [s.quote, ...(s.quotes ?? [])]),

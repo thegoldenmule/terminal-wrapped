@@ -5,7 +5,7 @@
  * Order (a slide appears only when its data exists):
  *   cold open → Episodes → The Announcement →
  *   up to 3 Claude slides (poster, chat, terminal; minus PARKED_SIGHTINGS), the misspellings after
- *   the first → the offense section: solo jokes (cowboy-merge, blink-merge) interleaved with the themed slides (or Suspiciously Clean)
+ *   the first → the offense section: solo jokes (blink-merge; cowboy-merge is in PARKED_SOLOS) interleaved with the themed slides (or Suspiciously Clean)
  *   → The Reveal → its badges (the same card, turned over) → Share.
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
  *
@@ -14,7 +14,7 @@
  * The Graveyard is always night and The Reveal always arena; neither is in the cycle.
  */
 
-import type { Basis, GitHubStats, Misspelling, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
+import type { Basis, GitHubShameId, GitHubStats, Misspelling, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
 import { badgesFor } from './badges.ts';
 import type { SpineMark } from './calendar.ts';
@@ -77,6 +77,14 @@ export const CLAUDE_SLIDES_MAX = CLAUDE_LAYOUTS.length;
  */
 export const PARKED_SIGHTINGS: readonly SightingType[] = ['minimum-viable-management'];
 
+/**
+ * Solo jokes with no slide for now: the owner parked cowboy-merge ("n unreviewed self-merges") on
+ * 2026-12-21, as The Announcement already leads with that number. Its place stays empty: the other
+ * slides keep their order and colours. Empty this list to bring it back; the slide itself is still
+ * SoloSlide in OffenseSlides.tsx. The offense is still a badge, in the score and on See everything.
+ */
+export const PARKED_SOLOS: readonly GitHubShameId[] = ['cowboy-merge'];
+
 export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   const slides: Slide[] = [];
   let chapter = 0;
@@ -119,6 +127,7 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
       continue;
     }
     const theme = isPractices(e) ? PRACTICES_COLOUR : nextTheme();
+    if (e.type === 'solo' && e.kind === 'offense' && PARKED_SOLOS.includes(e.item.id)) continue;
     if (e.type === 'theme') {
       const heading = isPractices(e) ? COPY.practicesHeading(github.meta.period.label) : e.hero.shareLine;
       slides.push({ key: `theme-${e.def.id}`, kind: 'offense-theme', theme, heading, def: e.def, hero: e.hero, also: e.also });
