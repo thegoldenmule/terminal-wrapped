@@ -4,7 +4,9 @@
  */
 
 import { motion, useReducedMotion } from 'motion/react';
+import { COPY } from '../../lib/copy';
 import { linkedInShareUrl } from '../../lib/linkedInShare';
+import { ALL_HASH } from '../../lib/route';
 import { POP, REVEAL } from './styles';
 import type { CSSProperties, ReactNode } from 'react';
 
@@ -50,6 +52,15 @@ export function SlideHeading({ id, children, className = '' }: { id: string; chi
     <h2 id={id} data-slide-heading tabIndex={-1} className={`break-words focus:outline-none ${className}`}>
       {children}
     </h2>
+  );
+}
+
+/** "Show me the damage": the small text link to See everything. */
+export function SeeAllLink() {
+  return (
+    <a href={ALL_HASH} className="focus-ring inline-block rounded-sm py-1 text-sm font-bold text-muted underline underline-offset-4 hover:text-fg">
+      {COPY.seeAll}
+    </a>
   );
 }
 

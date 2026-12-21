@@ -14,7 +14,7 @@ import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
 import { CalendarSpine } from '../../story/CalendarSpine';
 import { RichText } from '../../text/RichText';
-import { LinkedInShareLink, Reveal, SlideHeading } from '../parts';
+import { LinkedInShareLink, Reveal, SeeAllLink, SlideHeading } from '../parts';
 import { DISPLAY, LEAD, PRIMARY } from '../styles';
 
 /** A headline that starts with a number gets the big count-up; anything else is display type. */
@@ -95,7 +95,8 @@ export function IntroSlide({ github, headingId, onStart }: { github?: GitHubStat
   );
 }
 
-export function ConnectSlide({ headingId, hasClaude }: { headingId: string; hasClaude: boolean }) {
+/** `hasNotes`: See everything has Claude's notes to show, and this deck has no other way there. */
+export function ConnectSlide({ headingId, hasClaude, hasNotes }: { headingId: string; hasClaude: boolean; hasNotes: boolean }) {
   return (
     <div>
       <Reveal>
@@ -117,6 +118,11 @@ export function ConnectSlide({ headingId, hasClaude }: { headingId: string; hasC
       {hasClaude && (
         <Reveal as="p" className="mt-8 text-lg font-semibold text-muted">
           {COPY.noGitHubClaude}
+        </Reveal>
+      )}
+      {hasNotes && (
+        <Reveal className="mt-4">
+          <SeeAllLink />
         </Reveal>
       )}
     </div>

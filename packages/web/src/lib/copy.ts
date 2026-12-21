@@ -13,7 +13,6 @@ export const COPY = {
   seeAll: 'Show me the damage',
   allTitle: 'The full damage.',
   back: 'Back to the slideshow',
-  close: "I've seen enough",
   brag: 'Brag about this',
   also: 'Also:',
   noGitHubTitle: 'Nothing to make fun of yet.',

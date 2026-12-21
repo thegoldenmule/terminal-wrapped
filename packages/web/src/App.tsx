@@ -118,7 +118,6 @@ function Wrapped({ stats }: { stats: Stats }) {
           current={current}
           onGo={goSlide}
           brand={brand}
-          onSeeAll={seeAll}
           render={(slide, headingId) => <SlideContent slide={slide} headingId={headingId} ctx={ctx} />}
         />
       )}

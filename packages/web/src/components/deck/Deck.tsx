@@ -24,7 +24,6 @@ export interface DeckProps {
   onGo(n: number): void;
   /** "GitHub Wrapped 2026" */
   brand: string;
-  onSeeAll(): void;
   render(slide: Slide, headingId: string): ReactNode;
 }
 
@@ -33,7 +32,7 @@ const SWIPE_PX = 50;
 const DRAG_PX = 10;
 const WIDE = new Set<Slide['kind']>(['share', 'misspellings', 'episodes', 'offense-theme', 'solo', 'solo-beat']);
 
-export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckProps) {
+export function Deck({ slides, current, onGo, brand, render }: DeckProps) {
   const reduce = useReducedMotion();
   const count = slides.length;
   const slide = slides[current - 1];
@@ -184,25 +183,12 @@ export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckPro
             </span>
           ))}
         </div>
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-4 flex items-baseline justify-between gap-3">
           <p className="min-w-0 truncate text-sm font-black tracking-tight sm:text-base">{brand}</p>
-          <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            <p className="px-1 text-xs font-bold tabular-nums text-muted sm:text-sm">
-              <span className="sr-only">Slide {current} of {count}</span>
-              <span aria-hidden="true">{current >= count ? COPY.lastSlide(count) : `${current} / ${count}`}</span>
-            </p>
-            <button
-              type="button"
-              onClick={onSeeAll}
-              aria-label="I've seen enough: close the slideshow"
-              className="focus-ring flex h-9 items-center gap-2 rounded-full px-2 text-sm font-bold hover:bg-fg hover:text-bg sm:px-3"
-            >
-              <span className="hidden sm:inline">{COPY.close}</span>
-              <span aria-hidden="true" className="text-xl leading-none">
-                ×
-              </span>
-            </button>
-          </div>
+          <p className="shrink-0 text-xs font-bold tabular-nums text-muted sm:text-sm">
+            <span className="sr-only">Slide {current} of {count}</span>
+            <span aria-hidden="true">{current >= count ? COPY.lastSlide(count) : `${current} / ${count}`}</span>
+          </p>
         </div>
       </header>
 

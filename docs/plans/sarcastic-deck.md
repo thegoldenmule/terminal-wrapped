@@ -129,10 +129,9 @@ Each slide appears only when its data exists. Order:
 | See everything (link) | "Show me the damage" |
 | See everything (page title) | "The full damage." |
 | See everything (back link) | "Back to the slideshow" |
-| Close / exit | "I've seen enough" |
 | Counter on the last slide | "{n} / {n}. You made it." |
 | Per-offense share button | "Brag about this" |
-| No GitHub | "Nothing to make fun of yet. Run `gh auth login` and come back." |
+| No GitHub | "Nothing to make fun of yet. Run `gh auth login` and come back." With Claude's notes to show, also a small "Show me the damage" link |
 | Not the viewer's own year | "This is @{login}'s year. You're only looking." |
 | Download button | "Save image" |
 | Copy-text button | "Copy the humblebrag" |

@@ -44,7 +44,7 @@ Each slide appears only when its data exists, so a full year runs 11 to 15 slide
 6. **The Reveal.** Your class, as a collectible card that flips over: "The Undertaker", with your shame score as its power, a rarity to match, and your New Year's resolution as its only quest. The worse the year, the shinier the foil.
 7. **Share.** Summary, Story or one offense, as a PNG or a humblebrag to paste. Your handle and quotes are left off unless you tick them.
 
-**Show me the damage** (on the last slide, or **I've seen enough** at the top right, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
+**Show me the damage** (on the last slide, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
 
 ## What each source feeds
 

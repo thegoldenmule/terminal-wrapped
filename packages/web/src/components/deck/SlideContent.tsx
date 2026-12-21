@@ -31,7 +31,7 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
     case 'intro':
       return <IntroSlide github={github} headingId={headingId} onStart={ctx.onNext} />;
     case 'connect':
-      return <ConnectSlide headingId={headingId} hasClaude={!!testimony} />;
+      return <ConnectSlide headingId={headingId} hasClaude={!!testimony} hasNotes={!!testimony?.sightings.length} />;
     case 'sighting':
       return <ClaudeSlide sighting={slide.sighting} layout={slide.layout} headingId={headingId} />;
     case 'misspellings':
