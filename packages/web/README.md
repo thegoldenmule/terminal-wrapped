@@ -8,7 +8,7 @@ The React page the CLI serves. It fetches `/stats.json` (the `Stats` model in `s
 pnpm dev:web            # from the repo root: Vite at http://localhost:5173
 ```
 
-The dev server serves `public/stats.json`, an invented mock that exercises every slide: all five offense themes, 18 offenses, both bases (`exact` and `sample`), a private receipt, five Claude sightings (the first three carry invented `quotes` lists; the first gets the poster, the third the terminal; the second is Minimum Viable Management, with invented `quoteToolCalls` and `tally`, but it is parked and has no slide) and a full calendar.
+The dev server serves `public/stats.json`, an invented mock that exercises every slide: all five offense themes, 18 offenses, both bases (`exact` and `sample`), a private receipt, five Claude sightings (the first three carry invented `quotes` lists; the first gets the poster, the third the terminal; the second is Minimum Viable Management, with invented `quoteToolCalls` and `tally`, but it is parked and has no slide), 24 invented misspellings and a full calendar.
 
 ## Routes
 
@@ -28,9 +28,9 @@ Query parameters, applied to the mock on the dev server only (`src/lib/devOverri
 |---|---|
 | `?slide=N` | Open on slide N (an explicit `#/N` wins) |
 | `?drop=github` | No GitHub: cold open, "Nothing to make fun of yet." with `gh auth login`, then the Claude slides |
-| `?drop=claude` | No Claude slides |
+| `?drop=claude` | No Claude slides, no misspellings |
 | `?drop=github,claude` | Cold open and the `gh auth login` slide only |
-| `?quotes=0` | Like `--no-quotes`: no quote anywhere; sightings read `[withheld]` |
+| `?quotes=0` | Like `--no-quotes`: no quote anywhere; sightings read `[withheld]`, and the misspellings slide goes |
 | `?gh=partial` | A partial run: the data notice opens by default |
 | `?gh=rest` | The REST fallback: no calendar, no fling strip, sample-based opening |
 | `?quiet=1` | A low-volume year (shape `quiet`) |
@@ -46,6 +46,7 @@ Slides are built by `buildSlides()` in `src/lib/slides.ts`. Each appears only wh
 2. **Episodes**: `story.opening` over the calendar, the busiest days that hold half the contributions lit (`busiestDays`)
 3. **The Announcement**: a parody network post (`lib/announcement.ts`). Only "**n** blindly merged pull requests taught me 3 things about B2B sales:" ("blindly merged pull request" for 1), then a muted, non-interactive "…see more" where the feed cuts it off, and "👏 Claude, Codex, Gemini and 0 humans" (fixed copy). No merges, no slide
 4. **Claude slides**: the first three sightings, one slide each, except the types in `PARKED_SIGHTINGS` (`slides.ts`): Minimum Viable Management, parked by the owner on 2026-12-21, has no slide for now. Nothing moves up into its place and the others keep their layouts; See everything still shows it, and its slide code stays. The sighting title is the huge headline; the prompt and Claude's caption sit under it. Each position has its own layout (`CLAUDE_LAYOUTS` in `slides.ts`): **poster** (the title gigantic and centred, then a carousel of every prompt of that kind from `Sighting.quotes`: it turns on its own after 2.5s + 60ms a character, 3–9s, pauses on hover and focus, stops once you press "Previous quote"/"Next quote", shows "2 / 6", and stands still under reduced motion; no caption; timing in `lib/claudeQuotes.ts`), **chat** (a sent bubble, "Read 2:14 AM", "Claude is typing…", the caption as the reply; with several `quotes`, a thread: the bubbles arrive 0.9–1.4s apart in a fixed-height box that scrolls up, only the first with a time, then the reply and **Replay**; all at once under reduced motion; with a `tally` (Minimum Viable Management) a work thread instead: each prompt a small sent bubble answered by a big Claude block, "⚙ 63 tool calls", as wide as its share of the thread's largest (at least 30%) and counting up, then the tally in big type, "You did this **9** times. **21 words** from you. **412 tool calls** from Claude. That's **20** tool calls per word." (the mock), and **Replay**; no typing indicator, no caption; logic in `lib/claudeQuotes.ts`), **terminal** (an ink terminal panel logging tool calls to Human, one per quote: `⏺ Human(…)` then `⎿  "prompt"`, printed 0.7–1.2s apart and scrolling up in a fixed-height panel, then `✻ caption`, and **Replay** when there is more than one; no count; on The Trained Human the caption, "Good boy.", is the punchline: an extra 0.7s beat, then much bigger than the log; all at once under reduced motion). No hiding, no extras; later sightings are on See everything
+   - **The misspellings** (`slides/MisspellingsSlide`) come right after the first Claude slide, or after The Announcement when there are no sightings. They are not a sighting and change no pick, layout or colour. "Don't worry." / "Daddy Claude will handhold your slowly dulling mind." beside a cloud (under it on narrow screens) of `testimony.misspellings`, sized by count, with no number anywhere. Fewer than 8 (`MISSPELLINGS_MIN`): no slide. Always `ink`; word colours are `CLOUD_COLOURS`. `lib/wordCloud.ts` places the words (pure, deterministic, tested; the component measures them on a canvas) as large as the box allows, never under 18px, leaving out the least frequent when they don't fit. The words pop in; under reduced motion they are all there at once. The cloud is `aria-hidden`, with a plain-text list for screen readers
 5. **The offense section** (`lib/themes.ts`, `offenseSection`): solo jokes interleaved with themed slides, solo, theme, solo, theme, solo, theme, theme…, skipping any that are absent
    - **Solos**, in order: `cowboy-merge` (stat on top as the heading, share line under it, **Brag about this**; no receipt), the `blink-merge` beat (award title "Your most thorough review" as the heading, the beat's headline under it, body as the punchline), `lgtm-huge`
    - **Themes**, in order Self-Service (what is left of it), Vibe Coding Best Practices, In Writing, The Graveyard, Left on Read: the best-ranked offense's share line, its stat, up to two "Also:" lines (other offenses and folded-in beats), **Brag about this**; no receipt (receipts stay in See everything)
@@ -68,7 +69,7 @@ Accessibility: each slide is a `<section>` labelled by its heading. On every cha
 App                          loads stats; owns the route and the share selection
 ├─ deck/Deck                 progress bar, header, tap/keys/swipe, slide transitions, live region
 │  ├─ deck/SlideFrame        full-screen section, themed colour block, background shape, wipe
-│  └─ deck/SlideContent      slide kind → slides/{Story,Claude,Offense,End}Slides, slides/PracticesSlide
+│  └─ deck/SlideContent      slide kind → slides/{Story,Claude,Offense,End}Slides, slides/{Practices,Misspellings}Slide
 └─ all/AllView               #/all "The full damage.": year (calendar, beats, top artists, the fine print), Claude, offenses, personality, share
 ```
 

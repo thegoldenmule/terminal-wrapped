@@ -39,7 +39,7 @@ Each slide appears only when its data exists, so a full year runs 12 to 16 slide
 1. **Cold open.** "GitHub Wrapped {year}", @you and the dates in small print. "We read the whole year. You weren't careful."
 2. **Episodes.** The opening line ("3,209 contributions. Half in 39 days.") over your contribution calendar, with the busiest days lit.
 3. **The Announcement.** A parody professional-network post: "1,234 blindly merged pull requests taught me 3 things about B2B sales:", cut off at "…see more". Liked by Claude, Codex, Gemini and 0 humans.
-4. **Claude slides.** Up to three kinds of funny things you typed at Claude Code, one slide each under a huge title: a poster that turns through your prompts, a chat with Claude's reply, or a terminal log of Claude calling a tool named Human ("Good boy."). Your shortest orders, *Minimum Viable Management*, have no slide for now; they are still on the full page.
+4. **Claude slides.** Up to three kinds of funny things you typed at Claude Code, one slide each under a huge title: a poster that turns through your prompts, a chat with Claude's reply, or a terminal log of Claude calling a tool named Human ("Good boy."). Your shortest orders, *Minimum Viable Management*, have no slide for now; they are still on the full page. After the first comes *Don't worry.*: a word cloud of every word you misspell at Claude.
 5. **Your habits.** A few one-joke slides (unreviewed self-merges, the fastest merge, blind LGTMs) spread between one slide per theme that has anything in it: *Self-Service*, *Vibe Coding Best Practices*, *In Writing*, *The Graveyard* and *Left on Read*. A theme leads with its worst offense and up to two "Also:" lines, with a **Brag about this** share button; *Vibe Coding Best Practices* is a rulebook with every rule you broke struck out. A spotless year gets one slide instead: "Nothing to report."
 6. **The Reveal.** Your GitHub personality ("The Undertaker, with a side of The Outlaw"), your shame score, and your New Year's resolution.
 7. **Share.** Summary, Story or one offense, as a PNG or a humblebrag to paste. Your handle and quotes are left off unless you tick them.
@@ -51,7 +51,7 @@ Each slide appears only when its data exists, so a full year runs 12 to 16 slide
 | Source | Where it reads from | What it feeds | Skip with |
 |---|---|---|---|
 | GitHub (required) | your [`gh`](https://cli.github.com/) CLI, using its login | the story, every offense, the score, the persona, the share cards | `--no-gh` (leaves only the Claude slides) |
-| Claude Code | `~/.claude/projects/**/*.jsonl` (or `--claude-dir`) | the Claude slides only: your funniest prompts, never metrics | `--no-claude` |
+| Claude Code | `~/.claude/projects/**/*.jsonl` (or `--claude-dir`) | the Claude slides only: your funniest prompts and your misspellings, never metrics | `--no-claude` |
 | Shell history | `[historyPath]`, or auto-detected from `$SHELL` | a few GitHub jokes only: `gh pr merge --admin`, approving PRs from the terminal, watching CI, `git push --force` | `--no-shell` |
 
 GitHub Wrapped needs GitHub. Without GitHub data and Claude sightings it exits with `Nothing to make fun of yet. GitHub Wrapped needs GitHub: install gh and run 'gh auth login'.` Shell history alone is not enough.
@@ -78,7 +78,7 @@ The default period is the last 365 days. `--year`, `--since` and `--until` chang
 | `--no-claude` | Skip Claude Code transcripts (no Claude slides) |
 | `--claude-dir <path>` | Claude config dir (contains `projects/`) or the projects dir itself |
 | `--no-shell` | Skip shell history |
-| `--no-quotes` | Omit every quoted snippet (prompts, comments, commit messages) |
+| `--no-quotes` | Omit every quoted snippet (prompts, misspellings, comments, commit messages) |
 
 ```bash
 pnpm cli --year 2025                         # a calendar year
@@ -93,6 +93,7 @@ pnpm cli:help                                # every option
 - **Everything stays on your machine.** The only network traffic is your own `gh` CLI talking to GitHub. The page makes no network requests and loads no external assets. There is no telemetry and no LLM.
 - **The UI is served on `127.0.0.1` only**, from a temp directory.
 - **Claude sightings are filtered hard.** A prompt is only eligible if it is short, single-line, typed by you, made of common words, and free of names, paths, URLs, numbers, secrets and sensitive topics. Anything doubtful is dropped, not redacted. Project names, session ids and paths are never emitted.
+- **Misspellings are single words.** A word is listed only when it is one slip away from an everyday English word, so names, secrets and client terms stay out. The rest of the prompt is never emitted, and the words never reach a share card.
 - **Quotes are sanitized** (secret redaction, email masking, profanity masking, 140-character cap). `--no-quotes` drops them entirely.
 - **Share cards** never include repo names, receipts, other people's logins, your handle or quotes unless you opt in on the page.
 - **`--json` output can contain private repository names and titles.** Use `--gh-redact-private` before sharing it.

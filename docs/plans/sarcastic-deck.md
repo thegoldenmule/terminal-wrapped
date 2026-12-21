@@ -19,7 +19,7 @@ Precedence: this file > `wrapped-redesign.md` > `roast-contract.md`. The data co
 - **A light year still reads well.** Volume jokes switch off below their thresholds, and the fallbacks tease the habit.
 - **Chrome is copy too:** buttons, eyebrows, counters, empty states, loading, errors and the "See everything" view all get the voice. The one exception is accessibility text (aria labels, "Slide 3 of 14: …"), which stays plain.
 
-## 2. The deck (12–16 slides with full data)
+## 2. The deck (12–17 slides with full data)
 
 Each slide appears only when its data exists. Order:
 
@@ -69,6 +69,12 @@ Each slide appears only when its data exists. Order:
        - Timers stop when the slide leaves; coming back starts over. Reduced motion: the whole log at once. One prompt: a single entry and the caption at once, no Replay.
    - Reduced motion: the reply at once, the cursor still.
    - No metric or timestamp footer.
+   - **The misspellings** (owner's request, 2026-12-21): one more slide right after the first Claude slide, before The Trained Human. Not one of the three sightings; it changes none of their picks, layouts or colours. Without sightings it follows The Announcement.
+     - A word cloud of the words the user misspelled in their own prompts (`testimony.misspellings`), exactly as typed: big, a few weights and colours, some upright, sized by how often each occurs. No overlaps, the same on every load. When they don't all fit, the most frequent are shown.
+     - Title: "Don't worry." Under it: "Daddy Claude will handhold your slowly dulling mind." Both big: they are the punchline. Together they are the aria heading.
+     - No number anywhere (there is too little Claude data for one to impress).
+     - At least 8 different misspellings, else no slide. None under `--no-quotes`.
+     - Always on ink, which no neighbour uses. The words pop in one by one; reduced motion: all at once. Screen readers get the words as a plain list.
 5. **The offense section.** Solo jokes spread between themed slides.
    - **Solos**, one joke each, one big number, no receipt, no "Also:" lines, in order:
      - **cowboy-merge**: its stat on top with a count-up (the slide's heading), its `shareLine` under it as the punchline, then "Brag about this";
@@ -151,6 +157,8 @@ Starting material is in the idea files. Use the best lines; the CLI copy agent h
 > `Sighting.quotes` was added at the owner's request on 2026-12-20: every prompt of the sighting's type that passed the same gate and masking as `quote`, best first, de-duplicated, at most 8, starting with `quote`; absent under `--no-quotes`; never on share cards.
 >
 > `Sighting.quoteToolCalls` and `Sighting.tally` were added at the owner's request on 2026-12-21, and the Minimum Viable Management threshold was lowered from 40 to 20 tool calls. Both are for minimum-viable-management only and never on share cards. `quoteToolCalls`: the tool calls Claude made in reply to each of `quotes`, index for index; absent when `quotes` is. `tally`: `count`, `words` and `toolCalls` summed over every prompt of the type in the transcripts, including prompts the quote gate rejected; counts only, so present under `--no-quotes`.
+
+> `Testimony.misspellings` was added at the owner's request on 2026-12-21: `{ word, fix, count }[]`, most frequent first, then alphabetically, at most 60. Only words the user typed, only when `fix` is an everyday dictionary word; no context. Accuracy comes before recall: a doubtful word is left out. Absent under `--no-quotes`; never on share cards or in copied text. `sightings` is empty when there are too few of them but at least 8 misspellings.
 
 - Unchanged: fetching, caching, analysis, thresholds, ranking, scoring, selection, privacy rules, and `models.ts`/`types.ts`.
 - The web app may derive values from existing fields (busiest days, months at No. 1, ratios).
