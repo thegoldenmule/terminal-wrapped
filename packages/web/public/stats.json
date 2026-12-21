@@ -764,10 +764,10 @@
         {
           "id": "ghost-towns",
           "title": "Mayor of Ghost Town",
-          "stat": "83 ghost repos",
-          "summary": "**83** of your repos have not seen a push in 6+ months. **21** of them still have open issues.",
+          "stat": "57 ghost repos",
+          "summary": "**57** of your repos have not seen a push in 6+ months. **21** of them still have open issues.",
           "shareLine": "A thriving portfolio, by headcount.",
-          "count": 83,
+          "count": 57,
           "severity": 3,
           "metric": {
             "label": "longest neglected",
@@ -808,7 +808,7 @@
             }
           ],
           "basis": "exact",
-          "contribution": 28.8,
+          "contribution": 26.4,
           "rank": 1,
           "tier": "count"
         },
@@ -929,14 +929,14 @@
         {
           "id": "commit-crimes",
           "title": "Commit Message Crimes",
-          "stat": "214 crimes",
-          "summary": "**214** commit messages (36% of the ones read) are crimes against future you. **12** contain language we had to bleep.",
+          "stat": "198 crimes",
+          "summary": "**198** commit messages (33% of the ones read) are crimes against future you. **12** contain language we had to bleep.",
           "shareLine": "Future me has filed a complaint.",
-          "count": 214,
+          "count": 198,
           "severity": 2,
           "metric": {
             "label": "crime rate",
-            "value": 36,
+            "value": 33,
             "unit": "%"
           },
           "receipts": [
@@ -976,7 +976,7 @@
           ],
           "basis": "sample",
           "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
-          "contribution": 15.5,
+          "contribution": 15.3,
           "rank": 5,
           "tier": "charge"
         },

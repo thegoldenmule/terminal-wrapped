@@ -96,7 +96,7 @@ test('workWidthPct: against the largest, floored, whole percent', () => {
 });
 
 test('callsPerWord: rounded, one decimal below one half', () => {
-  assert.equal(callsPerWord({ words: 17, toolCalls: 270 }), 16); // 15.88
+  assert.equal(callsPerWord({ words: 23, toolCalls: 360 }), 16); // 15.65
   assert.equal(callsPerWord({ words: 4, toolCalls: 50 }), 13); // 12.5 rounds up
   assert.equal(callsPerWord({ words: 0, toolCalls: 20 }), 20);
   assert.equal(callsPerWord({ words: 10, toolCalls: 3 }), 0.3);
@@ -114,8 +114,8 @@ test('tallyLines: en-US numbers in bold, singulars', () => {
     "That's **1** tool call per word.",
   ]);
   assert.equal(
-    tallyLabel({ count: 6, words: 17, toolCalls: 270 }),
-    "You did this 6 times. 17 words from you. 270 tool calls from Claude. That's 16 tool calls per word.",
+    tallyLabel({ count: 8, words: 23, toolCalls: 360 }),
+    "You did this 8 times. 23 words from you. 360 tool calls from Claude. That's 16 tool calls per word.",
   );
 });
 

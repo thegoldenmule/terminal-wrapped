@@ -428,8 +428,8 @@ const ACT_BEATS: Record<Exclude<ActId, 'quiet-year'>, BeatFn[]> = {
 };
 
 /**
- * The headline number of every charge's `stat` ("104 force pushes" -> 104, "69% credit Claude" ->
- * "69%"). Secondary numbers ("4 fixes in 41 min") are units, not the charge.
+ * The headline number of every charge's `stat` ("104 force pushes" -> 104, "62% credit Claude" ->
+ * "62%"). Secondary numbers ("4 fixes in 41 min") are units, not the charge.
  */
 export function statNumbers(items: { stat: string }[]): Set<Num> {
   const out = new Set<Num>();

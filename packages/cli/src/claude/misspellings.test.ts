@@ -48,7 +48,7 @@ test('correct: names, jargon, products, slang, British spellings, contractions a
     gonna wanna kinda dunno lemme thanx gotta anyways yall
     config repo repos json yaml regex async const param params webhook kubectl subagents worktree
     flickr tumblr figma canva spotify valkey vimeo vercel supabase jupyter pydantic revolut quora
-    ayden kaylee vishal niamh sergei jorge bjorne raman
+    mavrin kaylee vishal niamh sergei jorge bjorne raman
     rebase rebased inlining serde voxel varint shader sharded embedder initializers profilers
     redeployable unmerged subfolder commonjs openid runnin checkins sooo pleaseee
     archivo consola projekt

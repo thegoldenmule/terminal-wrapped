@@ -7,7 +7,7 @@ Precedence: this file > `wrapped-redesign.md` > `roast-contract.md`. The data co
 ## 1. Voice
 
 - **Sarcastic in every line the user sees.** The voice is dry, deadpan, passive-aggressive, corporate. Picture a performance review written by someone who has read your commits. Use second person.
-- **The sarcasm is in the line itself.** A neutral number with a joke underneath fails. Write "3,218 commits say "fix". Some of them even fixed things.", not "3,218 fixes" with a caption below.
+- **The sarcasm is in the line itself.** A neutral number with a joke underneath fails. Write "1,480 commits say "fix". Some of them even fixed things.", not "1,480 fixes" with a caption below.
 - **Never say "roast"** (or roasted or roasting) anywhere a user can see it: the page, the cards, copied text, the CLI output, `--help`, or either README. Internal identifiers, file names and the branch name may keep it.
 - **No courtroom words.** The banned list is still in `wrapped-redesign.md` §1.
 - **Stay true:**

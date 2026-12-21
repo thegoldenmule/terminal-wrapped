@@ -29,11 +29,23 @@ pids
 
 # Environment files
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
+
+# Keys and certificates
+*.pem
+*.key
 
 # TypeScript cache
 *.tsbuildinfo
+
+# Caches
+.cache/
+
+# CLI --json output (your real data); packages/web/public/stats.json is the tracked mock
+/stats.json
+/out.json
 
 # Temporary files
 tmp/

@@ -679,7 +679,7 @@ export interface ShareSectionProps {
 GitHub Wrapped 2026: the verdict is in. I'm The Outlaw, with a side of The Undertaker.
 Shame score 81/100 (Legendary Disaster)
 I. 104 force pushes
-II. 83 ghost repos
+II. 57 ghost repos
 III. 71% mention Claude
 Sentence: 90 days without --force.
 ```

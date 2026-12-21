@@ -146,7 +146,7 @@ test('copied text is the humblebrag (sarcastic-deck §4)', () => {
   g.meta.period.label = '2026';
   const items: Partial<ShameItem>[] = [
     { id: 'force-pushes', title: 'Force Push Enthusiast', stat: '104 force pushes', shareLine: 'History is whatever I say it is.', basis: 'exact', rank: 1, tier: 'count' },
-    { id: 'ghost-towns', title: 'Mayor of Ghost Town', stat: '83 ghost repos', shareLine: 'Population: zero', basis: 'exact', rank: 2, tier: 'count' },
+    { id: 'ghost-towns', title: 'Mayor of Ghost Town', stat: '57 ghost repos', shareLine: 'Population: zero', basis: 'exact', rank: 2, tier: 'count' },
     { id: 'ai-coauthor', title: 'Co-Authored-By: Robots', stat: '62% credit Claude', shareLine: 'x', basis: 'exact', rank: 3, tier: 'count' },
   ];
   g.shame.items = items.map((x) => ({ ...g.shame.items[0], ...x }) as ShameItem);
@@ -155,7 +155,7 @@ test('copied text is the humblebrag (sarcastic-deck §4)', () => {
   g.shame.persona = { id: 'outlaw', name: 'The Outlaw', line: 'x', sentence: '90 days without --force.', sideOf: 'The Undertaker' };
   const expected =
     "Thrilled to share my GitHub Wrapped 2026 🚀 I'm The Outlaw, with a side of The Undertaker. Shame score: 81 (Legendary Disaster). " +
-    "Key achievements: 104 force pushes · 83 ghost repos · 62% credit Claude. New Year's resolution: 90 days without --force. Agree? #grateful #shipping";
+    "Key achievements: 104 force pushes · 57 ghost repos · 62% credit Claude. New Year's resolution: 90 days without --force. Agree? #grateful #shipping";
   assert.equal(shareText({ card: 'summary' }, toShareData(g)), expected);
   // the story card shows up to 5; with 3 offenses it reads the same
   assert.equal(shareText({ card: 'story' }, toShareData(g)), expected);
@@ -167,13 +167,13 @@ test('copied text is the humblebrag (sarcastic-deck §4)', () => {
   g.shame.persona.sentence = '90 days without --force.';
   g.shame.items[1].basis = 'sample';
   const t = shareText({ card: 'summary' }, toShareData(g));
-  assert.ok(t.includes('· 83 ghost repos* ·'));
+  assert.ok(t.includes('· 57 ghost repos* ·'));
   assert.ok(t.endsWith(`#shipping\n${SAMPLE_NOTE}`));
   assert.ok(SAMPLE_NOTE.includes('sample'), 'sampled numbers stay labelled as samples');
   const one = shareText({ card: 'offense', chargeId: 'ghost-towns' }, toShareData(g));
   assert.equal(
     one,
-    `Thrilled to share my GitHub Wrapped 2026 🚀 Humbled to announce lowlight #2: Mayor of Ghost Town (83 ghost repos*). Population: zero. I'm The Outlaw. Agree? #grateful #shipping\n${SAMPLE_NOTE}`,
+    `Thrilled to share my GitHub Wrapped 2026 🚀 Humbled to announce lowlight #2: Mayor of Ghost Town (57 ghost repos*). Population: zero. I'm The Outlaw. Agree? #grateful #shipping\n${SAMPLE_NOTE}`,
   );
   const handled = shareText({ card: 'summary' }, toShareData(g, { handle: 'octo', quote: 'is it pushed?' }));
   assert.ok(handled.startsWith("Thrilled to share my GitHub Wrapped 2026 (@octo) 🚀 I'm The Outlaw"), handled);
