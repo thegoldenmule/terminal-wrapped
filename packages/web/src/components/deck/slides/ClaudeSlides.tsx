@@ -7,13 +7,14 @@
  *             every prompt of that kind (`Sighting.quotes`), turning on its own
  *   chat      every prompt of that kind arriving as sent bubbles, each "Read" (the first with its
  *             time), then "Claude is typing…", then the reply
- *   terminal  a dark terminal panel: "> {prompt}", then the reply as output
+ *   terminal  a dark terminal panel: a log of tool calls to "Human", each answered with a prompt,
+ *             then the reply as output
  */
 
 import { motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState, type CSSProperties, type FocusEvent } from 'react';
 import type { Sighting } from '../../../api/types';
-import { carouselMs, chatDelays, firstStep, sightingQuotes, wrapIndex } from '../../../lib/claudeQuotes';
+import { carouselMs, chatDelays, firstStep, humanCalls, sightingQuotes, terminalDelays, wrapIndex } from '../../../lib/claudeQuotes';
 import { COPY } from '../../../lib/copy';
 import { themeVars } from '../../../lib/palette';
 import type { ClaudeLayout } from '../../../lib/slides';
@@ -382,8 +383,23 @@ function Cursor() {
   );
 }
 
-/** Layout C: the terminal. The panel always wears the ink theme, so its text keeps its contrast. */
+/**
+ * Layout C: the terminal. The panel always wears the ink theme, so its text keeps its contrast.
+ * A log of tool calls to "Human", Claude Code style, one per prompt, printed 0.7–1.2s apart and
+ * scrolling up in a fixed-height panel; then Claude's caption, "{n} calls to Human" when there is
+ * more than one, and Replay. One prompt: a single entry, at once.
+ */
 function Terminal({ sighting, headingId }: ClaudeSlideProps) {
+  const reduce = useReducedMotion();
+  const quotes = useMemo(() => sightingQuotes(sighting), [sighting]);
+  const entries: (string | null)[] = quotes.length ? quotes : [null]; // null: withheld (--no-quotes)
+  const n = entries.length;
+  const [run, setRun] = useState(0);
+  const delays = useMemo(() => terminalDelays(quotes), [quotes]);
+  const step = useSteps(delays, run);
+  const shown = Math.min(step, n);
+  const done = step > n;
+  const enter = reduce ? false : { opacity: 0, y: 8 };
   return (
     <div className="min-w-0" style={COLUMN}>
       <Title
@@ -393,30 +409,48 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
         style={titleStyle(sighting.title, 12, 6.5)}
       />
       <Reveal className="mt-6 sm:mt-8">
-        <div style={themeVars('ink') as CSSProperties} className="overflow-hidden rounded-2xl bg-bg text-fg shadow-2xl">
-          <div aria-hidden="true" className="flex items-center gap-2 border-b border-line px-4 py-3">
-            {[0, 1, 2].map((i) => (
-              <span key={i} className="h-3 w-3 rounded-full bg-line" />
+        <div role="region" aria-label="Claude's calls to Human">
+          <ol className="sr-only">
+            {entries.map((q, i) => (
+              <li key={i}>Claude called Human. Human replied: {q ?? 'withheld'}</li>
             ))}
-            <span className="ml-2 font-mono text-xs text-muted">claude — zsh</span>
+            <li>Claude: {sighting.caption}</li>
+          </ol>
+          <div aria-hidden="true" style={themeVars('ink') as CSSProperties} className="overflow-hidden rounded-2xl bg-bg text-fg shadow-2xl">
+            <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="h-3 w-3 rounded-full bg-line" />
+              ))}
+              <span className="ml-2 font-mono text-xs text-muted">claude — zsh</span>
+            </div>
+            <div
+              style={n > 1 ? SCROLL_UP : undefined}
+              className={`flex flex-col justify-end gap-4 overflow-hidden px-5 py-5 font-mono sm:px-7 sm:py-6 ${n > 1 ? 'h-[clamp(9rem,26dvh,17rem)]' : ''}`}
+            >
+              {entries.slice(0, shown).map((q, i) => (
+                <motion.div key={`${run}-${i}`} initial={enter} animate={{ opacity: 1, y: 0 }} className="shrink-0 leading-snug">
+                  <p className="text-base font-bold sm:text-lg">
+                    <span className="mr-2 text-accent">⏺</span>Human(…)
+                  </p>
+                  <p className={`flex break-words ${q && q.length > 60 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'}`}>
+                    <span className="mr-3 shrink-0 pl-1 text-muted">⎿</span>
+                    <span className="min-w-0 font-bold">{q ? <>“<BleepedText text={q} />”</> : <span className="opacity-80">[withheld]</span>}</span>
+                  </p>
+                </motion.div>
+              ))}
+              {done ? (
+                <motion.p initial={enter} animate={{ opacity: 1, y: 0 }} className="shrink-0 break-words text-base leading-snug text-muted sm:text-lg">
+                  <span className="mr-2">✻</span>
+                  {sighting.caption}
+                  <Cursor />
+                </motion.p>
+              ) : null}
+            </div>
+            {n > 1 ? (
+              <p className="border-t border-line px-5 py-2 font-mono text-xs text-muted sm:px-7">{humanCalls(shown)}</p>
+            ) : null}
           </div>
-          <div className="space-y-4 px-5 py-5 font-mono sm:px-7 sm:py-6">
-            <p className={`break-words font-bold leading-snug ${sighting.quote && sighting.quote.length > 60 ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'}`}>
-              <span aria-hidden="true" className="mr-3 text-accent">
-                &gt;
-              </span>
-              <span className="sr-only">You: </span>
-              <Quote sighting={sighting} />
-            </p>
-            <p className="break-words text-base leading-snug text-muted sm:text-lg">
-              <span aria-hidden="true" className="mr-3">
-                ⏺
-              </span>
-              <span className="sr-only">Claude: </span>
-              {sighting.caption}
-              <Cursor />
-            </p>
-          </div>
+          {n > 1 ? <Replay show={done} onReplay={() => setRun((r) => r + 1)} /> : null}
         </div>
       </Reveal>
     </div>

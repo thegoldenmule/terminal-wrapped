@@ -62,7 +62,10 @@ Each slide appears only when its data exists. Order:
        - Then "Claude is typing…" and the caption as the reply, and a small "Replay" button that never moves the deck.
        - Timers stop when the slide leaves; coming back starts the thread over. Reduced motion: the whole thread and the reply at once, no animation.
        - Screen readers get the whole thread in order at once (a labelled region); bubbles are not announced one by one.
-     - **C, the terminal.** The title, then a dark terminal panel (always the ink theme, so contrast holds on any slide colour) in monospace: "> {prompt}", then the caption as output with a block cursor.
+     - **C, the terminal.** The title, then a dark terminal panel (always the ink theme, so contrast holds on any slide colour) in monospace, with the caption as output and a block cursor at the end.
+       - The panel is a log of tool calls to "Human", in the style of Claude Code's own output, one entry per prompt in `Sighting.quotes`: `⏺ Human(…)` and under it `⎿  "{prompt}"`. Entries print 0.7–1.2s apart and scroll up inside a fixed-height panel with a faded top edge, so the slide never scrolls.
+       - After the last entry, Claude's caption as `✻ {caption}` with the cursor. With more than one entry a muted status line reads "{n} calls to Human" (entries shown, no invented totals), and a small "Replay" button appears that never moves the deck.
+       - Timers stop when the slide leaves; coming back starts over. Reduced motion: the whole log at once. One prompt: a single entry and the caption at once, no count line, no Replay.
    - Reduced motion: the reply at once, the cursor still.
    - No metric or timestamp footer.
 6. **The offense section.** Solo jokes spread between themed slides.
