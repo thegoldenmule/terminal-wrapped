@@ -378,7 +378,7 @@ test('Claude: no hiding, no said-vs-did, no extras in the deck', () => {
 test('the announcement: heading is the intro; no merges, no slide', () => {
   const a = deck(mock).find((s) => s.kind === 'announcement');
   assert.ok(a && a.kind === 'announcement');
-  assert.equal(a.heading, '912 blindly merged pull requests taught me 3 things about B2B sales:');
+  assert.equal(a.heading, '912 merged pull requests taught me 3 things about B2B sales:');
   assert.deepEqual(Object.keys(a.post), ['intro']);
 
   const g = withItems([]);
