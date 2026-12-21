@@ -38,7 +38,7 @@ Each slide appears only when its data exists, so a full year runs 13 to 16 slide
 
 1. **Cold open.** "GitHub Wrapped {year}", @you and the dates in small print. "We read the whole year. You weren't careful."
 2. **Episodes.** The opening line ("3,209 contributions. Half in 39 days.") over your contribution calendar, with the busiest days lit.
-3. **The Announcement.** Your merges and reviews as a parody of a professional-network post about collaboration, with a **See translation** that does the maths.
+3. **The Announcement.** A parody professional-network post: what your merges taught you about leadership, each lesson undercut by your own numbers. Liked by Claude and 0 others.
 4. **The Byline.** Your AI as Employee of the Month, credited on however many of your commits. You are the runner-up.
 5. **Claude kept notes.** Up to three of your funniest Claude Code prompts as chat bubbles, with Claude's reply. **Hide this prompt** takes one out of the deck and off the share cards, for when you are screen sharing.
 6. **Your habits.** A few one-joke slides (unreviewed self-merges, the fastest merge, blind LGTMs) spread between one slide per theme that has anything in it: *Self-Service*, *Rules Were Present*, *In Writing*, *The Graveyard* and *Left on Read*. A theme leads with its worst offense, one example receipt, and up to two "Also:" lines, with a **Brag about this** share button. A spotless year gets one "Suspiciously Clean" slide instead.

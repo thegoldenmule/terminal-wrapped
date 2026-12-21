@@ -279,15 +279,16 @@ test('said vs did: one at most, needs a quote and the paired offense', () => {
   assert.deepEqual(ts[2].extras.map((x) => x.type), ['separation-call', 'rare-admission']);
 });
 
-test('the announcement: on the mock it is the fallback; heading is the first line; no merges, no slide', () => {
+test('the announcement: on the mock it is the leadership post; heading is the intro; no merges, no slide', () => {
   const a = deck(mock).find((s) => s.kind === 'announcement');
   assert.ok(a && a.kind === 'announcement');
-  assert.equal(a.heading, 'Humbled to share I merged 912 pull requests this year. 🙏 No further questions. Agree?');
+  assert.equal(a.heading, '912 merged pull requests taught me three things about leadership: 🧵');
+  assert.equal(a.post.lessons.length, 3);
+  assert.equal(a.post.reactions, 'Claude and 0 others');
 
-  const g = clone(mock.github!);
-  g.totals.reviewsGiven = 100;
-  const collab = buildSlides({ github: g, hidden: none }).find((s) => s.kind === 'announcement');
-  assert.equal(collab?.heading, 'Collaboration is my love language. 🤝');
+  const g = withItems([]);
+  const short = buildSlides({ github: g, hidden: none }).find((s) => s.kind === 'announcement');
+  assert.equal(short?.heading, 'Humbled to share I merged 912 pull requests this year. 🚀');
 
   g.totals.prsMerged = 0;
   assert.ok(!buildSlides({ github: g, hidden: none }).some((s) => s.kind === 'announcement'));
