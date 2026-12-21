@@ -1,7 +1,7 @@
 /**
  * "The full damage" (See everything, #/all): one scrolling page. The year (opening, calendar, every
  * shown beat with its teasers, top artists, the closing line, the fine print), Claude's notes, every
- * offense with expandable receipts, the score and personality, and the share card.
+ * offense with expandable receipts, the score and personality, and the share section.
  * `#charge-{id}` opens this view at that offense (useAnchorTarget). A button returns to the slideshow.
  * The silence and quiet-month beats are never shown.
  */
@@ -17,7 +17,9 @@ import { formatDateSpan, formatDateTime, formatMonthDay } from '../../lib/period
 import { storyMarks } from '../../lib/slides';
 import { UNSHOWN_BEATS } from '../../lib/themes';
 import { ShareSection } from '../../share/ShareSection';
-import type { ShareSelection } from '../../share/types';
+import { choiceForOffense, FIRST_CHOICE } from '../../share/screens';
+import type { Studio } from '../../share/studio';
+import type { ShareChoice } from '../../share/types';
 import { Footnote } from '../evidence/Footnote';
 import { Section } from '../layout/Section';
 import { OffenseList } from '../offenses/OffenseList';
@@ -33,6 +35,8 @@ import { RichText } from '../text/RichText';
 export interface AllViewProps {
   github?: GitHubStats;
   testimony?: Testimony;
+  /** with GitHub data */
+  studio: Studio | null;
   brand: string;
   onBack(): void;
 }
@@ -238,15 +242,16 @@ function Personality({ github }: { github: GitHubStats }) {
   );
 }
 
-export function AllView({ github, testimony, brand, onBack }: AllViewProps) {
-  const [selection, setSelection] = useState<ShareSelection>({ card: 'summary' });
+export function AllView({ github, testimony, studio, brand, onBack }: AllViewProps) {
+  const [first, setFirst] = useState<ShareChoice>(FIRST_CHOICE);
 
   useEffect(() => {
     if (!window.location.hash.startsWith('#charge-')) window.scrollTo(0, 0);
   }, []);
 
   const share = (chargeId: GitHubShameId) => {
-    setSelection({ card: 'offense', chargeId });
+    if (!studio) return;
+    setFirst(choiceForOffense(studio.slides, chargeId));
     requestAnimationFrame(() => {
       const el = document.getElementById('share');
       if (!el) return;
@@ -286,13 +291,12 @@ export function AllView({ github, testimony, brand, onBack }: AllViewProps) {
           )}
         </div>
         {github && <Personality github={github} />}
-        {github && (
+        {studio && (
           <section id="share" tabIndex={-1} aria-labelledby="share-title" className="mx-auto max-w-5xl scroll-mt-14 px-5 py-10 focus:outline-none sm:px-8 md:py-14">
             <h2 id="share-title" className="sr-only">
               {COPY.shareHeading}
             </h2>
-            {/* a new card starts with no status line */}
-            <ShareSection key={selection.card === 'offense' ? selection.chargeId : 'summary'} github={github} selection={selection} />
+            <ShareSection studio={studio} first={first} around="19rem" />
           </section>
         )}
       </main>

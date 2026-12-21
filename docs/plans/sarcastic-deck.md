@@ -119,12 +119,13 @@ Each slide appears only when its data exists. Order:
      - Menace: "Impressive. In the bad way."
      - Legendary Disaster: "Top marks. Wrong exam."
 7. **Share.**
-    - The card, large and centred. Under it "Save image" and "Copy the humblebrag", then one small text link, "Show me the damage", to See everything. Nothing else (owner's request, 2026-12-21: less going on, no choices about exposure).
-    - The card is the highlights. Arriving from "Brag about this" shows that offense's card instead; any other way in shows the highlights.
+    - **Any slide of the deck can be shared as an image** (owner's request, 2026-12-21: choose what to share, but never ask about "exposure").
+    - The chosen slide, large. Under it a row of small thumbnails, one per slide in deck order (not the cold open, not this one), the highlights card last. The row scrolls sideways by itself if it must. Then "Save image", "Copy image", "Copy the humblebrag", and one small text link, "Show me the damage". Nothing else: no eyebrow, heading, blurb or tick boxes.
+    - It opens on The Reveal's card. "Brag about this" on any slide opens it with that slide chosen; any other way in is The Reveal again.
     - A short status line after saving or copying; its room is always there, so nothing moves.
     - Fits without scrolling. Plain-text heading, for screen readers only: "Your share card".
 
-**Cut from the deck:** Minimum Viable Management (parked, see 4), The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything and the score, and joins no theme), the blind approvals (`lgtm-huge`, cut and kept the same way; nothing replaces it), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
+**Cut from the deck:** Minimum Viable Management (parked, see 4), The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything, with its card, and in the score, and joins no theme), the blind approvals (`lgtm-huge`, cut and kept the same way; nothing replaces it), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
 
 ## 3. Chrome strings
 
@@ -140,19 +141,28 @@ Each slide appears only when its data exists. Order:
 | No GitHub | "Nothing to make fun of yet. Run `gh auth login` and come back." With Claude's notes to show, also a small "Show me the damage" link |
 | Not the viewer's own year | "This is @{login}'s year. You're only looking." |
 | Download button | "Save image" |
+| Copy-image button | "Copy image" |
 | Copy-text button | "Copy the humblebrag" |
 | After copying | "Copied. No take-backs." |
 | After saving | "Saved. It's out of your hands now." |
+| After copying the image | "Image copied. Paste responsibly." |
+| The browser won't draw a slide | "Your browser is camera-shy. Here is a card." |
 
 The See everything page keeps its full list, with the sections renamed in voice.
 
-## 4. Share cards and copied text
+## 4. Share images and copied text
 
-- **Card labels.** Two cards: the highlights (1200×630) and one offense (1080×1080). The story card (1080×1920) is gone, since nothing can pick it. Replace the flat labels ("TOP OFFENSES", "SHAME SCORE") with voiced ones such as "LOWLIGHTS" and "SHAME SCORE · {label}".
+- **A slide's image** is the slide itself in its finished state, without the progress bar, counter, arrows and buttons, with "GitHub Wrapped {year} · @{login}" small at the foot. 2560×1600. The Reveal's is the class side of the card.
+- **Card labels.** Two drawn cards: the highlights (1200×630), and one offense (1080×1080) for an offense without a slide of its own and for a browser that can't draw slides. The story card (1080×1920) is gone. Replace the flat labels ("TOP OFFENSES", "SHAME SCORE") with voiced ones such as "LOWLIGHTS" and "SHAME SCORE · {label}".
 - **The year line.** Drop the straight "N contributions · N PRs merged" line, or caption it so it carries a joke. It must stay true.
 - **Copied text** is a humblebrag, built from share-safe fields only:
   > "Thrilled to share my GitHub Wrapped {year} (@{login}) 🚀 I'm {persona}, with a side of {secondary}. Shame score: {score} ({label}). Key achievements: {stat} · {stat} · {stat}. New Year's resolution: {sentence} Agree? #grateful #shipping"
-- **Privacy** (owner's request, 2026-12-21): no options. The viewer's own handle is on every card and in the copied text; nobody else's is, so a year that isn't the viewer's is unsigned. Repo names, receipts and quotes, from GitHub or from Claude prompts, are never on either.
+- **The text for a slide** keeps that opening and sign-off around the slide's heading and its share line: "Humbled to announce: {stat}. {shareLine}". The Reveal's is the one above.
+- **Privacy** (owner's request, 2026-12-21): nothing is asked.
+  - An image shows what its slide shows: the user picked it and is looking at it. Prompts, misspellings, public repo names, pull request titles and commit subjects stay in.
+  - Except anything from a private repo, which is left out of the image: the pull request card and the fix log go, and their slides close up.
+  - The drawn cards and the copied text never have a repo name, a receipt or a quote.
+  - The viewer's own handle is on all of them; nobody else's signs one, so a year that isn't the viewer's is unsigned.
 
 ## 5. CLI copy
 

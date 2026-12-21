@@ -42,7 +42,7 @@ Each slide appears only when its data exists, so a full year runs 11 to 15 slide
 4. **Claude slides.** Up to three kinds of funny things you typed at Claude Code, one slide each under a huge title: a poster that turns through your prompts, a chat with Claude's reply, or a terminal log of Claude calling a tool named Human ("You are Claude's favorite tool call." "Good boy."). Your shortest orders, *Minimum Viable Management*, have no slide for now; they are still on the full page. After the first comes *Don't worry.*: a word cloud of every word you misspell at Claude, and an achievement for it, which you can share on LinkedIn.
 5. **Your habits.** A few one-joke slides (every unreviewed self-merge, the fastest merge) spread between one slide per theme that has anything in it: *Self-Service*, *Vibe Coding Best Practices*, *In Writing* and *The Graveyard*. A theme leads with its worst offense and up to two "Also:" lines, with a **Brag about this** share button; *Vibe Coding Best Practices* is a rulebook with every rule you broke struck out, *In Writing* is your longest confirmed run of fixes that fixed the fix before them, drawn as a git log that goes in circles, and *The Graveyard* is just tombstones: your ghost repos, your rotting PRs and the reviews you ignored. A spotless year gets one slide instead: "Nothing to report."
 6. **The Reveal.** Your class, as a collectible card that flips over: "The Undertaker", with your shame score as its power, a rarity to match, and your New Year's resolution as its only quest. The worse the year, the shinier the foil. Turn it over for your badges: one for everything we noticed, best first, in gold, silver and bronze. Pick one to see what you did to earn it.
-7. **Share.** One card, signed with your handle, to save as a PNG or copy as a humblebrag: the highlights, or the one offense you pressed **Brag about this** on.
+7. **Share.** Any slide you just saw, as an image signed with your handle: pick one from the row of thumbnails, then save it, copy it, or copy a humblebrag to go with it. There is a highlights card too. **Brag about this** on a slide brings you here with that slide picked.
 
 **Show me the damage** (on the last slide, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
 
@@ -50,7 +50,7 @@ Each slide appears only when its data exists, so a full year runs 11 to 15 slide
 
 | Source | Where it reads from | What it feeds | Skip with |
 |---|---|---|---|
-| GitHub (required) | your [`gh`](https://cli.github.com/) CLI, using its login | the story, every offense, the score, the persona, the share cards | `--no-gh` (leaves only the Claude slides) |
+| GitHub (required) | your [`gh`](https://cli.github.com/) CLI, using its login | the story, every offense, the score, the persona, the share images | `--no-gh` (leaves only the Claude slides) |
 | Claude Code | `~/.claude/projects/**/*.jsonl` (or `--claude-dir`) | the Claude slides only: your funniest prompts and your misspellings, never metrics | `--no-claude` |
 | Shell history | `[historyPath]`, or auto-detected from `$SHELL` | a few GitHub jokes only: `gh pr merge --admin`, approving PRs from the terminal, watching CI, `git push --force` | `--no-shell` |
 
@@ -93,9 +93,10 @@ pnpm cli:help                                # every option
 - **Everything stays on your machine.** The only network traffic is your own `gh` CLI talking to GitHub. The page makes no network requests and loads no external assets. There is no telemetry and no LLM.
 - **The UI is served on `127.0.0.1` only**, from a temp directory.
 - **Claude sightings are filtered hard.** A prompt is only eligible if it is short, single-line, typed by you, made of common words, and free of names, paths, URLs, numbers, secrets and sensitive topics. Anything doubtful is dropped, not redacted. Project names, session ids and paths are never emitted.
-- **Misspellings are single words.** A word is listed only when it is one slip away from an everyday English word, so names, secrets and client terms stay out. The rest of the prompt is never emitted, and the words never reach a share card.
+- **Misspellings are single words.** A word is listed only when it is one slip away from an everyday English word, so names, secrets and client terms stay out. The rest of the prompt is never emitted, and the words show only on their slide and in its image, if you share it.
 - **Quotes are sanitized** (secret redaction, email masking, profanity masking, 140-character cap). `--no-quotes` drops them entirely.
-- **Share cards** and the copied text carry your own handle, and never repo names, receipts, other people's logins or any quote.
+- **Images of slides** show what the slide shows, and you see them before you share them: your prompts, your misspellings, public repo names, pull request titles and commit subjects. Anything from a private repo is left out.
+- **The highlights card** and the copied text never include repo names, receipts, other people's logins or any quote.
 - **`--json` output can contain private repository names and titles.** Use `--gh-redact-private` before sharing it.
 - GitHub responses may be cached for 12 hours in your user cache directory (files are `0600`); disable with `--no-gh-cache`.
 

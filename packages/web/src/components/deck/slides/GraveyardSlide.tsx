@@ -242,7 +242,7 @@ function Sky({ moon }: { moon: Plot['moon'] }) {
   );
 }
 
-export function GraveyardSlide({ stones, onShare, headingId }: { stones: ShameItem[]; onShare(item: ShameItem): void; headingId: string }) {
+export function GraveyardSlide({ stones, onShare, headingId }: { stones: ShameItem[]; onShare(): void; headingId: string }) {
   const reduce = !!useReducedMotion();
   const plot = PLOTS[Math.min(3, Math.max(1, stones.length)) as 1 | 2 | 3];
   const chief = chiefMourned(stones);
@@ -278,8 +278,8 @@ export function GraveyardSlide({ stones, onShare, headingId }: { stones: ShameIt
         transition={{ delay: last + 0.3, type: 'spring', stiffness: 260, damping: 24 }}
       >
         {stones.some(sampledOf) && <Footnote text={COPY.sampleNote} marker className="text-center" />}
-        <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={() => onShare(chief)} aria-label={`Share: ${chief.title}`} className={`${PRIMARY} ${COMPACT}`}>
+        <div className="live-only flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={onShare} aria-label={`Share: ${chief.title}`} className={`${PRIMARY} ${COMPACT}`}>
             {COPY.brag} <span aria-hidden="true">→</span>
           </button>
           <a href={`#${chargeAnchorId(chief.id)}`} className={`${SECONDARY} ${COMPACT}`}>

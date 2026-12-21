@@ -108,6 +108,8 @@ function WordCloud({ words }: { words: Misspelling[] }) {
             <g key={p.word} data-cloud-word={p.word} transform={`translate(${p.x} ${p.y})${p.upright ? ' rotate(-90)' : ''}`}>
               <motion.text
                 textAnchor="middle"
+                // without it Firefox takes the wrong weight at some sizes, and garbles those words in the slide's image
+                textRendering="geometricPrecision"
                 fontSize={p.size}
                 fontWeight={p.weight}
                 fill={CLOUD_COLOURS[p.colour]}
@@ -187,7 +189,7 @@ function Achievement({ ref, spot }: { ref: RefObject<HTMLDivElement | null>; spo
         text={ACHIEVEMENT_POST}
         tabIndex={live ? undefined : -1}
         // the focus ring takes --fg, which would vanish on gold: ink here
-        className={`${BUTTON} mt-2.5 min-h-[2.875rem] w-full bg-bg !py-2 [--fg:var(--bg)] hover:scale-[1.03] lg:mt-3 lg:min-h-12 lg:text-lg`}
+        className={`${BUTTON} live-only mt-2.5 min-h-[2.875rem] w-full bg-bg !py-2 [--fg:var(--bg)] hover:scale-[1.03] lg:mt-3 lg:min-h-12 lg:text-lg`}
         style={{ color: REWARD_GOLD }}
       />
     </motion.div>

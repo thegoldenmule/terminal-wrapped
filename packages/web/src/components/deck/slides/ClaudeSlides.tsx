@@ -170,7 +170,7 @@ function QuoteCarousel({ sighting }: { sighting: Sighting }) {
           </motion.p>
         ))}
       </div>
-      <div className="mt-5 flex items-center justify-center gap-3 sm:mt-6">
+      <div className="live-only mt-5 flex items-center justify-center gap-3 sm:mt-6">
         <button type="button" className={CONTROL} aria-label="Previous quote" onClick={() => step(-1)}>
           <span aria-hidden="true">‹</span>
         </button>
@@ -266,7 +266,7 @@ const SCROLL_UP: CSSProperties = {
 
 function Replay({ show, onReplay }: { show: boolean; onReplay(): void }) {
   return (
-    <div data-no-advance className={`mt-2 flex justify-end ${show ? '' : 'invisible'}`}>
+    <div data-no-advance className={`live-only mt-2 flex justify-end ${show ? '' : 'invisible'}`}>
       <button type="button" className={CONTROL} onClick={onReplay} tabIndex={show ? undefined : -1} aria-hidden={show ? undefined : true}>
         <span aria-hidden="true" className="mr-1.5">
           ↻

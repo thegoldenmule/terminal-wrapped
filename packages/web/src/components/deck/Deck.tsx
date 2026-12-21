@@ -14,7 +14,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COPY } from '../../lib/copy';
 import { themeVars } from '../../lib/palette';
-import { headingIdFor, type Slide } from '../../lib/slides';
+import { headingIdFor, isWide, type Slide } from '../../lib/slides';
 import { SlideFrame } from './SlideFrame';
 
 export interface DeckProps {
@@ -30,7 +30,6 @@ export interface DeckProps {
 const INTERACTIVE = 'a,button,input,select,textarea,label,summary,details,canvas,[role="button"],[role="radio"],[data-no-advance]';
 const SWIPE_PX = 50;
 const DRAG_PX = 10;
-const WIDE = new Set<Slide['kind']>(['share', 'misspellings', 'episodes', 'offense-theme', 'solo', 'solo-beat']);
 
 export function Deck({ slides, current, onGo, brand, render }: DeckProps) {
   const reduce = useReducedMotion();
@@ -163,7 +162,7 @@ export function Deck({ slides, current, onGo, brand, render }: DeckProps) {
             headingId={headingIdFor(slide)}
             index={current - 1}
             dir={dir}
-            wide={WIDE.has(slide.kind)}
+            wide={isWide(slide)}
           >
             {render(slide, headingIdFor(slide))}
           </SlideFrame>

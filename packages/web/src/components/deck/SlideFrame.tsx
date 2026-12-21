@@ -5,6 +5,9 @@
  * Entering: a circular wipe from the side the user moved towards, then the content staggers in.
  * Leaving: the slide stays put underneath until the wipe covers it, then unmounts (inert meanwhile).
  * Reduced motion: no wipe, no stagger, no shape animation; the change is instant.
+ *
+ * The last slide also draws every slide as an image (share/stage.ts), always in its reduced-motion
+ * state. Buttons are left out of those; give anything else that only makes sense live `live-only`.
  */
 
 import { motion, useIsPresent, useReducedMotion, type Variants } from 'motion/react';

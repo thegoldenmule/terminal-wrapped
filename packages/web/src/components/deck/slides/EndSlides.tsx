@@ -1,24 +1,25 @@
 /**
- * The finale's last slide: Share. The card is the slide; under it two buttons and the link to See
- * everything. (The Reveal is in RevealSlide.tsx.)
+ * The finale's last slide: Share. Any slide as an image, large; the thumbnails to pick another; the
+ * buttons and the link to See everything. (The Reveal is in RevealSlide.tsx.)
  */
 
-import type { GitHubStats } from '../../../api/types';
 import { COPY } from '../../../lib/copy';
 import { ShareSection } from '../../../share/ShareSection';
-import type { ShareSelection } from '../../../share/types';
+import type { Studio } from '../../../share/studio';
+import type { ShareChoice } from '../../../share/types';
 import { Reveal, SeeAllLink, SlideHeading } from '../parts';
 
-export function ShareSlide({ github, selection, headingId }: { github: GitHubStats; selection: ShareSelection; headingId: string }) {
+export function ShareSlide({ studio, first, headingId }: { studio: Studio; first: ShareChoice; headingId: string }) {
   return (
-    <div className="min-w-0">
+    // the picture gets most of the slide's own padding: only the header and the back button need it
+    <div className="min-w-0 sm:-mb-16 sm:-mt-5">
       <SlideHeading id={headingId} className="sr-only">
         {COPY.shareHeading}
       </SlideHeading>
       <Reveal>
-        <ShareSection github={github} selection={selection} />
+        <ShareSection studio={studio} first={first} around="19rem" />
       </Reveal>
-      <Reveal className="mt-2 text-center">
+      <Reveal className="mt-1 text-center">
         <SeeAllLink />
       </Reveal>
     </div>

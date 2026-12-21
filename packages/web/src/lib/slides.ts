@@ -14,7 +14,7 @@
  * The Graveyard is always night and The Reveal always arena; neither is in the cycle.
  */
 
-import type { GitHubStats, Misspelling, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
+import type { Basis, GitHubStats, Misspelling, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY, revealHeading } from './copy.ts';
@@ -39,7 +39,7 @@ export type Slide = Base &
   (
     | { kind: 'intro' }
     | { kind: 'connect' }
-    | { kind: 'episodes' }
+    | { kind: 'episodes'; basis: Basis }
     | { kind: 'announcement'; post: Announcement }
     | { kind: 'sighting'; sighting: Sighting; layout: ClaudeLayout }
     | { kind: 'misspellings'; words: Misspelling[] }
@@ -100,7 +100,7 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   const isPractices = (e: (typeof section)[number]) => e.type === 'theme' && e.def.id === PRACTICES_THEME_ID;
   if (section.some(isPractices)) reserved = PRACTICES_COLOUR;
 
-  slides.push({ key: 'episodes', kind: 'episodes', theme: nextTheme(), heading: story.opening.headline });
+  slides.push({ key: 'episodes', kind: 'episodes', theme: nextTheme(), heading: story.opening.headline, basis: story.opening.basis });
 
   const post = announcement(github);
   if (post) slides.push({ key: 'announcement', kind: 'announcement', theme: nextTheme(), heading: plainText(post.intro), post });
@@ -158,6 +158,13 @@ function pushClaude(slides: Slide[], testimony: Testimony | undefined, nextTheme
 export function slideNumberOf(slides: Slide[], kind: SlideKind): number | null {
   const i = slides.findIndex((s) => s.kind === kind);
   return i < 0 ? null : i + 1;
+}
+
+const WIDE = new Set<SlideKind>(['share', 'misspellings', 'episodes', 'offense-theme', 'solo', 'solo-beat']);
+
+/** Its content gets the wider column. */
+export function isWide(slide: Pick<Slide, 'kind'>): boolean {
+  return WIDE.has(slide.kind);
 }
 
 /** DOM id of a slide's heading. */

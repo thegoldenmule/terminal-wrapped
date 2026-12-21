@@ -1,0 +1,22 @@
+/* The stage's page (stage.ts marks its body): the slides without what only makes sense live. */
+
+body[data-stage] :is(button, .live-only, .class-card-face:not(.class-card-front)) {
+  display: none !important;
+}
+body[data-stage] * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* "GitHub Wrapped 2026 · @octocat", clear of the slide's own padding */
+.stage-foot {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 1.75rem;
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+}

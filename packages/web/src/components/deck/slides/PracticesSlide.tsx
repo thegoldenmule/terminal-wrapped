@@ -208,7 +208,7 @@ export function PracticesSlide({
             <Footnote text={COPY.sampleNote} marker className="mt-4" />
           </motion.div>
         )}
-        <motion.div {...late(0.15)} className="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
+        <motion.div {...late(0.15)} className="live-only mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
           <button type="button" onClick={onShare} aria-label={`Share: ${hero.title}`} className={`${PRIMARY} ${COMPACT}`}>
             {COPY.brag} <span aria-hidden="true">→</span>
           </button>

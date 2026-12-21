@@ -62,9 +62,9 @@ Slides are built by `buildSlides()` in `src/lib/slides.ts`. Each appears only wh
    - **The badges** (`deck/BadgeSide`, `deck/BadgeIcons`, logic in `lib/badges.ts`, tested). Once the card has landed, "17 badges earned →" under it, or a click on the card, turns it over to a second back, a little larger, with a badge for every offense, best first, popping in one after another. The metal is the item's `tier` and has its own shape: gold burst, silver cut corners, bronze coin; the plate on it says "#1". When the misspellings have a slide, their "#1 spell-ist" is the last one, a crooked sticker with no rank, and counts in the total. Each offense id has an icon (one flat inline SVG; a question mark for unknown ids)
    - A badge opens over the grid: the badge large, "Rank #4 of 17" (among the offenses), the title, the stat (with `*` and the sample note), the share line and "The paper trail" to `#charge-{id}`; next and previous go round, by button, arrow key or swipe. Escape, or a click on the card, closes the badge, then turns the card back; so does "← Back to your class"
    - While the badges are up, nothing done on the card moves the deck (`data-no-advance`, `data-no-swipe`, and its keys stop there); the deck's own buttons, and its keys with focus elsewhere, still do. The side that is down is `inert`, focus follows the card, and leaving the slide turns it back. Under reduced motion the sides swap at once. `badgeGrid` picks the columns that make the badges largest, at least 44px; 32 fit at 390×844. No offenses, no badges: no button, and a tap on the card moves on as usual
-7. **Share**: `share/ShareSection`, one large card with **Save image** and **Copy the humblebrag** under it, then a small **Show me the damage** link. No choices and no heading on screen (screen readers get "Your share card"). The card is the highlights (1200×630), or one offense (1080×1080) when a **Brag about this** button led there; leaving the slide goes back to the highlights. The viewer's own handle is always on it; quotes and repo names never are
+7. **Share** (`slides/EndSlides`, `share/ShareSection`): any slide as an image, large; a row of thumbnails, one per slide in deck order (not the cold open, not this one) and the highlights card last; **Save image**, **Copy image**, **Copy the humblebrag**; and a small **Show me the damage** link. It opens on The Reveal, or on the slide whose **Brag about this** led there; leaving goes back to The Reveal. The thumbnails are radio buttons in a row that scrolls by itself, so arrow keys, taps and swipes there never move the deck. No heading on screen (screen readers get "Your share card")
 
-Top Artists (`lib/artists.ts`), the `peak-vs-month`, `oldest-repo` and `closed-unmerged` beats and the `ai-coauthor`, `lgtm-huge`, `ghosted-issues`, `rejected-issues` and `changes-requested` offenses are on See everything only (the offenses are in the score too, and **Brag about this** there makes their card).
+Top Artists (`lib/artists.ts`), the `peak-vs-month`, `oldest-repo` and `closed-unmerged` beats and the `ai-coauthor`, `lgtm-huge`, `ghosted-issues`, `rejected-issues` and `changes-requested` offenses are on See everything only (the offenses are in the score too, and **Brag about this** there shares their drawn card).
 
 The page's own words (chrome, the post, kickers, theme names) live in `src/lib/copy.ts` and the modules above. Story, offense, persona and sighting text comes from the CLI as is. The silence and quiet-month beats are shown nowhere.
 
@@ -75,7 +75,7 @@ Accessibility: each slide is a `<section>` labelled by its heading. On every cha
 ## Layout
 
 ```
-App                          loads stats; owns the route and the card on the Share slide
+App                          loads stats; owns the route, what the Share slide opens with, and the studio
 ├─ deck/Deck                 progress bar, header (title left, counter right), tap/keys/swipe, slide transitions, live region
 │  ├─ deck/SlideFrame        full-screen section, themed colour block, background shape, wipe
 │  └─ deck/SlideContent      slide kind → slides/{Story,Claude,Offense,End}Slides, slides/{Practices,Misspellings,Reveal}Slide
@@ -86,9 +86,22 @@ Shared pieces: `story/` (CalendarSpine, FlingStrip, BeatCard, BeatTeaser, DataNo
 
 - **Colour.** Each slide gets a theme from `src/lib/palette.ts` (`ink`, `violet`, `orange`, `cyan`, `pink`, `lime`, `red`, `cobalt`; `night` is only The Graveyard, `arena` only The Reveal, `paper` only the Vibe Coding Best Practices sheet), applied as CSS variables (`--bg`, `--fg`, `--muted`, `--panel`, `--line`, `--shape`, `--accent`, `--cell`, `--heat`). Tailwind's `bg`, `fg`, `muted`, `panel`, `line`, `accent`, `shape` colours point at them, so opacity modifiers (`text-fg/50`) don't work; pick a variable instead. Chapters cycle through the palette deterministically; Vibe Coding Best Practices is always `red`, and then no other slide is. `palette.test.ts` holds every text colour to 4.5:1 on its backgrounds.
 - **Motion.** `motion/react` only, except The Reveal's card (CSS, inside a `prefers-reduced-motion: no-preference` query). `MotionConfig reducedMotion="user"`: with reduced motion on, slides change instantly, nothing staggers or wipes, and count-ups show the final value.
-- **Type.** System fonts only, sized with `clamp(…, min(vw, vh), …)` so a slide fits 390×844 and 1280×800 without scrolling. The share card takes whatever height the slide has left.
+- **Type.** System fonts only, sized with `clamp(…, min(vw, vh), …)` so a slide fits 390×844 and 1280×800 without scrolling. The picture on the share slide takes whatever height the slide has left.
 - Text with `**bold**` goes through `components/text/RichText`. Never use `dangerouslySetInnerHTML`. Links come only from `Receipt.url` (https only, `rel="noreferrer"`), with one exception: the two "Share on LinkedIn →" links (`LinkedInShareLink`), fixed LinkedIn composer URLs (`linkedInShareUrl` in `src/lib/linkedInShare.ts`). The Announcement's carries only the post text, the misspellings achievement's only "Acheivement Unlokced 🏆 #1 spell-ist".
 - The voice is sarcastic everywhere, and it never names the genre; no trial words in anything the page shows. Internal identifiers (`ShameTier` values like `'count'`, `testimony`, `chargeId`) are data and stay.
+
+## Images of slides
+
+One general way for every slide, so a new one needs nothing but its component:
+
+1. `share/studio.ts` opens a hidden same-origin frame of 1280×800 with this same page in it (`?stage`), when the first picture is wanted. `main.tsx` sees the frame and starts `share/stage.ts` instead of the app.
+2. The stage renders the real slide in the real `SlideFrame` with reduced motion forced on, which is every slide's finished state, plus "GitHub Wrapped {year} · @login" at the foot. `share/stage.css` hides buttons and anything with the class `live-only`. The frame has its own window, so breakpoints and vw/vh come out the same on a phone.
+3. `share/snapshot.ts` turns that page into one SVG: the markup in a `foreignObject`, the stylesheets inline, media queries resolved, vw/vh as px.
+4. The studio paints it on a canvas at 2×: a 2560×1600 PNG, and the thumbnail from the same canvas. The preview is that file. No network, no dependency.
+
+Nothing is rendered until the share section is near the screen (The Reveal warms up the first picture once its card has landed); then the chosen one first, the thumbnails after it, one at a time. If a browser refuses, the drawn card (`share/layout.ts`: the highlights 1200×630, one offense 1080×1080) stands in, and the status line says so. Checked in Chrome, Firefox and WebKit.
+
+**Private repos.** The stage is only given `publicOnly` stats (`lib/imageStats.ts`): no private receipt, no fix loop from a private repo, no field that could name one without saying so. The pull request card and the fix log then drop out and their slides close up. What a slide shows must come from those stats, not from anywhere else. The drawn cards and the copied text (`share/screens.ts`, `share/data.ts`) never hold a repo name or a quote.
 
 ## Checks
 

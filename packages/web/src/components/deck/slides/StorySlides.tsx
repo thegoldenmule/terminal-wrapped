@@ -190,7 +190,7 @@ export function AnnouncementSlide({
           </p>
         </article>
       </Reveal>
-      <Reveal className="mt-6 flex justify-center">
+      <Reveal className="live-only mt-6 flex justify-center">
         <LinkedInShareLink text={post.intro} className={PRIMARY} />
       </Reveal>
     </div>

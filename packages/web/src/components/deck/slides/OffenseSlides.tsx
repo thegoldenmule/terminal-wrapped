@@ -52,7 +52,7 @@ function BragButton({ item, onShare }: { item: ShameItem; onShare(): void }) {
 /** Brag + the paper trail, for an offense that leads a slide. */
 export function OffenseButtons({ item, onShare }: { item: ShameItem; onShare(): void }) {
   return (
-    <Reveal className="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
+    <Reveal className="live-only mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
       <BragButton item={item} onShare={onShare} />
       <a href={`#${chargeAnchorId(item.id)}`} className={`${SECONDARY} ${COMPACT}`}>
         The paper trail

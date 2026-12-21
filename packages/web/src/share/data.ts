@@ -125,7 +125,7 @@ export function resolveCard(spec: ShareCardSpec, data: ShareData): ShareCardSpec
   return spec;
 }
 
-export function starred(c: ShareCharge): string {
+export function starred(c: Pick<ShareCharge, 'stat' | 'sample'>): string {
   return c.sample ? `${c.stat}*` : c.stat;
 }
 
@@ -159,8 +159,15 @@ function sentenceOf(s: string): string {
   return /[.!?…]["”')]*$/.test(t) ? t : `${t}.`;
 }
 
+/** Every copied post: the same opening and sign-off around what this one is about. */
+export function postText(data: ShareData, about: readonly string[], sample: boolean): string {
+  const opening = `Thrilled to share my GitHub Wrapped ${data.label}${data.handle ? ` (${data.handle})` : ''} 🚀`;
+  const text = [opening, ...about.map(sentenceOf), SIGN_OFF].join(' ');
+  return sample ? `${text}\n${SAMPLE_NOTE}` : text;
+}
+
 /**
- * The copied text, which is also the canvas's aria-label: a humblebrag post (sarcastic-deck §4).
+ * The text copied with a card (`screens.ts` has the one for a slide): a humblebrag post (sarcastic-deck §4).
  *
  * "Thrilled to share my GitHub Wrapped 2026 (@octocat) 🚀 I'm The Undertaker, with a side of The Outlaw.
  * Shame score: 90 (Legendary Disaster). Key achievements: 57 ghost repos · 62% credit Claude ·
@@ -172,21 +179,19 @@ function sentenceOf(s: string): string {
 export function shareText(spec: ShareCardSpec, data: ShareData): string {
   const card = resolveCard(spec, data);
   const charges = chargesFor(card, data);
-  const parts: string[] = [`Thrilled to share my GitHub Wrapped ${data.label}${data.handle ? ` (${data.handle})` : ''} 🚀`];
+  const parts: string[] = [];
   if (card.card === 'offense') {
     const c = charges[0];
     parts.push(`Humbled to announce lowlight #${c.rank}: ${c.title} (${starred(c)}).`);
-    parts.push(sentenceOf(c.shareLine));
+    parts.push(c.shareLine);
     parts.push(`I'm ${data.persona.name}.`);
   } else {
     parts.push(`I'm ${personaPhrase(data)}.`);
     parts.push(`Shame score: ${data.score} (${data.scoreLabel}).`);
     parts.push(charges.length ? `Key achievements: ${charges.map(starred).join(' · ')}.` : "Key achievements: none, which is the suspicious part.");
-    parts.push(sentenceOf(resolutionLine(data)));
+    parts.push(resolutionLine(data));
   }
-  parts.push(SIGN_OFF);
-  const text = parts.join(' ');
-  return charges.some((c) => c.sample) ? `${text}\n${SAMPLE_NOTE}` : text;
+  return postText(data, parts, charges.some((c) => c.sample));
 }
 
 /** "2025–26" → "2025-26", "Mar–May 2026" → "mar-may-2026" */

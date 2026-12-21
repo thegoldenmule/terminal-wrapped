@@ -1,7 +1,7 @@
 /**
  * Contract §10 item 5: privacy assertions over the JSON the CLI actually writes for the offline
  * fixture run (`--no-shell`, so this machine's shell history never enters a test), and over the
- * share content built from it by the web's toShareData + layoutCard.
+ * share content the web builds from it: the drawn cards, the copied text, and the stats a slide's image is drawn from.
  */
 import { strict as assert } from 'assert';
 import { execFile } from 'child_process';
@@ -16,7 +16,8 @@ import { PLANTED_DIFF_TEXT } from './github/__fixtures__/sampleDataset';
 
 const run = promisify(execFile);
 const CLI_ROOT = join(__dirname, '..');
-const WEB_SHARE = join(CLI_ROOT, '..', 'web', 'src', 'share');
+const WEB = join(CLI_ROOT, '..', 'web', 'src');
+const WEB_SHARE = join(WEB, 'share');
 const CLAUDE_FIX = join(__dirname, 'claude', '__fixtures__');
 const GH_FIX = join(__dirname, 'github', '__fixtures__');
 
@@ -268,6 +269,9 @@ test('every charge: title, stat and shareLine hold no repo name, login, receipt 
 
 type ShareModule = typeof import('../../web/src/share/data');
 type LayoutModule = typeof import('../../web/src/share/layout');
+type ScreensModule = typeof import('../../web/src/share/screens');
+type SlidesModule = typeof import('../../web/src/lib/slides');
+type ImageStatsModule = typeof import('../../web/src/lib/imageStats');
 
 const measure = (t: string, font: { size: number }) => t.length * font.size * 0.6;
 const MONTH = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b/;
@@ -318,6 +322,47 @@ test('share content (every card and the copied text): signed by the viewer, noth
       for (const re of [MONTH, ISO_DATE, YEAR]) {
         const m = rest.match(re);
         assert.equal(m, null, `${label}: date outside the period line: ${m?.[0]}`);
+      }
+    }
+  }
+});
+
+/**
+ * A slide's image shows what the slide shows (the user picks it and sees it first), except anything
+ * from a private repo. The images are drawn from `publicOnly` stats and nothing else.
+ */
+test('slide images: no private repo name, title, subject or URL is there to be drawn; what is public stays', async () => {
+  const { publicOnly }: ImageStatsModule = await import(pathToFileURL(join(WEB, 'lib', 'imageStats.ts')).href);
+  const { buildSlides }: SlidesModule = await import(pathToFileURL(join(WEB, 'lib', 'slides.ts')).href);
+  for (const [name, s] of Object.entries(runs)) {
+    const gh = s.github!;
+    const shown = publicOnly(gh);
+    for (const t of PRIVATE_TEXT) assert.ok(!has(text(shown), t), `${name}: private text for the images: ${t}`);
+    const keys = (github: GitHubStats) => buildSlides({ github, testimony: s.testimony }).map((x) => x.key);
+    assert.deepEqual(keys(shown), keys(gh), `${name}: every slide has an image`);
+    const receipts = (github: GitHubStats) => github.shame.items.flatMap((i) => i.receipts);
+    assert.deepEqual(receipts(shown), receipts(gh).filter((r) => !r.private));
+  }
+  assert.ok([...PRIVATE_TEXT].some((t) => has(text(runs.base.github), t)), 'there is private text to leave out, so the check means something');
+});
+
+test('the text copied with a slide: no repo name, login, receipt title, prompt or misspelling', async () => {
+  const data: ShareModule = await import(pathToFileURL(join(WEB_SHARE, 'data.ts')).href);
+  const screens: ScreensModule = await import(pathToFileURL(join(WEB_SHARE, 'screens.ts')).href);
+  const { buildSlides }: SlidesModule = await import(pathToFileURL(join(WEB, 'lib', 'slides.ts')).href);
+  for (const [name, s] of Object.entries(runs)) {
+    const gh = s.github!;
+    const share = data.toShareData(gh);
+    const slides = buildSlides({ github: gh, testimony: s.testimony });
+    const notes = runs.base.testimony!;
+    const prompts = notes.sightings.flatMap((x) => [x.quote, ...(x.quotes ?? [])]).filter((q): q is string => !!q && q.length >= 8);
+    const bad = [...forbiddenInShareCopy(gh), ...prompts, ...(notes.misspellings ?? []).map((m) => m.word)];
+    for (const slide of screens.sharedSlides(slides)) {
+      const copied = screens.choiceText({ card: 'slide', key: slide.key }, slides, share).split(share.handle!).join(' ');
+      assert.doesNotMatch(copied, ROAST, `${name}/${slide.key}`);
+      for (const b of bad) {
+        const re = new RegExp(`\\b${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+        assert.ok(!re.test(copied), `${name}/${slide.key}: contains ${b}`);
       }
     }
   }
