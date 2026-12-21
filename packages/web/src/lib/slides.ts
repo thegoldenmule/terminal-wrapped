@@ -3,7 +3,7 @@
  * (runs under node --test).
  *
  * Order (a slide appears only when its data exists):
- *   cold open → Episodes → The Announcement → The Byline →
+ *   cold open → Episodes → The Announcement →
  *   up to 3 Claude slides (poster, chat, terminal) → the offense section: solo jokes (cowboy-merge,
  *   blink-merge, lgtm-huge) interleaved with the themed slides (or Suspiciously Clean)
  *   → The Reveal → Share.
@@ -19,7 +19,7 @@ import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
 import { RULES_COLOUR, RULES_THEME_ID } from './rules.ts';
-import { aiName, BYLINE_ID, offenseSection, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
+import { offenseSection, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
 
 interface Base {
   /** stable across renders; the React key and the slide's DOM marker */
@@ -39,7 +39,6 @@ export type Slide = Base &
     | { kind: 'connect' }
     | { kind: 'episodes' }
     | { kind: 'announcement'; post: Announcement }
-    | { kind: 'byline'; item: ShameItem }
     | { kind: 'sighting'; sighting: Sighting; layout: ClaudeLayout }
     | { kind: 'solo'; item: ShameItem }
     | { kind: 'solo-beat'; beat: StoryBeat }
@@ -83,7 +82,6 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   }
 
   const { story, shame } = github;
-  const items = new Map(shame.items.map((i) => [i.id, i]));
   const section = offenseSection(github);
   const isRules = (e: (typeof section)[number]) => e.type === 'theme' && e.def.id === RULES_THEME_ID;
   if (section.some(isRules)) reserved = RULES_COLOUR;
@@ -92,9 +90,6 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
 
   const post = announcement(github);
   if (post) slides.push({ key: 'announcement', kind: 'announcement', theme: nextTheme(), heading: plainText(post.intro), post });
-
-  const byline = items.get(BYLINE_ID);
-  if (byline) slides.push({ key: 'byline', kind: 'byline', theme: nextTheme(), heading: `${COPY.plaqueEyebrow}: ${aiName(byline)}`, item: byline });
 
   pushClaude(slides, testimony, nextTheme);
 
@@ -108,7 +103,8 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
       slides.push({ key: `solo-${e.beat.id}`, kind: 'solo-beat', theme, heading: COPY.blinkTitle, beat: e.beat });
     }
   }
-  if (section.length === 0 && !byline) {
+  // ai-coauthor has no slide, but it is still something to report
+  if (section.length === 0 && !shame.items.some((i) => i.id === 'ai-coauthor')) {
     slides.push({ key: 'clean', kind: 'clean', theme: nextTheme(), heading: `${COPY.cleanTitle} ${COPY.cleanKicker}` });
   }
 

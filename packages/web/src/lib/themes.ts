@@ -3,7 +3,7 @@
  * slide, and the fixed map from offense ids (and a few story beats) to the themed slides. Each
  * theme's best-ranked offense is the hero; the other offenses and the folded-in beats become at most
  * two "Also:" lines. A theme with no offenses is skipped. Solos and themes interleave so the solos
- * are spread out. Ids not listed here (ai-coauthor has its own slide) appear only in See everything.
+ * are spread out. Ids not listed here (ai-coauthor) appear only in See everything.
  * Pure; type imports only (runs under node --test).
  */
 
@@ -58,16 +58,6 @@ export const SOLOS: SoloDef[] = [
   { kind: 'beat', id: 'blink-merge' },
   { kind: 'offense', id: 'lgtm-huge' },
 ];
-
-/** The offense with its own slide (The Byline). */
-export const BYLINE_ID: GitHubShameId = 'ai-coauthor';
-
-/** The Byline's employee of the month: "mention Claude" → "Claude"; any other label → "Your AI". */
-export function aiName(item: Pick<ShameItem, 'metric'>): string {
-  const label = item.metric?.label ?? '';
-  const name = label.startsWith('mention ') ? label.slice('mention '.length).trim() : '';
-  return name || 'Your AI';
-}
 
 /** Story beats the deck never shows, and See everything leaves out too (they invite reasons for gaps). */
 export const UNSHOWN_BEATS: ReadonlySet<string> = new Set(['silence', 'quiet-month']);

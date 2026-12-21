@@ -40,15 +40,7 @@ Each slide appears only when its data exists. Order:
    - Reactions row: "👏 Claude, Codex, Gemini and 0 humans". Fixed copy, not data.
    - Under the post, a primary button-styled link "Share on LinkedIn →" (no LinkedIn logo or colours). It opens LinkedIn's composer in a new tab, prefilled with the intro as plain text: `https://www.linkedin.com/feed/?shareActive=true&text={encodeURIComponent(intro)}`, e.g. "1,234 blindly merged pull requests taught me 3 things about B2B sales:". Only the merge count, no repo names or handle, so no opt-in. `target="_blank"`, `rel="noopener noreferrer"`, aria label "Share on LinkedIn (opens in new tab)". The deck's one link not from `Receipt.url`. Tapping it never advances the slide.
    - No merges: no slide. No translation.
-4. **The Byline.** The `ai-coauthor` offense as an "Employee of the month" plaque (a frame in the slide's palette; no images).
-   - Eyebrow "EMPLOYEE OF THE MONTH"; the name huge: `metric.label` without its leading "mention " ("Claude"), or "Your AI".
-   - Under the name, one huge horizontal stacked bar, real numbers only: `metric.value` clamped to 0–100 and its complement, nothing exaggerated (71 → 71 / 29). The AI segment (solid `fg`) is labelled inside with the name and "71%"; the "You" segment (the panel showing through) with "You" and "29%". A segment under 28% puts its label just outside, under the bar, with a tick (`lib/byline.ts`, `LABEL_INSIDE_MIN`).
-   - The AI segment grows in from 0 when the slide appears (then its label fades in); "you" is what's left. Reduced motion: final widths at once.
-   - A muted caption under the bar says what it means: "Share of your commits that credit Claude". The bar is `role="img"`, labelled "71% of your commits credit Claude, 29% don't".
-   - The bar's labels replace the old "Credited on n% of your commits." line. The kicker "Are you really even a co-author?" is the punchline under it.
-   - No runner-up line. "Brag about this" stays.
-   - Say "credited"; never claim that Claude wrote the code.
-5. **Claude slides** (at most 3: the first three sightings; later ones are on See everything only).
+4. **Claude slides** (at most 3: the first three sightings; later ones are on See everything only).
    - **The title is the headline**: the sighting title ("Minimum Viable Management") in huge, heavy type, the most noticeable thing on the slide, and the aria heading. The prompt and Claude's one-line caption come under it.
    - No eyebrow, no hide link, no extras strip, no said-vs-did (offense stats have their own slides).
    - **One layout per position**, so neighbouring Claude slides never look alike (one sighting: A; two: A, B; three: A, B, C). They share the slide colour.
@@ -75,7 +67,7 @@ Each slide appears only when its data exists. Order:
        - Timers stop when the slide leaves; coming back starts over. Reduced motion: the whole log at once. One prompt: a single entry and the caption at once, no count line, no Replay.
    - Reduced motion: the reply at once, the cursor still.
    - No metric or timestamp footer.
-6. **The offense section.** Solo jokes spread between themed slides.
+5. **The offense section.** Solo jokes spread between themed slides.
    - **Solos**, one joke each, one big number, no receipt, no "Also:" lines, in order:
      - **cowboy-merge**: its stat on top with a count-up (the slide's heading), its `shareLine` under it as the punchline, then "Brag about this";
      - **blink-merge** (a full story beat): an award title on top, "Your most thorough review" (the heading, page copy), the beat's headline under it, the body as the punchline;
@@ -91,8 +83,8 @@ Each slide appears only when its data exists. Order:
      - **The Graveyard**: offenses ghost-towns, stale-prs, draft-forever, left-to-die, abandoned-new-repos; beats oldest-repo, closed-unmerged folded in.
      - **Left on Read**: ignored-reviews, ghosted-issues, rejected-issues, changes-requested.
    - **Order.** solo 1, theme 1, solo 2, theme 2, solo 3, theme 3, theme 4, …, skipping any that are absent and running on with whatever is left. With three solos, no Self-Service remainder and four themes: cowboy-merge, Rules Were Present, blink-merge, In Writing, lgtm-huge, The Graveyard, Left on Read.
-   - **Nothing at all.** With no solos, no themes and no Byline, one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
-7. **The Reveal.** Persona and score on one slide; the standalone score slide is cut.
+   - **Nothing at all.** With no solos, no themes and no `ai-coauthor` offense, one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
+6. **The Reveal.** Persona and score on one slide; the standalone score slide is cut.
    - Eyebrow: "After careful review, HR has classified you as…". Then the persona name and "with a side of {secondary}".
    - The line, then a score badge: "{score}/100 · {label}", with a band kicker:
      - Squeaky Clean: "Either flawless or very careful."
@@ -100,13 +92,13 @@ Each slide appears only when its data exists. Order:
      - Menace: "Impressive. In the bad way."
      - Legendary Disaster: "Top marks. Wrong exam."
    - "New Year's resolution: {sentence}". Never write a literal year after the period.
-   - 1–2 callbacks. Don't use callbacks that comment on quiet days.
-8. **Share.**
+   - Up to 2 callbacks. Don't use callbacks that comment on quiet days, or the co-author one ("…has declined to comment."): no slide sets it up. See everything leaves both out too.
+7. **Share.**
     - Eyebrow: "Go on. Show people."
     - The card preview comes first on narrow screens.
     - "Show me the damage" links to See everything.
 
-**Cut from the deck:** The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
+**Cut from the deck:** The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything, the share picker and the score, and joins no theme), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
 
 ## 3. Chrome strings
 

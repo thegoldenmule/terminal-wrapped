@@ -1,19 +1,18 @@
 /**
- * The offenses. The Byline (ai-coauthor) gets its own slide, a plaque. Three solo jokes get a slide
- * each: an offense's stat on top (count-up) with its share line under it as the punchline; or the
- * blink-merge beat under an award title, its body as the punchline. Each themed slide leads with
- * its best-ranked offense's share line, its stat as the punchline (count-up), up to two "Also:"
- * lines and "Brag about this". No deck slide shows a receipt: they live in See everything, where
- * every offense links (#charge-{id}). No offense at all → "Nothing to report."
+ * The offenses. Three solo jokes get a slide each: an offense's stat on top (count-up) with its
+ * share line under it as the punchline; or the blink-merge beat under an award title, its body as
+ * the punchline. Each themed slide leads with its best-ranked offense's share line, its stat as the
+ * punchline (count-up), up to two "Also:" lines and "Brag about this". No deck slide shows a
+ * receipt: they live in See everything, where every offense links (#charge-{id}). No offense at
+ * all → "Nothing to report."
  */
 
 import type { ShameItem, StoryBeat } from '../../../api/types';
 import { chargeAnchorId, splitStat } from '../../../lib/charges';
 import { COPY } from '../../../lib/copy';
-import { aiName, type AlsoLine, type OffenseThemeDef } from '../../../lib/themes';
+import type { AlsoLine, OffenseThemeDef } from '../../../lib/themes';
 import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
-import { BylineBar } from '../../offenses/BylineBar';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
@@ -40,48 +39,11 @@ function HeroStat({ stat, sampled }: { stat: string; sampled: boolean }) {
   );
 }
 
-function BragButton({ item, onShare, compact = false }: { item: ShameItem; onShare(): void; compact?: boolean }) {
+function BragButton({ item, onShare }: { item: ShameItem; onShare(): void }) {
   return (
-    <button type="button" onClick={onShare} aria-label={`Share: ${item.title}`} className={`${PRIMARY} ${compact ? COMPACT : ''}`}>
+    <button type="button" onClick={onShare} aria-label={`Share: ${item.title}`} className={`${PRIMARY} ${COMPACT}`}>
       {COPY.brag} <span aria-hidden="true">→</span>
     </button>
-  );
-}
-
-/**
- * The Byline as an "Employee of the month" plaque: the AI's name, a huge bar splitting your commits
- * into the share that credits it and the share that doesn't, and the kicker. "Credit", never "wrote".
- */
-export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onShare(): void; headingId: string }) {
-  const sampled = item.basis === 'sample' && !!item.footnote;
-  const name = aiName(item);
-  const value = item.metric?.value;
-  return (
-    <div className="min-w-0">
-      <Reveal pop>
-        <div className="mx-auto max-w-2xl rounded-[2rem] border-4 border-fg p-2 sm:p-3">
-          <div className="rounded-[1.4rem] border-2 border-line bg-panel px-5 py-6 text-center sm:px-10 sm:py-8">
-            <p aria-hidden="true" className="text-xs font-black uppercase tracking-[0.14em] text-muted sm:text-sm sm:tracking-[0.3em]">
-              ★ {COPY.plaqueEyebrow} ★
-            </p>
-            <SlideHeading id={headingId} className="mt-4 font-black leading-[0.9] tracking-tighter text-[clamp(3.25rem,min(17vw,13vh),8.5rem)]">
-              <span className="sr-only">{COPY.plaqueEyebrow}: </span>
-              {name}
-            </SlideHeading>
-            {value != null && <BylineBar name={name} value={value} sampled={sampled} />}
-            <p className="mx-auto mt-4 max-w-lg text-balance text-xl font-bold leading-snug sm:mt-5 sm:text-3xl">{COPY.plaqueKicker}</p>
-          </div>
-        </div>
-      </Reveal>
-      {sampled && (
-        <Reveal>
-          <Footnote text={item.footnote} marker className="mx-auto mt-3 max-w-2xl" />
-        </Reveal>
-      )}
-      <Reveal className="mt-6 flex flex-wrap justify-center gap-3">
-        <BragButton item={item} onShare={onShare} />
-      </Reveal>
-    </div>
   );
 }
 
@@ -89,7 +51,7 @@ export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onS
 function OffenseButtons({ item, onShare }: { item: ShameItem; onShare(): void }) {
   return (
     <Reveal className="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
-      <BragButton item={item} onShare={onShare} compact />
+      <BragButton item={item} onShare={onShare} />
       <a href={`#${chargeAnchorId(item.id)}`} className={`${SECONDARY} ${COMPACT}`}>
         The paper trail
       </a>

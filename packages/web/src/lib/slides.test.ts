@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import type { GitHubShameId, GitHubStats, ShameItem, Stats, StoryMonth } from '../api/types.ts';
 import { topArtists } from './artists.ts';
 import { busiestDays } from './calendar.ts';
-import { COPY, revealCallbacks, scoreKicker } from './copy.ts';
+import { COPY, revealCallbacks, safeCallbacks, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
 import { buildSlides, CLAUDE_SLIDES_MAX, slideNumberOf, storyMarks, type Slide } from './slides.ts';
-import { aiName, interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
+import { interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
 
 const mock = JSON.parse(readFileSync(new URL('../../public/stats.json', import.meta.url), 'utf8')) as Stats;
 const deck = (s: Stats) => buildSlides({ github: s.github, testimony: s.testimony });
@@ -40,14 +40,15 @@ function withItems(items: ShameItem[]): GitHubStats {
 
 test('full mock: the deck order of the spec', () => {
   const k = kinds(mock);
-  const order = ['intro', 'episodes', 'announcement', 'byline', 'sighting', 'offense-theme', 'reveal', 'share'];
+  const order = ['intro', 'episodes', 'announcement', 'sighting', 'offense-theme', 'reveal', 'share'];
   const firsts = order.map((kind) => k.indexOf(kind as Slide['kind']));
   assert.ok(firsts.every((i) => i >= 0), `every kind present: ${k.join(',')}`);
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 5);
   assert.deepEqual(k.filter((x) => x === 'solo' || x === 'solo-beat'), ['solo', 'solo-beat']);
   assert.ok(k.length >= 13 && k.length <= 16, `13–16 slides, got ${k.length}`);
-  for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona', 'day', 'artists']) {
+  assert.equal(k[k.indexOf('announcement') + 1], 'sighting', 'Claude comes right after the announcement');
+  for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona', 'day', 'artists', 'byline']) {
     assert.ok(!(k as string[]).includes(cut), cut);
   }
 });
@@ -206,31 +207,22 @@ test('themes: empty themes are skipped, ids appear in at most one theme', () => 
   assert.deepEqual(themeGroups(g).map((x) => x.def.id), ['graveyard', 'left-on-read']);
   const k = buildSlides({ github: g }).map((s) => s.kind);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 2);
-  assert.ok(!k.includes('clean') && !k.includes('byline'));
+  assert.ok(!k.includes('clean'));
 });
 
-test('the byline: employee of the month is the name from the metric label, else "Your AI"', () => {
-  assert.equal(aiName({ metric: { label: 'mention Claude', value: 71, unit: '%' } }), 'Claude');
-  assert.equal(aiName({ metric: { label: 'mention Copilot', value: 12, unit: '%' } }), 'Copilot');
-  assert.equal(aiName({ metric: { label: 'AI co-authored', value: 40, unit: '%' } }), 'Your AI');
-  assert.equal(aiName({ metric: { label: 'mention ', value: 40, unit: '%' } }), 'Your AI');
-  assert.equal(aiName({}), 'Your AI');
-  const b = deck(mock).find((s) => s.kind === 'byline');
-  assert.equal(b?.heading, 'Employee of the month: Claude');
-});
-
-test('the byline is ai-coauthor alone; it never joins a theme', () => {
-  const g = withItems([item('ai-coauthor', 1)]);
-  const slides = buildSlides({ github: g });
-  const byline = slides.find((s) => s.kind === 'byline');
-  assert.ok(byline && byline.kind === 'byline' && byline.item.id === 'ai-coauthor');
-  assert.ok(!slides.some((s) => s.kind === 'offense-theme' || s.kind === 'clean'));
+test('ai-coauthor has no deck slide and joins no theme, but alone it is still something to report', () => {
+  for (const t of OFFENSE_THEMES) assert.ok(!t.offenses.includes('ai-coauthor'), t.id);
+  assert.ok(mock.github!.shame.items.some((i) => i.id === 'ai-coauthor'));
+  const only = withBeats(withItems([item('ai-coauthor', 1)]), []);
+  assert.deepEqual(buildSlides({ github: only }).map((s) => s.kind), ['intro', 'episodes', 'announcement', 'reveal', 'share']);
+  const nothing = withBeats(withItems([]), []);
+  assert.ok(buildSlides({ github: nothing }).some((s) => s.kind === 'clean'));
 });
 
 test('the clean case: one "Nothing to report" slide, then the reveal', () => {
   const k = kinds(applyDevOverrides(mock, '?charges=0'));
   assert.ok(k.includes('clean'));
-  assert.ok(!k.includes('offense-theme') && !k.includes('byline'));
+  assert.ok(!k.includes('offense-theme'));
   assert.equal(k[k.indexOf('clean') + 1], 'reveal');
 });
 
@@ -351,7 +343,11 @@ test('the reveal: band kickers and safe callbacks', () => {
   assert.equal(scoreKicker(40), 'Impressive. In the bad way.');
   assert.equal(scoreKicker(90), 'Top marks. Wrong exam.');
   assert.deepEqual(revealCallbacks(['The other 326 days remain a mystery.', 'A', 'B', 'C']), ['A', 'B']);
-  assert.deepEqual(revealCallbacks(mock.github!.shame.callbacks), ['The cowboy still rides alone.', 'Claude has declined to comment.']);
+  assert.deepEqual(revealCallbacks(mock.github!.shame.callbacks), ['The cowboy still rides alone.']);
+  // the co-author callback has no slide to call back to, here or on See everything
+  const coauthor = ['A', 'Your co-author has declined to comment.', 'B'];
+  assert.deepEqual(revealCallbacks(coauthor), ['A', 'B']);
+  assert.deepEqual(safeCallbacks(coauthor), ['A', 'B']);
 });
 
 test('the deck never says roast', () => {

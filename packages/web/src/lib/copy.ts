@@ -24,8 +24,6 @@ export const COPY = {
   introLinePeriod: "We read the whole thing. You weren't careful.",
   start: "Let's get this over with",
   claudeTyping: 'Claude is typing…',
-  plaqueEyebrow: 'Employee of the month',
-  plaqueKicker: 'Are you really even a co-author?',
   /** The blink-merge solo's award title, above the beat's headline. */
   blinkTitle: 'Your most thorough review',
   revealEyebrow: 'After careful review, HR has classified you as…',
@@ -61,15 +59,15 @@ export function scoreBadge(score: number, label: string): string {
   return `${Math.round(score)}/100 · ${label}`;
 }
 
-/**
- * Callbacks that may appear on the reveal: none that comment on quiet days or gaps, at most two.
- */
-const QUIET = /unexplained|silen|quiet|grass|other [\d,]+ days|days off/i;
+/** Callbacks never shown: those about quiet days or gaps, and the co-author one (no slide sets it up). */
+const UNSHOWN = /unexplained|silen|quiet|grass|other [\d,]+ days|days off|declined to comment/i;
+
+/** Callbacks that may appear on the reveal, at most two. */
 export function revealCallbacks(callbacks: string[]): string[] {
-  return callbacks.filter((c) => !QUIET.test(c)).slice(0, 2);
+  return callbacks.filter((c) => !UNSHOWN.test(c)).slice(0, 2);
 }
 
 /** Same filter, no cap: for the See everything page. */
 export function safeCallbacks(callbacks: string[]): string[] {
-  return callbacks.filter((c) => !QUIET.test(c));
+  return callbacks.filter((c) => !UNSHOWN.test(c));
 }
