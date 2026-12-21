@@ -57,6 +57,11 @@ Each slide appears only when its data exists. Order:
        - Every quote shares one grid cell, so the box is as tall as the longest and the slide never jumps.
        - One prompt: no buttons, no counter, no timer.
      - **B, the chat.** The title, then the prompt as a sent chat bubble with "Read {time}" under it (from `at`), then "Claude is typing…", then the caption as Claude's reply. Don't comment on the hour.
+       - With more than one prompt in `Sighting.quotes` it is a thread: the prompts arrive one after another as sent bubbles, 0.9–1.4s apart (a little longer after a longer one). The first reads "Read {time}"; the rest just "Read" (no invented times).
+       - The thread sits in a fixed-height box with a faded top edge; older bubbles scroll up out of it, so the slide never scrolls.
+       - Then "Claude is typing…" and the caption as the reply, and a small "Replay" button that never moves the deck.
+       - Timers stop when the slide leaves; coming back starts the thread over. Reduced motion: the whole thread and the reply at once, no animation.
+       - Screen readers get the whole thread in order at once (a labelled region); bubbles are not announced one by one.
      - **C, the terminal.** The title, then a dark terminal panel (always the ink theme, so contrast holds on any slide colour) in monospace: "> {prompt}", then the caption as output with a block cursor.
    - Reduced motion: the reply at once, the cursor still.
    - No metric or timestamp footer.

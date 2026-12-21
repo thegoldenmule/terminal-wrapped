@@ -5,14 +5,15 @@
  *
  *   poster    the title gigantic and centred, like a motivational poster; under it a carousel of
  *             every prompt of that kind (`Sighting.quotes`), turning on its own
- *   chat      the prompt as a sent bubble with "Read {time}", then "Claude is typing…", then the reply
+ *   chat      every prompt of that kind arriving as sent bubbles, each "Read" (the first with its
+ *             time), then "Claude is typing…", then the reply
  *   terminal  a dark terminal panel: "> {prompt}", then the reply as output
  */
 
 import { motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState, type CSSProperties, type FocusEvent } from 'react';
 import type { Sighting } from '../../../api/types';
-import { carouselMs, sightingQuotes, wrapIndex } from '../../../lib/claudeQuotes';
+import { carouselMs, chatDelays, firstStep, sightingQuotes, wrapIndex } from '../../../lib/claudeQuotes';
 import { COPY } from '../../../lib/copy';
 import { themeVars } from '../../../lib/palette';
 import type { ClaudeLayout } from '../../../lib/slides';
@@ -202,16 +203,7 @@ function Reply({ caption }: { caption: string }) {
         {typing ? COPY.claudeTyping : 'Claude'}
       </p>
       {typing ? (
-        <span aria-hidden="true" className="inline-flex gap-1.5 rounded-3xl rounded-bl-md bg-panel px-5 py-4">
-          {[0, 1, 2].map((i) => (
-            <motion.span
-              key={i}
-              className="h-2.5 w-2.5 rounded-full bg-fg"
-              animate={{ opacity: [0.3, 1, 0.3] }}
-              transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}
-            />
-          ))}
-        </span>
+        TYPING_DOTS
       ) : (
         <motion.p
           initial={reduce ? false : { opacity: 0, y: 10, scale: 0.96 }}
@@ -226,8 +218,121 @@ function Reply({ caption }: { caption: string }) {
   );
 }
 
-/** Layout B: the chat. */
+/**
+ * A timed sequence: returns the current step, 0..delays.length, moving on after delays[step] ms.
+ * Leading zero delays are skipped. Stops while the slide is leaving; reduced motion: the last step
+ * at once. A new runKey starts it over (Replay).
+ */
+function useSteps(delays: readonly number[], runKey: number): number {
+  const reduce = useReducedMotion();
+  const present = useIsPresent();
+  const start = firstStep(delays);
+  const [state, setState] = useState({ runKey, step: start });
+  if (state.runKey !== runKey) setState({ runKey, step: start });
+  const step = reduce ? delays.length : state.runKey === runKey ? state.step : start;
+  useEffect(() => {
+    if (reduce || !present || step >= delays.length) return;
+    const t = window.setTimeout(() => setState((s) => ({ ...s, step: s.step + 1 })), delays[step]);
+    return () => window.clearTimeout(t);
+  }, [reduce, present, step, delays]);
+  return step;
+}
+
+/** The fixed-height box a thread or log scrolls up in: newest at the bottom, the top edge faded. */
+const SCROLL_UP: CSSProperties = {
+  maskImage: 'linear-gradient(to bottom, transparent, #000 3rem)',
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 3rem)',
+};
+
+function Replay({ show, onReplay }: { show: boolean; onReplay(): void }) {
+  return (
+    <div data-no-advance className={`mt-2 flex justify-end ${show ? '' : 'invisible'}`}>
+      <button type="button" className={CONTROL} onClick={onReplay} tabIndex={show ? undefined : -1} aria-hidden={show ? undefined : true}>
+        <span aria-hidden="true" className="mr-1.5">
+          ↻
+        </span>
+        Replay
+      </button>
+    </div>
+  );
+}
+
+const TYPING_DOTS = (
+  <span aria-hidden="true" className="inline-flex gap-1.5 rounded-3xl rounded-bl-md bg-panel px-5 py-4">
+    {[0, 1, 2].map((i) => (
+      <motion.span
+        key={i}
+        className="h-2.5 w-2.5 rounded-full bg-fg"
+        animate={{ opacity: [0.3, 1, 0.3] }}
+        transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}
+      />
+    ))}
+  </span>
+);
+
+function threadSize(text: string): string {
+  return text.length > 60 ? 'text-base sm:text-xl' : 'text-lg sm:text-2xl';
+}
+
+/**
+ * Layout B with more than one prompt: the bubbles arrive one by one (0.9–1.4s apart), older ones
+ * scroll up inside a fixed-height box, then "Claude is typing…" and the reply. Screen readers get
+ * the whole thread in order at once; the animated copy is hidden from them.
+ */
+function ChatThread({ sighting, quotes }: { sighting: Sighting; quotes: string[] }) {
+  const reduce = useReducedMotion();
+  const [run, setRun] = useState(0);
+  const delays = useMemo(() => chatDelays(quotes), [quotes]);
+  const step = useSteps(delays, run);
+  const n = quotes.length;
+  const shown = Math.min(step, n);
+  const typing = step === n + 1;
+  const replied = step >= n + 2;
+  const enter = reduce ? false : { opacity: 0, y: 12, scale: 0.96 };
+  return (
+    <div role="region" aria-label="Your messages to Claude" className="mt-6 sm:mt-8">
+      <ol className="sr-only">
+        {quotes.map((q, i) => (
+          <li key={i}>You: {q}</li>
+        ))}
+        <li>Claude: {sighting.caption}</li>
+      </ol>
+      <div aria-hidden="true" style={SCROLL_UP} className="flex h-[clamp(10rem,30dvh,20rem)] flex-col justify-end gap-3 overflow-hidden">
+        {quotes.slice(0, shown).map((q, i) => (
+          <motion.div key={`${run}-${i}`} initial={enter} animate={{ opacity: 1, y: 0, scale: 1 }} className="flex shrink-0 flex-col items-end">
+            <p className={`max-w-[90%] break-words rounded-3xl rounded-br-md bg-fg px-5 py-2.5 font-black leading-tight text-bg ${threadSize(q)}`}>
+              <BleepedText text={q} />
+            </p>
+            <p className="mt-1 text-xs font-bold text-muted">
+              Read{i === 0 && readTime(sighting.at) ? <> <time dateTime={sighting.at}>{readTime(sighting.at)}</time></> : null}
+            </p>
+          </motion.div>
+        ))}
+        {typing || replied ? (
+          <div className="flex shrink-0 flex-col items-start">
+            <p className="mb-1 text-xs font-bold text-muted">{typing ? COPY.claudeTyping : 'Claude'}</p>
+            {typing ? (
+              TYPING_DOTS
+            ) : (
+              <motion.p
+                initial={enter}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                className="max-w-[85%] rounded-3xl rounded-bl-md bg-panel px-5 py-3 text-xl font-bold leading-snug sm:text-2xl"
+              >
+                {sighting.caption}
+              </motion.p>
+            )}
+          </div>
+        ) : null}
+      </div>
+      <Replay show={replied} onReplay={() => setRun((r) => r + 1)} />
+    </div>
+  );
+}
+
+/** Layout B: the chat. One prompt: a single bubble; more: the thread. */
 function Chat({ sighting, headingId }: ClaudeSlideProps) {
+  const quotes = useMemo(() => sightingQuotes(sighting), [sighting]);
   return (
     <div className="min-w-0" style={COLUMN}>
       <Title
@@ -236,22 +341,30 @@ function Chat({ sighting, headingId }: ClaudeSlideProps) {
         className="font-black leading-[0.9] tracking-tight"
         style={titleStyle(sighting.title, 12, 6.5)}
       />
-      <Reveal className="mt-6 flex flex-col items-end sm:mt-8">
-        <p
-          className={`max-w-[90%] break-words rounded-3xl rounded-br-md bg-fg px-5 py-3 font-black leading-tight text-bg ${
-            sighting.quote ? quoteSize(sighting.quote) : 'text-2xl'
-          }`}
-        >
-          <span className="sr-only">You: </span>
-          <Quote sighting={sighting} />
-        </p>
-        <p className="mt-1 text-xs font-bold text-muted">
-          Read <time dateTime={sighting.at}>{readTime(sighting.at)}</time>
-        </p>
-      </Reveal>
-      <Reveal>
-        <Reply caption={sighting.caption} />
-      </Reveal>
+      {quotes.length > 1 ? (
+        <Reveal>
+          <ChatThread sighting={sighting} quotes={quotes} />
+        </Reveal>
+      ) : (
+        <>
+          <Reveal className="mt-6 flex flex-col items-end sm:mt-8">
+            <p
+              className={`max-w-[90%] break-words rounded-3xl rounded-br-md bg-fg px-5 py-3 font-black leading-tight text-bg ${
+                sighting.quote ? quoteSize(sighting.quote) : 'text-2xl'
+              }`}
+            >
+              <span className="sr-only">You: </span>
+              <Quote sighting={sighting} />
+            </p>
+            <p className="mt-1 text-xs font-bold text-muted">
+              Read <time dateTime={sighting.at}>{readTime(sighting.at)}</time>
+            </p>
+          </Reveal>
+          <Reveal>
+            <Reply caption={sighting.caption} />
+          </Reveal>
+        </>
+      )}
     </div>
   );
 }
