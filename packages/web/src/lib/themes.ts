@@ -1,10 +1,10 @@
 /**
- * The offense section: three solo jokes (cowboy-merge, blink-merge, lgtm-huge), each on its own
+ * The offense section: two solo jokes (cowboy-merge, blink-merge), each on its own
  * slide, and the fixed map from offense ids (and a few story beats) to the themed slides. Each
  * theme's best-ranked offense is the hero; the other offenses and the folded-in beats become at most
  * two "Also:" lines. A theme with no offenses is skipped. Solos and themes interleave so the solos
- * are spread out. Ids not listed here (ai-coauthor, ghosted-issues, rejected-issues, changes-requested)
- * appear only in See everything. The Graveyard is tombstones instead (lib/graveyard.ts).
+ * are spread out. Ids not listed here (ai-coauthor, lgtm-huge, ghosted-issues, rejected-issues,
+ * changes-requested) appear only in See everything. The Graveyard is tombstones instead (lib/graveyard.ts).
  * Pure; type imports only (runs under node --test).
  */
 
@@ -51,7 +51,6 @@ export type SoloDef = { kind: 'offense'; id: GitHubShameId } | { kind: 'beat'; i
 export const SOLOS: SoloDef[] = [
   { kind: 'offense', id: 'cowboy-merge' },
   { kind: 'beat', id: 'blink-merge' },
-  { kind: 'offense', id: 'lgtm-huge' },
 ];
 
 /** Story beats the deck never shows, and See everything leaves out too (they invite reasons for gaps). */

@@ -5,8 +5,7 @@
  * Order (a slide appears only when its data exists):
  *   cold open → Episodes → The Announcement →
  *   up to 3 Claude slides (poster, chat, terminal; minus PARKED_SIGHTINGS), the misspellings after
- *   the first → the offense section: solo jokes (cowboy-merge,
- *   blink-merge, lgtm-huge) interleaved with the themed slides (or Suspiciously Clean)
+ *   the first → the offense section: solo jokes (cowboy-merge, blink-merge) interleaved with the themed slides (or Suspiciously Clean)
  *   → The Reveal → Share.
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
  *
@@ -124,7 +123,7 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
       slides.push({ key: `solo-${e.beat.id}`, kind: 'solo-beat', theme, heading: COPY.blinkTitle, beat: e.beat });
     }
   }
-  // an offense without a slide (ai-coauthor, ghosted-issues, …) is still something to report
+  // an offense without a slide (ai-coauthor, lgtm-huge, …) is still something to report
   if (section.length === 0 && shame.items.length === 0) {
     slides.push({ key: 'clean', kind: 'clean', theme: nextTheme(), heading: `${COPY.cleanTitle} ${COPY.cleanKicker}` });
   }
