@@ -1,11 +1,12 @@
 /**
  * Building blocks every slide uses: staggered reveal, the eyebrow chip, the focusable heading and
- * the two button styles. All colours come from the slide's theme variables.
+ * the LinkedIn share link. All colours come from the slide's theme variables.
  */
 
 import { motion, useReducedMotion } from 'motion/react';
+import { linkedInShareUrl } from '../../lib/linkedInShare';
 import { POP, REVEAL } from './styles';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /** One staggered step inside a slide. Under reduced motion it renders in place. */
 export function Reveal({
@@ -49,5 +50,23 @@ export function SlideHeading({ id, children, className = '' }: { id: string; chi
     <h2 id={id} data-slide-heading tabIndex={-1} className={`break-words focus:outline-none ${className}`}>
       {children}
     </h2>
+  );
+}
+
+/** "Share on LinkedIn →": opens LinkedIn's composer in a new tab with `text`. A link, so it never moves the deck. */
+export function LinkedInShareLink({ text, className, style, tabIndex }: { text: string; className: string; style?: CSSProperties; tabIndex?: number }) {
+  return (
+    <a
+      href={linkedInShareUrl(text)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Share on LinkedIn (opens in new tab)"
+      className={className}
+      style={style}
+      tabIndex={tabIndex}
+    >
+      Share on LinkedIn
+      <span aria-hidden="true">→</span>
+    </a>
   );
 }

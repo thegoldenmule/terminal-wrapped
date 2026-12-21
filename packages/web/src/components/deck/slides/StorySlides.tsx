@@ -6,7 +6,7 @@
 
 import { useMemo } from 'react';
 import type { GitHubStats } from '../../../api/types';
-import { linkedInShareUrl, type Announcement } from '../../../lib/announcement';
+import type { Announcement } from '../../../lib/announcement';
 import { busiestDays } from '../../../lib/calendar';
 import { splitHeadline } from '../../../lib/charges';
 import { COPY, notViewerLine } from '../../../lib/copy';
@@ -14,7 +14,7 @@ import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
 import { CalendarSpine } from '../../story/CalendarSpine';
 import { RichText } from '../../text/RichText';
-import { Reveal, SlideHeading } from '../parts';
+import { LinkedInShareLink, Reveal, SlideHeading } from '../parts';
 import { DISPLAY, LEAD, PRIMARY } from '../styles';
 
 /** A headline that starts with a number gets the big count-up; anything else is display type. */
@@ -185,16 +185,7 @@ export function AnnouncementSlide({
         </article>
       </Reveal>
       <Reveal className="mt-6 flex justify-center">
-        <a
-          href={linkedInShareUrl(post.intro)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Share on LinkedIn (opens in new tab)"
-          className={PRIMARY}
-        >
-          Share on LinkedIn
-          <span aria-hidden="true">→</span>
-        </a>
+        <LinkedInShareLink text={post.intro} className={PRIMARY} />
       </Reveal>
     </div>
   );

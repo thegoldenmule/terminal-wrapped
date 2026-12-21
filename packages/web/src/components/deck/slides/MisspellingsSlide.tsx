@@ -1,17 +1,19 @@
 /**
  * "Don't worry." The words the user misspells to Claude, as a word cloud, then the reassurance,
- * then an achievement for them.
+ * then an achievement for them, slapped onto the cloud like a sticker.
  * No counts: the words are only sized by them. The layout is `lib/wordCloud.ts`, fitted to the
  * box the slide gives it and measured in the page's own font, so it is the same on every load.
  */
 
 import { motion, useReducedMotion } from 'motion/react';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Misspelling } from '../../../api/types';
 import { COPY } from '../../../lib/copy';
 import { CLOUD_COLOURS, REWARD_GOLD } from '../../../lib/palette';
+import { ACHIEVEMENT_POST } from '../../../lib/linkedInShare';
 import { layoutCloud, type Measure } from '../../../lib/wordCloud';
-import { Reveal, SlideHeading } from '../parts';
+import { LinkedInShareLink, Reveal, SlideHeading } from '../parts';
+import { BUTTON } from '../styles';
 
 /** Smaller than this and a word is texture, not a word. */
 const MIN_PX = 18;
@@ -78,7 +80,16 @@ function WordCloud({ words }: { words: Misspelling[] }) {
         {COPY.misspellingsAlt} {words.map((w) => w.word).join(', ')}.
       </p>
       {box && (
-        <svg aria-hidden="true" width={box.width} height={box.height} className="block overflow-visible">
+        <motion.svg
+          aria-hidden="true"
+          width={box.width}
+          height={box.height}
+          className="block overflow-visible"
+          // the cloud flinches when the achievement lands on it
+          initial={false}
+          animate={reduce ? undefined : { x: [0, -6, 5, -3, 2, 0], y: [0, 5, -3, 2, 0, 0], rotate: [0, -0.8, 0.6, -0.3, 0, 0] }}
+          transition={reduce ? undefined : { duration: 0.45, delay: ACHIEVEMENT_AT_S + 0.08 }}
+        >
           {placed.map((p, i) => (
             <g key={p.word} data-cloud-word={p.word} transform={`translate(${p.x} ${p.y})${p.upright ? ' rotate(-90)' : ''}`}>
               <motion.text
@@ -96,7 +107,7 @@ function WordCloud({ words }: { words: Misspelling[] }) {
               </motion.text>
             </g>
           ))}
-        </svg>
+        </motion.svg>
       )}
     </div>
   );
@@ -112,34 +123,53 @@ function Trophy() {
   );
 }
 
-/** Pops in last and stays. It is laid out from the start, so nothing moves when it arrives. */
+/** How the sticker sits, and how it is held just before it is slapped on. */
+const STUCK = { rotate: -5, skewX: -6 };
+const HELD = { rotate: 7, skewX: 6 };
+
+/**
+ * The achievement: a sticker over the lower right of the cloud, where the smaller words are (the
+ * largest are in the middle). Covering a few words is the point; the ink edge and the shadow keep
+ * it clear of them. It lands last and stays. Until then taps go through it and Tab skips its link.
+ */
 function Achievement() {
   const reduce = useReducedMotion();
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setLanded(true), ACHIEVEMENT_AT_S * 1000);
+    return () => window.clearTimeout(t);
+  }, []);
+  const live = landed || !!reduce;
   return (
     <motion.div
       data-achievement
-      className="mt-3 flex w-fit max-w-full items-center gap-3 rounded-2xl py-2 pl-2.5 pr-5 text-bg sm:mt-6 lg:mt-8 lg:gap-4 lg:py-3 lg:pl-3.5 lg:pr-7"
-      style={{ backgroundColor: REWARD_GOLD }}
-      initial={reduce ? false : { opacity: 0, scale: 0.3, y: 16 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
+      data-no-advance
+      className={`absolute bottom-3 right-3 rounded-2xl p-3 text-bg sm:bottom-6 lg:bottom-8 lg:right-1 lg:rounded-3xl lg:p-4 ${live ? '' : 'pointer-events-none'}`}
+      style={{ backgroundColor: REWARD_GOLD, boxShadow: '0 0 0 5px var(--bg), 0 22px 45px 8px rgba(0, 0, 0, 0.85)' }}
+      initial={reduce ? false : { opacity: 0, scale: 1.9, ...HELD }}
+      animate={{ opacity: 1, scale: 1, ...STUCK }}
       transition={
         reduce
           ? { duration: 0 }
-          : { type: 'spring', stiffness: 380, damping: 15, delay: ACHIEVEMENT_AT_S, opacity: { duration: 0.12, delay: ACHIEVEMENT_AT_S } }
+          : { type: 'spring', stiffness: 480, damping: 16, delay: ACHIEVEMENT_AT_S, opacity: { duration: 0.08, delay: ACHIEVEMENT_AT_S } }
       }
     >
-      <motion.span
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-bg lg:h-16 lg:w-16"
-        initial={reduce ? false : { rotate: -35 }}
-        animate={{ rotate: 0 }}
-        transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 7, delay: ACHIEVEMENT_AT_S + 0.1 }}
-      >
-        <Trophy />
-      </motion.span>
-      <p className="min-w-0 leading-tight">
-        <span className="block text-[0.9375rem] font-semibold lg:text-lg">{COPY.achievementUnlocked}</span>{' '}
-        <span className="block text-[1.625rem] font-black leading-none tracking-tight lg:text-4xl lg:leading-none">{COPY.achievementName}</span>
-      </p>
+      <div className="flex items-center gap-3 lg:gap-4">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-bg lg:h-20 lg:w-20">
+          <Trophy />
+        </span>
+        <p className="whitespace-nowrap pr-1 leading-tight lg:pr-2">
+          <span className="block text-base font-semibold lg:text-xl">{COPY.achievementUnlocked}</span>{' '}
+          <span className="block text-[2rem] font-black leading-none tracking-tight lg:text-5xl lg:leading-none">{COPY.achievementName}</span>
+        </p>
+      </div>
+      <LinkedInShareLink
+        text={ACHIEVEMENT_POST}
+        tabIndex={live ? undefined : -1}
+        // the focus ring takes --fg, which would vanish on gold: ink here
+        className={`${BUTTON} mt-2.5 min-h-[2.875rem] w-full bg-bg !py-2 [--fg:var(--bg)] hover:scale-[1.03] lg:mt-3 lg:min-h-12 lg:text-lg`}
+        style={{ color: REWARD_GOLD }}
+      />
     </motion.div>
   );
 }
@@ -148,23 +178,22 @@ export function MisspellingsSlide({ words, headingId }: { words: Misspelling[]; 
   return (
     // On a phone the slide is full: it starts right under the header and the gaps are small, so the cloud stays large.
     <div className="-mt-3 grid items-center gap-3 sm:mt-0 sm:gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
-      <div className="flex h-[max(13rem,min(54dvh,calc(100dvh-24.5rem)))] flex-col gap-2 sm:h-[max(13rem,min(50dvh,calc(100dvh-30rem)))] lg:h-[calc(100dvh-12rem)] lg:gap-3">
+      <div className="relative flex h-[max(16rem,min(64dvh,calc(100dvh-19.75rem)))] flex-col gap-2 sm:h-[max(16rem,min(62dvh,calc(100dvh-26rem)))] lg:h-[calc(100dvh-12rem)] lg:gap-3">
         <Reveal as="p" className="text-[0.9375rem] font-semibold leading-tight lg:text-lg lg:leading-tight">
           {COPY.misspellingsSource}
         </Reveal>
         <WordCloud words={words} />
-      </div>
-      <div>
-        <SlideHeading id={headingId}>
-          <Reveal as="span" className="block text-[clamp(3rem,min(15vw,11vh),6rem)] font-black leading-[0.9] tracking-tighter lg:text-[clamp(3rem,min(7.4vw,16vh),6.5rem)]">
-            {COPY.misspellingsTitle}
-          </Reveal>{' '}
-          <Reveal as="span" className="mt-2 block text-[clamp(1.5rem,min(8vw,4.5vh),2.75rem)] font-bold leading-[1.1] tracking-tight sm:mt-4 lg:mt-6 lg:text-[clamp(1.5rem,min(3vw,6vh),2.75rem)]">
-            {COPY.misspellingsLine}
-          </Reveal>
-        </SlideHeading>
         <Achievement />
       </div>
+      {/* above the achievement's shadow, which reaches this far on a phone */}
+      <SlideHeading id={headingId} className="relative">
+        <Reveal as="span" className="block text-[clamp(3rem,min(15vw,11vh),6rem)] font-black leading-[0.9] tracking-tighter lg:text-[clamp(3rem,min(7.4vw,16vh),6.5rem)]">
+          {COPY.misspellingsTitle}
+        </Reveal>{' '}
+        <Reveal as="span" className="mt-2 block text-[clamp(1.5rem,min(8vw,4.5vh),2.75rem)] font-bold leading-[1.1] tracking-tight sm:mt-4 lg:mt-6 lg:text-[clamp(1.5rem,min(3vw,6vh),2.75rem)]">
+          {COPY.misspellingsLine}
+        </Reveal>
+      </SlideHeading>
     </div>
   );
 }
