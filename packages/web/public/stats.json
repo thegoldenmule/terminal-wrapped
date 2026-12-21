@@ -815,14 +815,14 @@
         {
           "id": "ai-coauthor",
           "title": "Co-Authored-By: Robots",
-          "stat": "71% mention Claude",
-          "summary": "**474** of your **667** commits mention **Claude**. You're listed as author out of politeness. Your shell history has **claude** 1,906 times and **code** 41.",
+          "stat": "62% credit Claude",
+          "summary": "**414** of your **667** commits credit **Claude** as a co-author, merge commits not counted. Generous billing for a colleague who skips standup. Your shell history has **claude** 1,906 times and **code** 41.",
           "shareLine": "Listed as author out of politeness.",
-          "count": 71,
+          "count": 62,
           "severity": 3,
           "metric": {
-            "label": "mention Claude",
-            "value": 71,
+            "label": "credit Claude",
+            "value": 62,
             "unit": "%"
           },
           "receipts": [

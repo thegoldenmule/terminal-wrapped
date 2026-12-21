@@ -19,7 +19,7 @@ const LEAD = /^([\d][\d,]*(?:\.\d+)?%?)\s*([\s\S]*)$/;
 
 /**
  * Splits a stat into its leading number and the rest, for a big-number layout:
- * "71% mention Claude" → { lead: "71%", rest: "mention Claude" }. No leading number → lead "".
+ * "62% credit Claude" → { lead: "62%", rest: "credit Claude" }. No leading number → lead "".
  */
 export function splitStat(stat: string): { lead: string; rest: string } {
   const m = LEAD.exec(stat.trim());

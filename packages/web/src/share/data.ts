@@ -204,7 +204,7 @@ function sentenceOf(s: string): string {
  * The copied text, which is also the canvas's aria-label: a humblebrag post (sarcastic-deck §4).
  *
  * "Thrilled to share my GitHub Wrapped 2026 🚀 I'm The Undertaker, with a side of The Outlaw.
- * Shame score: 90 (Legendary Disaster). Key achievements: 83 ghost repos · 71% mention Claude ·
+ * Shame score: 90 (Legendary Disaster). Key achievements: 83 ghost repos · 62% credit Claude ·
  * 12 rubber stamps*. New Year's resolution: Archive one repo a day until the grief passes.
  * Agree? #grateful #shipping"
  *

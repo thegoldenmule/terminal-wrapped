@@ -8,7 +8,7 @@ test('rank labels and anchors', () => {
 });
 
 test('splitStat', () => {
-  assert.deepEqual(splitStat('71% mention Claude'), { lead: '71%', rest: 'mention Claude' });
+  assert.deepEqual(splitStat('62% credit Claude'), { lead: '62%', rest: 'credit Claude' });
   assert.deepEqual(splitStat('1,240 crimes'), { lead: '1,240', rest: 'crimes' });
   assert.deepEqual(splitStat('14 --admin merges'), { lead: '14', rest: '--admin merges' });
   assert.deepEqual(splitStat('Self-service'), { lead: '', rest: 'Self-service' });
