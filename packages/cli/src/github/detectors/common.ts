@@ -1,7 +1,7 @@
 /** Helpers for building detector results. */
 import type { Basis, GitHubShameId, Receipt } from '../../analytics/models';
 import type { GitHubDataset, ShameDraft } from '../types';
-import { coverageNote } from '../util';
+import { coverageNote, fmt } from '../util';
 
 export const MAX_RECEIPTS = 5;
 
@@ -65,6 +65,14 @@ export function basisOf(ds: GitHubDataset, lists: CoverageList[]): { basis: Basi
   }
   if (complete) return { basis: 'exact' };
   return notes.length ? { basis: 'sample', footnote: notes.join(' ') } : { basis: 'sample' };
+}
+
+/** Basis for offenses over a list of open pull requests: exact when GitHub reported no more than were read. */
+export function openBasis(ds: GitHubDataset, list: 'openAuthoredPrs' | 'pendingReviewRequests', noun: string): { basis: Basis; footnote?: string } {
+  const read = ds[list]?.length ?? 0;
+  const total = ds.totalsReported?.[list];
+  if (total === undefined || total <= read) return { basis: 'exact' };
+  return { basis: 'sample', footnote: `From the oldest ${fmt(read)} of ${fmt(total)} open ${noun}.` };
 }
 
 /** A metric, or undefined when its value is zero (zero-valued metrics are omitted). */

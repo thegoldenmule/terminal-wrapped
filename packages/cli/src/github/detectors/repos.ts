@@ -33,7 +33,7 @@ export function ghostTowns(ds: GitHubDataset, ctx: DetectorContext): ShameDraft 
     count: n,
     severity: oldest.days >= 365 ? 3 : 2,
     metric: metricIf('longest neglected', Math.round(oldest.days), 'days'),
-    basis: 'exact',
+    ...(ds.reposComplete ? { basis: 'exact' as const } : { basis: 'sample' as const, footnote: `From the ${plural(ds.repos?.length ?? 0, 'repo')} pushed to last.` }),
     receipts: ghosts.map((g) =>
       ctx.receipt({
         repo: g.r.name,

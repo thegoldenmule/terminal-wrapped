@@ -7,7 +7,7 @@ import { mergedInRange, sameLogin, sharedRepos, unreviewedSelfMerges } from '../
 import { inRange } from '../range';
 import type { DetectorContext, GhCommit, GhPullRequest, ShameDraft, GitHubDataset } from '../types';
 import { daysBetween, fmt, fmtClock, fmtDuration, HOUR_MS, isBotPr, linesOf, ms, pct, plural, round1, shortSha, subjectOf } from '../util';
-import { basisOf, makeItem, metricIf, onFile, tier } from './common';
+import { basisOf, makeItem, metricIf, onFile, openBasis, tier } from './common';
 import { chargeTitle, NO_WITNESSES_TITLE } from './shareCopy';
 
 const RED = new Set(['FAILURE', 'ERROR']);
@@ -275,7 +275,7 @@ export function stalePrs(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | 
     severity: oldest >= 365 ? 3 : oldest >= 90 ? 2 : 1,
     metric: metricIf('oldest open PR', Math.round(oldest), 'days'),
     receipts: hits.map((x) => prReceipt(ctx, x.pr, `open ${fmt(x.days)} days`, x.pr.createdAt)),
-    basis: 'exact',
+    ...openBasis(ds, 'openAuthoredPrs', 'pull requests'),
     facts: { n: hits.length, days: fmt(oldest) },
   });
 }
@@ -296,7 +296,7 @@ export function draftForever(ds: GitHubDataset, ctx: DetectorContext): ShameDraf
     count: hits.length,
     severity: oldest >= 365 ? 3 : hits.length >= 3 ? 2 : 1,
     receipts: hits.map((x) => prReceipt(ctx, x.pr, `draft for ${fmt(x.days)} days`, x.pr.createdAt)),
-    basis: 'exact',
+    ...openBasis(ds, 'openAuthoredPrs', 'pull requests'),
     facts: { n: hits.length, days: fmt(oldest) },
   });
 }

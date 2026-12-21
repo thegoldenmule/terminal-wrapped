@@ -14,7 +14,8 @@ export function countQueries(login: string, range: { from: Date; to: Date }): Re
     prsReviewed: `is:pr reviewed-by:${login} -author:${login} updated:>=${FROM}`,
     issuesOpened: `is:issue author:${login} created:${R}`,
     issuesNotPlanned: `is:issue author:${login} reason:"not planned" closed:${R}`,
-    ignoredClosed: `is:pr is:closed user-review-requested:${login} closed:${R}`,
+    // a request can outlive a review (you reviewed, then were asked again): those were not ignored
+    ignoredClosed: `is:pr is:closed user-review-requested:${login} -reviewed-by:${login} closed:${R}`,
     pendingRequests: `is:pr is:open user-review-requested:${login}`,
   };
 }

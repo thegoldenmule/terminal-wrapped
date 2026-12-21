@@ -112,7 +112,7 @@ query ReviewedPrs($q: String!, $login: String!, $first: Int!, $after: String) {
       ... on PullRequest {
         ...PrCore ...Xrefs
         reviews(first: 1) { totalCount }
-        myReviews: reviews(author: $login, first: 10) {
+        myReviews: reviews(author: $login, first: 30) {
           nodes {
             state submittedAt body url commit { committedDate }
             comments(first: 10) { totalCount nodes { body createdAt url } }
@@ -135,11 +135,11 @@ ${XREFS}`;
 export const OPEN_LISTS_QUERY = /* GraphQL */ `
 query OpenLists($qOpen: String!, $qPending: String!) {
   rateLimit { cost remaining resetAt }
-  openAuthored: search(query: $qOpen, type: ISSUE, first: 30) {
+  openAuthored: search(query: $qOpen, type: ISSUE, first: 100) {
     issueCount
     nodes { ... on PullRequest { ...PrCore } }
   }
-  pending: search(query: $qPending, type: ISSUE, first: 30) {
+  pending: search(query: $qPending, type: ISSUE, first: 100) {
     issueCount
     nodes {
       ... on PullRequest {

@@ -41,10 +41,10 @@ export function createProfileFetcher(ctx: FetchCtx, state: ProfileState): Fetche
 
 /**
  * Extra repository pages, from the Profile cursor. Repos are ordered by last push, so these hold
- * the oldest repos: breadth, not depth. Max 2 calls.
+ * the oldest repos: breadth, not depth. Max 10 calls.
  */
 export function createReposFetcher(ctx: FetchCtx, state: ProfileState): Fetcher {
-  const MAX = 2;
+  const MAX = 10;
   const f: Fetcher = {
     id: 'repos',
     priority: 3,

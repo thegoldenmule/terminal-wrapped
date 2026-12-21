@@ -3,7 +3,7 @@ import { LGTM_RE } from '../../analytics/text';
 import { inRange } from '../range';
 import type { DetectorContext, GhPullRequest, GhReview, ShameDraft, GitHubDataset } from '../types';
 import { daysBetween, fmt, fmtDuration, HOUR_MS, isBotPr, linesOf, ms, myReviews, plural, reviewAnchor } from '../util';
-import { basisOf, makeItem, metricIf, onFile, tier } from './common';
+import { basisOf, openBasis, makeItem, metricIf, onFile, tier } from './common';
 import { chargeTitle } from './shareCopy';
 
 const isEmptyOrLgtm = (body: string | undefined) => !body || !body.trim() || LGTM_RE.test(body.trim());
@@ -11,6 +11,9 @@ const isEmptyOrLgtm = (body: string | undefined) => !body || !body.trim() || LGT
 function myApprovals(pr: GhPullRequest, ctx: DetectorContext): GhReview[] {
   return myReviews(pr, ctx.login).filter((r) => r.state === 'APPROVED' && inRange(r.submittedAt, ctx));
 }
+
+/** Inline comments in any of your reviews, not only the approving one: then you did read it. */
+const leftInlineComments = (pr: GhPullRequest, ctx: DetectorContext) => myReviews(pr, ctx.login).some((r) => r.inlineComments > 0);
 
 export interface StampHit {
   pr: GhPullRequest;
@@ -26,7 +29,7 @@ export function findRubberStamps(ds: GitHubDataset, ctx: DetectorContext): Stamp
   for (const pr of ds.reviewedPrs ?? []) {
     if (isBotPr(pr)) continue;
     const lines = linesOf(pr);
-    if (lines === null || lines < 100) continue;
+    if (lines === null || lines < 100 || leftInlineComments(pr, ctx)) continue;
     for (const r of myApprovals(pr, ctx)) {
       const anchor = reviewAnchor(pr, r, ctx.login);
       const secs = Math.max(0, (ms(r.submittedAt) - anchor) / 1000);
@@ -77,8 +80,8 @@ export function lgtmHuge(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | 
     if (isBotPr(pr)) continue;
     const lines = linesOf(pr) ?? 0;
     if (!(lines >= 1000 || (pr.changedFiles ?? 0) >= 40)) continue;
-    const r = myApprovals(pr, ctx).find((x) => x.inlineComments === 0);
-    if (r) hits.push({ pr, r, lines });
+    const r = myApprovals(pr, ctx)[0];
+    if (r && !leftInlineComments(pr, ctx)) hits.push({ pr, r, lines });
   }
   if (!hits.length) return null;
   hits.sort((a, b) => b.lines - a.lines);
@@ -175,6 +178,9 @@ export function ignoredReviews(ds: GitHubDataset, ctx: DetectorContext): ShameDr
     if (days >= 7) flagged.push({ pr, days, since });
   }
   const closed = ds.counts?.ignoredClosed ?? 0;
+  const b = openBasis(ds, 'pendingReviewRequests', 'review requests');
+  // Without the count of closed ones, the number is only part of the story.
+  const whole = ds.counts?.ignoredClosed !== undefined && ds.pendingReviewRequests !== null;
   const count = flagged.length + closed;
   if (!count) return null;
   flagged.sort((a, b) => b.days - a.days);
@@ -191,7 +197,7 @@ export function ignoredReviews(ds: GitHubDataset, ctx: DetectorContext): ShameDr
     count,
     severity: oldest >= 90 || closed >= 20 ? 3 : oldest >= 30 || closed >= 5 ? 2 : 1,
     metric: metricIf('longest wait', Math.round(oldest), 'days'),
-    basis: 'exact',
+    ...(whole ? b : { basis: 'sample' as const, footnote: ['GitHub did not answer everything about review requests.', b.footnote].filter(Boolean).join(' ') }),
     receipts: flagged.map((f) =>
       ctx.receipt({ repo: f.pr.repo, suffix: `#${f.pr.number}`, title: f.pr.title, url: f.pr.url, at: f.since, metric: `waiting ${fmt(f.days)} days` }),
     ),

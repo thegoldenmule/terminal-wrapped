@@ -99,6 +99,32 @@ test('lgtm-huge: 1000+ lines approved with no comments at any speed; 999 lines /
   assert.equal(run(lgtmHuge, { reviewedPrs: [reviewedPr(1500, 7200, {}, { inlineComments: 2 })] }), null);
 });
 
+test('lgtm-huge and rubber-stamp: inline comments in an earlier review mean it was read', () => {
+  const read = reviewedPr(1500, 90);
+  read.reviews = [makeReview({ submittedAt: plusSecs(T, 30), state: 'COMMENTED', inlineComments: 6 }), ...read.reviews];
+  assert.equal(run(lgtmHuge, { reviewedPrs: [read] }), null);
+  assert.equal(run(rubberStamp, { reviewedPrs: [read] }), null);
+  assert.equal(run(lgtmHuge, { reviewedPrs: [read, reviewedPr(1500, 90)] })!.count, 1);
+});
+
+test('a list cut off at the first page is a sample, not the whole', () => {
+  const open = (author: string, days: number) => makePr({ author, state: 'OPEN', createdAt: daysAgo(days) });
+  const totalsReported = { openAuthoredPrs: 140, pendingReviewRequests: 120 };
+  const stale = run(stalePrs, { openAuthoredPrs: [open(LOGIN, 90)], totalsReported })!;
+  assert.equal(stale.basis, 'sample');
+  assert.equal(stale.footnote, 'From the oldest 1 of 140 open pull requests.');
+  assert.equal(run(stalePrs, { openAuthoredPrs: [open(LOGIN, 90)], totalsReported: { openAuthoredPrs: 1 } })!.basis, 'exact');
+  const waiting = { pendingReviewRequests: [open('erin', 90)] };
+  assert.equal(run(ignoredReviews, { ...waiting, counts: { ignoredClosed: 4 }, totalsReported })!.basis, 'sample');
+  assert.equal(run(ignoredReviews, { ...waiting, counts: { ignoredClosed: 4 } })!.basis, 'exact');
+  assert.equal(run(ignoredReviews, { ...waiting, counts: {} })!.basis, 'sample', 'the closed ones are missing');
+  const repos = [makeRepo({ pushedAt: daysAgo(300) })];
+  assert.equal(run(ghostTowns, { repos, reposComplete: true })!.basis, 'exact');
+  const some = run(ghostTowns, { repos, reposComplete: false })!;
+  assert.equal(some.basis, 'sample');
+  assert.equal(some.footnote, 'From the 1 repo pushed to last.');
+});
+
 test('approved-then-reverted', () => {
   const rev = [{ url: 'r', title: 'Revert "x"', mergedAt: plusHours(T, 5) }];
   const pr = reviewedPr(10, 600, { state: 'MERGED', mergedAt: plusHours(T, 1), revertedBy: rev });
@@ -475,7 +501,7 @@ test('basis: exact when the list read is complete, else sample with a coverage f
   assert.match(sample.footnote ?? '', /40 of 400 pull requests/);
   // open PRs, repos and shell are exact whatever the coverage says
   assert.equal(run(stalePrs, { openAuthoredPrs: [makePr({ state: 'OPEN', createdAt: daysAgo(100) })] })!.basis, 'exact');
-  assert.equal(run(ghostTowns, { repos: [makeRepo({ pushedAt: daysAgo(300) })] })!.basis, 'exact');
+  assert.equal(run(ghostTowns, { reposComplete: true, repos: [makeRepo({ pushedAt: daysAgo(300) })] })!.basis, 'exact');
   assert.equal(run(adminMerges, { shell: { ...emptyShellSignals(), adminMerges: 2 } })!.basis, 'exact');
   // several lists: sample if any is incomplete
   const t = { commits: [makeCommit('fix teh thing', { at: at(1) })], comments: [makeComment('definately', { createdAt: daysAgo(3) })] };
