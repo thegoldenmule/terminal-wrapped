@@ -12,7 +12,7 @@
  *   --line    hairlines and outlines: --fg at low alpha
  */
 
-export type ThemeName = 'ink' | 'violet' | 'lime' | 'orange' | 'cyan' | 'pink' | 'red' | 'cobalt' | 'paper';
+export type ThemeName = 'ink' | 'violet' | 'lime' | 'orange' | 'cyan' | 'pink' | 'red' | 'cobalt' | 'night' | 'paper';
 
 export interface Theme {
   bg: string;
@@ -112,6 +112,17 @@ export const THEMES: Record<ThemeName, Theme> = {
     cell: '#172cc4',
     heat: '#2ee0ef',
   },
+  /** The Graveyard's sky, never in the cycle; its accent is the moon */
+  night: {
+    bg: '#33178a',
+    fg: WHITE,
+    muted: '#d9cffa',
+    shape: 'rgba(12, 12, 16, 0.24)',
+    accent: '#ffd23f',
+    panel: 'rgba(12, 12, 16, 0.3)',
+    cell: '#1b0b4a',
+    heat: '#ffd23f',
+  },
   /** never a slide: the Vibe Coding Best Practices sheet; its accent is the stamp red, ≥ 4.5:1 */
   paper: {
     bg: '#fbf6ea',
@@ -136,7 +147,7 @@ export const CLOUD_COLOURS: readonly string[] = [
 /** The achievement on the misspellings slide: solid gold, its text and trophy disc in ink (≥ 4.5:1). */
 export const REWARD_GOLD = THEMES.red.accent;
 
-/** The order chapters take colours in. ink is reserved for the intro, misspellings and share; paper is never a slide. */
+/** The order chapters take colours in. ink is reserved for the intro, misspellings and share, night for The Graveyard; paper is never a slide. */
 export const CYCLE: ThemeName[] = ['violet', 'orange', 'cyan', 'pink', 'lime', 'red', 'cobalt'];
 
 /** The n-th chapter's colour (0-based), cycling. */

@@ -12,12 +12,14 @@
  *
  * Every slide takes the next colour of the cycle (the Claude slides share one); the cold open and
  * share are always ink, and so are the misspellings (never next to either). Vibe Coding Best Practices is always red, and then no other slide is.
+ * The Graveyard is always night, which is not in the cycle.
  */
 
 import type { GitHubStats, Misspelling, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
+import { GRAVEYARD_COLOUR, GRAVEYARD_THEME_ID, graveyardHeading, tombstones } from './graveyard.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
 import { PRACTICES_COLOUR, PRACTICES_THEME_ID } from './practices.ts';
 import { offenseSection, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
@@ -45,6 +47,7 @@ export type Slide = Base &
     | { kind: 'solo'; item: ShameItem }
     | { kind: 'solo-beat'; beat: StoryBeat }
     | { kind: 'offense-theme'; def: OffenseThemeDef; hero: ShameItem; also: AlsoLine[] }
+    | { kind: 'graveyard'; stones: ShameItem[] }
     | { kind: 'clean' }
     | { kind: 'reveal' }
     | { kind: 'share' }
@@ -106,6 +109,11 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   pushClaude(slides, testimony, nextTheme);
 
   for (const e of section) {
+    if (e.type === 'theme' && e.def.id === GRAVEYARD_THEME_ID) {
+      const stones = tombstones(shame.items);
+      slides.push({ key: `theme-${e.def.id}`, kind: 'graveyard', theme: GRAVEYARD_COLOUR, heading: graveyardHeading(stones), stones });
+      continue;
+    }
     const theme = isPractices(e) ? PRACTICES_COLOUR : nextTheme();
     if (e.type === 'theme') {
       const heading = isPractices(e) ? COPY.practicesHeading(github.meta.period.label) : e.hero.shareLine;
@@ -116,8 +124,8 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
       slides.push({ key: `solo-${e.beat.id}`, kind: 'solo-beat', theme, heading: COPY.blinkTitle, beat: e.beat });
     }
   }
-  // ai-coauthor has no slide, but it is still something to report
-  if (section.length === 0 && !shame.items.some((i) => i.id === 'ai-coauthor')) {
+  // an offense without a slide (ai-coauthor, ghosted-issues, …) is still something to report
+  if (section.length === 0 && shame.items.length === 0) {
     slides.push({ key: 'clean', kind: 'clean', theme: nextTheme(), heading: `${COPY.cleanTitle} ${COPY.cleanKicker}` });
   }
 

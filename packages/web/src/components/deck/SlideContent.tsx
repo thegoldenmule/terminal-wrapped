@@ -6,6 +6,7 @@ import type { Slide } from '../../lib/slides';
 import type { ShareSelection } from '../../share/types';
 import { ClaudeSlide } from './slides/ClaudeSlides';
 import { RevealSlide, ShareSlide } from './slides/EndSlides';
+import { GraveyardSlide } from './slides/GraveyardSlide';
 import { MisspellingsSlide } from './slides/MisspellingsSlide';
 import { PracticesSlide } from './slides/PracticesSlide';
 import { CleanSlide, SoloBeatSlide, SoloSlide, ThemeSlide } from './slides/OffenseSlides';
@@ -65,6 +66,8 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
           headingId={headingId}
         />
       );
+    case 'graveyard':
+      return <GraveyardSlide stones={slide.stones} onShare={(item) => ctx.onShareOffense(item.id)} headingId={headingId} />;
     case 'clean':
       return <CleanSlide headingId={headingId} />;
     case 'reveal':

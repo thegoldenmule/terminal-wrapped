@@ -44,7 +44,8 @@ test('full mock: the deck order of the spec', () => {
   const firsts = order.map((kind) => k.indexOf(kind as Slide['kind']));
   assert.ok(firsts.every((i) => i >= 0), `every kind present: ${k.join(',')}`);
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
-  assert.equal(k.filter((x) => x === 'offense-theme').length, 5);
+  assert.equal(k.filter((x) => x === 'offense-theme').length, 3);
+  assert.equal(k.filter((x) => x === 'graveyard').length, 1);
   assert.deepEqual(k.filter((x) => x === 'solo' || x === 'solo-beat'), ['solo', 'solo-beat']);
   assert.ok(k.length >= 12 && k.length <= 17, `12–17 slides, got ${k.length}`);
   assert.equal(k[k.indexOf('announcement') + 1], 'sighting', 'Claude comes right after the announcement');
@@ -168,7 +169,7 @@ test('themes: grouped by the fixed map, hero is the best rank, beats fold in as 
 /** The offense section's slides as short tags: solo ids and theme ids. */
 function section(slides: Slide[]): string[] {
   return slides.flatMap((s) =>
-    s.kind === 'solo' ? [s.item.id] : s.kind === 'solo-beat' ? [s.beat.id] : s.kind === 'offense-theme' ? [s.def.id] : [],
+    s.kind === 'solo' ? [s.item.id] : s.kind === 'solo-beat' ? [s.beat.id] : s.kind === 'offense-theme' ? [s.def.id] : s.kind === 'graveyard' ? ['graveyard'] : [],
   );
 }
 
@@ -216,19 +217,18 @@ test('the offense section: solos and themes interleave, absent ones skipped', ()
     'in-writing',
     'lgtm-huge',
     'graveyard',
-    'left-on-read',
   ]);
   assert.deepEqual(
     offenseSection(real).map((e) => e.type),
-    ['solo', 'theme', 'solo', 'theme', 'solo', 'theme', 'theme'],
+    ['solo', 'theme', 'solo', 'theme', 'solo', 'theme'],
   );
 
   // the mock: no lgtm-huge, a Self-Service remainder
-  assert.deepEqual(section(deck(mock)), ['cowboy-merge', 'self-service', 'blink-merge', 'rules', 'in-writing', 'graveyard', 'left-on-read']);
+  assert.deepEqual(section(deck(mock)), ['cowboy-merge', 'self-service', 'blink-merge', 'rules', 'in-writing', 'graveyard']);
 
   // a missing solo closes the gap; solos left over run on after the themes
   const noBlink = withBeats(real, []);
-  assert.deepEqual(section(buildSlides({ github: noBlink })), ['cowboy-merge', 'rules', 'lgtm-huge', 'in-writing', 'graveyard', 'left-on-read']);
+  assert.deepEqual(section(buildSlides({ github: noBlink })), ['cowboy-merge', 'rules', 'lgtm-huge', 'in-writing', 'graveyard']);
   const oneTheme = withItems([item('cowboy-merge', 1), item('lgtm-huge', 2), item('ghost-towns', 3)]);
   assert.deepEqual(section(buildSlides({ github: oneTheme })), ['cowboy-merge', 'graveyard', 'blink-merge', 'lgtm-huge']);
   assert.deepEqual(interleave(['a', 'b', 'c'], [1, 2, 3, 4]), ['a', 1, 'b', 2, 'c', 3, 4]);
@@ -253,11 +253,37 @@ test('themes: empty themes are skipped, ids appear in at most one theme', () => 
     assert.ok(!seen.has(id), id);
     seen.add(id);
   }
-  const g = withItems([item('ghost-towns', 1), item('ignored-reviews', 2)]);
-  assert.deepEqual(themeGroups(g).map((x) => x.def.id), ['graveyard', 'left-on-read']);
+  const g = withItems([item('typos', 1), item('ignored-reviews', 2)]);
+  assert.deepEqual(themeGroups(g).map((x) => x.def.id), ['in-writing', 'graveyard']);
   const k = buildSlides({ github: g }).map((s) => s.kind);
-  assert.equal(k.filter((x) => x === 'offense-theme').length, 2);
+  assert.equal(k.filter((x) => x === 'offense-theme').length, 1);
+  assert.equal(k.filter((x) => x === 'graveyard').length, 1);
   assert.ok(!k.includes('clean'));
+});
+
+test('The Graveyard: its stones, a heading of their stats, always night, no other slide is', () => {
+  const graveyard = (items: ShameItem[]) => {
+    const slides = buildSlides({ github: withItems(items) });
+    assert.ok(slides.every((s) => (s.kind === 'graveyard') === (s.theme === 'night')));
+    const s = slides.find((x) => x.kind === 'graveyard');
+    return s?.kind === 'graveyard' ? { heading: s.heading, stones: s.stones.map((i) => i.id) } : null;
+  };
+  const all = [item('ignored-reviews', 1, { stat: '5 reviews ignored' }), item('stale-prs', 2, { stat: '4 PRs rotting' }), item('ghost-towns', 3, { stat: '12 ghost repos' })];
+  assert.deepEqual(graveyard(all), { heading: '12 ghost repos, 4 PRs rotting, 5 reviews ignored', stones: ['ghost-towns', 'stale-prs', 'ignored-reviews'] });
+  assert.deepEqual(graveyard(all.slice(0, 1)), { heading: '5 reviews ignored', stones: ['ignored-reviews'] });
+  assert.deepEqual(graveyard([item('draft-forever', 1)])?.stones, ['draft-forever']);
+  assert.equal(graveyard([item('typos', 1), item('ghosted-issues', 2)]), null);
+});
+
+test('an offense without a slide is still something to report: any offense at all means no clean slide', () => {
+  const every = mock.github!.shame.items.map((i) => i.id);
+  for (const id of new Set<GitHubShameId>([...every, 'ghosted-issues', 'rejected-issues', 'changes-requested', 'ai-coauthor'])) {
+    const slides = buildSlides({ github: withBeats(withItems([item(id, 1)]), []) });
+    assert.ok(!slides.some((s) => s.kind === 'clean'), id);
+  }
+  for (const id of ['ghosted-issues', 'rejected-issues', 'changes-requested'] as const) {
+    assert.deepEqual(section(buildSlides({ github: withBeats(withItems([item(id, 1)]), []) })), [], id);
+  }
 });
 
 test('ai-coauthor has no deck slide and joins no theme, but alone it is still something to report', () => {

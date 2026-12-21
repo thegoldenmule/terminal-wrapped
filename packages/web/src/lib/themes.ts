@@ -3,13 +3,14 @@
  * slide, and the fixed map from offense ids (and a few story beats) to the themed slides. Each
  * theme's best-ranked offense is the hero; the other offenses and the folded-in beats become at most
  * two "Also:" lines. A theme with no offenses is skipped. Solos and themes interleave so the solos
- * are spread out. Ids not listed here (ai-coauthor) appear only in See everything.
+ * are spread out. Ids not listed here (ai-coauthor, ghosted-issues, rejected-issues, changes-requested)
+ * appear only in See everything. The Graveyard is tombstones instead (lib/graveyard.ts).
  * Pure; type imports only (runs under node --test).
  */
 
 import type { GitHubShameId, GitHubStats, ShameItem, StoryBeat } from '../api/types';
 
-export type OffenseThemeId = 'self-service' | 'rules' | 'in-writing' | 'graveyard' | 'left-on-read';
+export type OffenseThemeId = 'self-service' | 'rules' | 'in-writing' | 'graveyard';
 
 export interface OffenseThemeDef {
   id: OffenseThemeId;
@@ -40,13 +41,7 @@ export const OFFENSE_THEMES: OffenseThemeDef[] = [
   {
     id: 'graveyard',
     name: 'The Graveyard',
-    offenses: ['ghost-towns', 'stale-prs', 'draft-forever', 'left-to-die', 'abandoned-new-repos'],
-    beats: ['oldest-repo', 'closed-unmerged'],
-  },
-  {
-    id: 'left-on-read',
-    name: 'Left on Read',
-    offenses: ['ignored-reviews', 'ghosted-issues', 'rejected-issues', 'changes-requested'],
+    offenses: ['ghost-towns', 'stale-prs', 'ignored-reviews', 'draft-forever', 'left-to-die', 'abandoned-new-repos'],
     beats: [],
   },
 ];

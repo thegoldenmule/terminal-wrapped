@@ -93,10 +93,14 @@ Each slide appears only when its data exists. Order:
        - **Crossed out** (`crossedOut` in `lib/practices.ts`; only late-night for now, owner's request): a red ✗ in the box instead of the tick and a bold red line across the text, behind the letters so they stay readable. It comes last on the sheet whatever its rank, as the punchline after the ticks; which practices make the 4 still goes by rank, and the hero stays first. Screen readers hear "Work-life balance, crossed out".
        - Animation: the practices come in one by one, a tick (or the ✗ and the line) draws in, then its stamp lands. Reduced motion: all at once, already ticked and crossed out.
      - **In Writing**: offenses fix-spiral, commit-crimes, typos, temper, self-revert, concessions; beat fix-word folded in.
-     - **The Graveyard**: offenses ghost-towns, stale-prs, draft-forever, left-to-die, abandoned-new-repos; beats oldest-repo, closed-unmerged folded in.
-     - **Left on Read**: ignored-reviews, ghosted-issues, rejected-issues, changes-requested.
-   - **Order.** solo 1, theme 1, solo 2, theme 2, solo 3, theme 3, theme 4, …, skipping any that are absent and running on with whatever is left. With three solos, no Self-Service remainder and four themes: cowboy-merge, Vibe Coding Best Practices, blink-merge, In Writing, lgtm-huge, The Graveyard, Left on Read.
-   - **Nothing at all.** With no solos, no themes and no `ai-coauthor` offense, one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
+     - **The Graveyard**: offenses ghost-towns, stale-prs, ignored-reviews, draft-forever, left-to-die, abandoned-new-repos.
+       - **Its own layout, tombstones** (owner's request, 2026-12-21: less text), always on the `night` colour, which no other slide takes. Big stones in a graveyard under a moon, "RIP" at the top of each, then the stat: the number huge, its words under it. No eyebrow, headline, "Also:" lines, beats or captions; only "Brag about this" (the best-ranked stone) and "The paper trail", small, and the sample note when a stone has a `*`. Each stone links to `#charge-{id}`.
+       - The stones: ghost-towns, stale-prs, ignored-reviews, in that order, whichever exist. With none of them, the best one or two of the others. Fewer stones are larger.
+       - Plain-text heading, for screen readers: every stat, "12 ghost repos, 4 PRs rotting, 5 reviews ignored".
+       - Animation: the stones rise out of the ground one after the other, each number counts up as its stone lands, then a ghost looks out. Reduced motion: all there at once.
+     - **Left on Read** is cut (owner's request, 2026-12-21): ignored-reviews is a tombstone; ghosted-issues, rejected-issues and changes-requested are on See everything only.
+   - **Order.** solo 1, theme 1, solo 2, theme 2, solo 3, theme 3, theme 4, …, skipping any that are absent and running on with whatever is left. With three solos, no Self-Service remainder and three themes: cowboy-merge, Vibe Coding Best Practices, blink-merge, In Writing, lgtm-huge, The Graveyard.
+   - **Nothing at all.** With no solos, no themes and no offense of any kind (one without a slide still counts as something to report), one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
 6. **The Reveal.** Persona and score on one slide; the standalone score slide is cut.
    - Eyebrow: "After careful review, HR has classified you as…". Then the persona name and "with a side of {secondary}".
    - The line, then a score badge: "{score}/100 · {label}", with a band kicker:
