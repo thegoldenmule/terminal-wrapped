@@ -1,11 +1,13 @@
 /** Renders one slide's content by kind. */
 
 import type { GitHubShameId, GitHubStats, Testimony } from '../../api/types';
+import { FIX_LOOP_THEME_ID } from '../../lib/fixLoop';
 import { PRACTICES_THEME_ID, practicesFollowed } from '../../lib/practices';
 import type { Slide } from '../../lib/slides';
 import type { ShareSelection } from '../../share/types';
 import { ClaudeSlide } from './slides/ClaudeSlides';
 import { RevealSlide, ShareSlide } from './slides/EndSlides';
+import { FixLoopSlide } from './slides/FixLoopSlide';
 import { GraveyardSlide } from './slides/GraveyardSlide';
 import { MisspellingsSlide } from './slides/MisspellingsSlide';
 import { PracticesSlide } from './slides/PracticesSlide';
@@ -56,6 +58,9 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
             headingId={headingId}
           />
         );
+      }
+      if (slide.def.id === FIX_LOOP_THEME_ID) {
+        return <FixLoopSlide hero={slide.hero} onShare={() => ctx.onShareOffense(slide.hero.id)} headingId={headingId} />;
       }
       return (
         <ThemeSlide

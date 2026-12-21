@@ -1216,6 +1216,78 @@
           "tier": "misdemeanor"
         },
         {
+          "id": "fix-spiral",
+          "title": "The Fix Spiral",
+          "stat": "9 fixes in 2h",
+          "summary": "**9** fixes in **2h**, in one repo, each one changing lines the fix before it had just written. It worked eventually. Probably.",
+          "shareLine": "Fix. Fix the fix. Repeat.",
+          "count": 9,
+          "severity": 3,
+          "metric": {
+            "label": "fix loop",
+            "value": 9,
+            "unit": "commits"
+          },
+          "receipts": [
+            {
+              "source": "github",
+              "label": "octocat/tool@bad10e8",
+              "title": "fix: login button does nothing, again",
+              "metric": "fix 9 of 9",
+              "at": "2026-03-04T23:58:10-05:00",
+              "url": "https://github.com/octocat/tool/commit/bad10e8"
+            },
+            {
+              "source": "github",
+              "label": "octocat/tool@bad10e7",
+              "title": "fix: put the login button back",
+              "metric": "fix 8 of 9",
+              "at": "2026-03-04T23:46:10-05:00",
+              "url": "https://github.com/octocat/tool/commit/bad10e7"
+            },
+            {
+              "source": "github",
+              "label": "octocat/tool@bad10e6",
+              "title": "fix(auth): call the login function we wrote for the login button, not the one we deleted while fixing the login button",
+              "metric": "fix 7 of 9",
+              "at": "2026-03-04T23:08:10-05:00",
+              "url": "https://github.com/octocat/tool/commit/bad10e6"
+            },
+            {
+              "source": "github",
+              "label": "octocat/tool@bad10e5",
+              "title": "fix: ok, only the login button",
+              "metric": "fix 6 of 9",
+              "at": "2026-03-04T22:51:10-05:00",
+              "url": "https://github.com/octocat/tool/commit/bad10e5"
+            },
+            {
+              "source": "github",
+              "label": "octocat/tool@bad10e4",
+              "title": "fix(auth): stop logging everyone in",
+              "metric": "fix 5 of 9",
+              "at": "2026-03-04T22:42:10-05:00",
+              "url": "https://github.com/octocat/tool/commit/bad10e4"
+            }
+          ],
+          "loop": [
+            { "title": "fix: login button does nothing", "at": "2026-03-04T21:58:10-05:00" },
+            { "title": "fix: login button does something", "at": "2026-03-04T22:04:10-05:00" },
+            { "title": "fix(auth): log people in, not out", "at": "2026-03-04T22:15:10-05:00" },
+            { "title": "fix: the fix for the login button", "at": "2026-03-04T22:19:10-05:00" },
+            { "title": "fix(auth): stop logging everyone in", "at": "2026-03-04T22:42:10-05:00" },
+            { "title": "fix: ok, only the login button", "at": "2026-03-04T22:51:10-05:00" },
+            { "title": "fix(auth): call the login function we wrote for the login button, not the one we deleted while fixing the login button", "at": "2026-03-04T23:08:10-05:00" },
+            { "title": "fix: put the login button back", "at": "2026-03-04T23:46:10-05:00" },
+            { "title": "fix: login button does nothing, again", "at": "2026-03-04T23:58:10-05:00" }
+          ],
+          "basis": "sample",
+          "contribution": 10,
+          "rank": 14,
+          "tier": "misdemeanor",
+          "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months."
+        },
+        {
           "id": "late-night",
           "title": "Commit After Midnight",
           "stat": "188 late-night commits",
@@ -1241,7 +1313,7 @@
           "basis": "sample",
           "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
           "contribution": 7.6,
-          "rank": 14,
+          "rank": 15,
           "tier": "misdemeanor"
         },
         {
@@ -1265,7 +1337,7 @@
           "basis": "sample",
           "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
           "contribution": 7.2,
-          "rank": 15,
+          "rank": 16,
           "tier": "misdemeanor"
         },
         {
@@ -1289,7 +1361,7 @@
           "basis": "sample",
           "footnote": "From 125 of 640 reviews, read in batches from 13 of 13 months.",
           "contribution": 6.0,
-          "rank": 16,
+          "rank": 17,
           "tier": "misdemeanor"
         },
         {
@@ -1312,7 +1384,7 @@
           ],
           "basis": "exact",
           "contribution": 6.0,
-          "rank": 17,
+          "rank": 18,
           "tier": "misdemeanor"
         },
         {
@@ -1337,7 +1409,7 @@
           "basis": "sample",
           "footnote": "From the 200 comments GitHub returned.",
           "contribution": 4.3,
-          "rank": 18,
+          "rank": 19,
           "tier": "misdemeanor"
         }
       ],

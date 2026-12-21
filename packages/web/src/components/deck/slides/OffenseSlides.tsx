@@ -23,7 +23,7 @@ import { DISPLAY, LEAD, PRIMARY, SECONDARY, TITLE } from '../styles';
 const COMPACT = 'px-4 py-2 text-sm sm:px-6 sm:py-3 sm:text-base';
 
 /** The theme's punchline: the stat's number big, its words beside it. */
-function HeroStat({ stat, sampled }: { stat: string; sampled: boolean }) {
+export function HeroStat({ stat, sampled }: { stat: string; sampled: boolean }) {
   const { lead, rest } = splitStat(stat);
   if (!lead) return <StatFigure stat={stat} sampled={sampled} size="xl" />;
   return (
@@ -50,7 +50,7 @@ function BragButton({ item, onShare }: { item: ShameItem; onShare(): void }) {
 }
 
 /** Brag + the paper trail, for an offense that leads a slide. */
-function OffenseButtons({ item, onShare }: { item: ShameItem; onShare(): void }) {
+export function OffenseButtons({ item, onShare }: { item: ShameItem; onShare(): void }) {
   return (
     <Reveal className="mt-5 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
       <BragButton item={item} onShare={onShare} />

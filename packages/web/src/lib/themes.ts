@@ -4,7 +4,8 @@
  * theme's best-ranked offense is the hero; the other offenses and the folded-in beats become at most
  * two "Also:" lines. A theme with no offenses is skipped. Solos and themes interleave so the solos
  * are spread out. Ids not listed here (ai-coauthor, lgtm-huge, ghosted-issues, rejected-issues,
- * changes-requested) appear only in See everything. The Graveyard is tombstones instead (lib/graveyard.ts).
+ * changes-requested) appear only in See everything. The Graveyard is tombstones instead (lib/graveyard.ts),
+ * and In Writing is the fix loop (lib/fixLoop.ts): neither shows its name or "Also:" lines.
  * Pure; type imports only (runs under node --test).
  */
 
@@ -17,6 +18,8 @@ export interface OffenseThemeDef {
   name: string;
   offenses: GitHubShameId[];
   beats: string[];
+  /** the hero whenever it exists, whatever its rank */
+  lead?: GitHubShameId;
 }
 
 export const OFFENSE_THEMES: OffenseThemeDef[] = [
@@ -36,7 +39,8 @@ export const OFFENSE_THEMES: OffenseThemeDef[] = [
     id: 'in-writing',
     name: 'In Writing',
     offenses: ['fix-spiral', 'commit-crimes', 'typos', 'temper', 'self-revert', 'concessions'],
-    beats: ['fix-word'],
+    beats: [],
+    lead: 'fix-spiral',
   },
   {
     id: 'graveyard',
@@ -83,7 +87,7 @@ export function themeGroups(github: GitHubStats): ThemeGroup[] {
     const items = def.offenses
       .map((id) => byId.get(id))
       .filter((i): i is ShameItem => !!i)
-      .sort((a, b) => a.rank - b.rank);
+      .sort((a, b) => Number(b.id === def.lead) - Number(a.id === def.lead) || a.rank - b.rank);
     if (items.length === 0) continue;
     const [hero, ...rest] = items;
     const folded = def.beats.map((id) => beats.get(id)).filter((b): b is StoryBeat => !!b);

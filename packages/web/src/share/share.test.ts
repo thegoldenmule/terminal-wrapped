@@ -46,6 +46,7 @@ function forbiddenStrings(g: GitHubStats): string[] {
   for (const item of g.shame.items) {
     out.add(item.summary.replace(/\*\*/g, ''));
     if (item.footnote) out.add(item.footnote);
+    for (const s of item.loop ?? []) out.add(s.title);
     for (const r of item.receipts) {
       out.add(r.label);
       const repo = r.label.split(/[#@]/)[0];
