@@ -31,26 +31,31 @@ export function cowboyMerge(ds: GitHubDataset, ctx: DetectorContext): ShameDraft
   const receipt = (pr: GhPullRequest) =>
     prReceipt(ctx, pr, `self-merged, 0 reviews${linesOf(pr) !== null ? ` · ${fmt(linesOf(pr)!)} lines` : ''}`);
   const shared = sharedRepos(ds, ctx);
-  const inShared = unreviewed.filter((pr) => shared.has(pr.repo.name.toLowerCase())).sort(byLines);
+  const isShared = (pr: GhPullRequest) => shared.has(pr.repo.name.toLowerCase());
+  const inShared = unreviewed.filter(isShared).sort(byLines);
   const { basis, footnote } = mergeBasis(ds);
+  // Three in shared repos make a cowboy; the number shown is every unreviewed self-merge, wherever it was.
   if (inShared.length >= 3) {
-    const rest = unreviewed.length - inShared.length;
+    const elsewhere = unreviewed.filter((pr) => !isShared(pr)).sort(byLines);
+    const n = unreviewed.length;
     // "Nobody else" is only said when every one of those repos was checked.
-    const alone = unreviewed.every((pr) => shared.has(pr.repo.name.toLowerCase()) || ds.repoPeople?.[pr.repo.name.toLowerCase()] === false);
-    const unsure = alone ? undefined : 'Repos where we could not tell whether anyone else works are not counted.';
+    const alone = elsewhere.every((pr) => ds.repoPeople?.[pr.repo.name.toLowerCase()] === false);
+    const unsure = alone ? undefined : 'We could not tell whether anyone else works in some of these repos, so the split may be off.';
+    const where = elsewhere.length
+      ? `: **${fmt(inShared.length)}** in repos where other people work, **${fmt(elsewhere.length)}** where ${alone ? 'nobody else was around to object' : 'we saw nobody else'}.`
+      : ', all in repos where other people work.';
     return makeItem({
       id: 'cowboy-merge',
       title: chargeTitle['cowboy-merge'],
-      stat: plural(inShared.length, 'unreviewed self-merge'),
-      summary:
-        `**${fmt(inShared.length)}** pull requests merged by their own author, with no review, in repos where other people work. Approved by you, merged by you, admired by you.` +
-        (rest > 0 ? ` Plus **${fmt(rest)}** more where ${alone ? 'nobody else was around to object' : 'we saw nobody else'}.` : ''),
-      count: inShared.length,
+      stat: plural(n, 'unreviewed self-merge'),
+      summary: `**${fmt(n)}** pull requests merged by their own author with no review${where} Approved by you, merged by you, admired by you.`,
+      count: n,
+      // how bad it is still depends on the repos where someone could have been asked
       severity: tier(inShared.length, 5, 25),
-      receipts: inShared.map(receipt),
+      receipts: [...inShared, ...elsewhere].map(receipt),
       basis: alone ? basis : 'sample',
       footnote: [footnote, unsure].filter(Boolean).join(' ') || undefined,
-      facts: { n: inShared.length, solo: rest },
+      facts: { n, shared: inShared.length, solo: elsewhere.length },
     });
   }
   if (unreviewed.length < 10) return null;
