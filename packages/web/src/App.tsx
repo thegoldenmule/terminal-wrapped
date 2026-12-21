@@ -17,7 +17,7 @@ import { Deck } from './components/deck/Deck';
 import { SlideContent, type SlideContext } from './components/deck/SlideContent';
 import { clampSlide, parseHash, slideHash, slideParam, type Route } from './lib/route';
 import { COPY } from './lib/copy';
-import { buildSlides, slideNumberOf } from './lib/slides';
+import { buildSlides, frameOf, slideNumberOf } from './lib/slides';
 import { FIRST_CHOICE } from './share/screens';
 import { openStudio } from './share/studio';
 import type { ShareChoice } from './share/types';
@@ -99,8 +99,8 @@ function Wrapped({ stats }: { stats: Stats }) {
     goSlide(n);
   }, [slides, current, goSlide]);
 
-  // the slide before Share: the first picture is ready by the time it is wanted
-  const onReveal = route.view === 'deck' && slides[current - 1].kind === 'reveal';
+  // either side of the card, just before Share: the first picture is ready by the time it is wanted
+  const onReveal = route.view === 'deck' && frameOf(slides[current - 1]) === 'reveal';
   useEffect(() => {
     if (!onReveal || !studio) return;
     const t = window.setTimeout(() => void studio.picture(FIRST_CHOICE), WARM_UP_MS);
@@ -111,6 +111,7 @@ function Wrapped({ stats }: { stats: Stats }) {
     github,
     testimony,
     onNext: () => goSlide(Math.min(current + 1, slides.length)),
+    onPrev: () => goSlide(Math.max(current - 1, 1)),
     onBrag: brag,
     share: studio ? { studio, first } : undefined,
   };

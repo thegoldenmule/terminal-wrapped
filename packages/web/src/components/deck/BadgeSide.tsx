@@ -1,7 +1,7 @@
 /**
  * The back of The Reveal's card: every badge the user earned, and over them the one they opened.
  *
- * ClassCard owns which side is up and which badge is open, and all keys but Tab and Enter. The badges
+ * The deck owns which side is up, ClassCard which badge is open, and all keys but Tab and Enter. The badges
  * are plain buttons in a grid sized to the card (lib/badges.ts); while one is open the grid is inert.
  */
 
@@ -64,10 +64,10 @@ export function BadgeSide({ badges, up, open, onOpen, onStep, onClose, onColumns
       <div className="class-card-foil" aria-hidden="true" />
       <div className="badge-panel">
         <div className="badge-shelf" inert={open !== null}>
-          <h3 tabIndex={-1} data-badges-title className="badge-count">
+          <h3 className="badge-count">
             {count} {pluralize(count, 'badge')}
           </h3>
-          <p className="badge-hint">{COPY.badgesHint}</p>
+          <p className="badge-hint live-only">{COPY.badgesHint}</p>
           <div ref={box} className="badge-box">
             {grid && (
               <ul className="badge-grid" style={{ width: grid.columns * grid.cell, rowGap: grid.gap, '--cell': `${grid.cell}px`, '--count': count } as CSSProperties}>

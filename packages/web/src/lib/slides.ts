@@ -6,7 +6,7 @@
  *   cold open → Episodes → The Announcement →
  *   up to 3 Claude slides (poster, chat, terminal; minus PARKED_SIGHTINGS), the misspellings after
  *   the first → the offense section: solo jokes (cowboy-merge, blink-merge) interleaved with the themed slides (or Suspiciously Clean)
- *   → The Reveal → Share.
+ *   → The Reveal → its badges (the same card, turned over) → Share.
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
  *
  * Every slide takes the next colour of the cycle (the Claude slides share one); the cold open and
@@ -16,17 +16,24 @@
 
 import type { Basis, GitHubStats, Misspelling, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
+import { badgesFor } from './badges.ts';
 import type { SpineMark } from './calendar.ts';
-import { COPY, revealHeading } from './copy.ts';
+import { badgesHeading, COPY, revealHeading } from './copy.ts';
 import { GRAVEYARD_COLOUR, GRAVEYARD_THEME_ID, graveyardHeading, tombstones } from './graveyard.ts';
 import { cycleTheme, type ThemeName } from './palette.ts';
 import { PRACTICES_COLOUR, PRACTICES_THEME_ID } from './practices.ts';
 import { offenseSection, UNSHOWN_BEATS, type AlsoLine, type OffenseThemeDef } from './themes.ts';
+import { MISSPELLINGS_MIN } from './wordCloud.ts';
 
 interface Base {
   /** stable across renders; the React key and the slide's DOM marker */
   key: string;
   theme: ThemeName;
+  /**
+   * Slides next to each other with the same `frame` stay mounted as one, so going between them is a
+   * change of state and not of slide: The Reveal and its badges are the two sides of one card.
+   */
+  frame?: string;
   /** plain text, announced on change: "Slide 7 of 14: {heading}" */
   heading: string;
 }
@@ -49,6 +56,7 @@ export type Slide = Base &
     | { kind: 'graveyard'; stones: ShameItem[] }
     | { kind: 'clean' }
     | { kind: 'reveal' }
+    | { kind: 'badges' }
     | { kind: 'share' }
   );
 
@@ -68,9 +76,6 @@ export const CLAUDE_SLIDES_MAX = CLAUDE_LAYOUTS.length;
  * bring it back; the slide itself is still in ClaudeSlides.tsx. See everything still shows it.
  */
 export const PARKED_SIGHTINGS: readonly SightingType[] = ['minimum-viable-management'];
-
-/** Fewer different misspellings than this make a thin cloud, so no slide. */
-export const MISSPELLINGS_MIN = 8;
 
 export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   const slides: Slide[] = [];
@@ -129,6 +134,8 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   }
 
   slides.push({ key: 'reveal', kind: 'reveal', theme: 'arena', heading: revealHeading(shame.persona.name) });
+  const badges = badgesFor(github, testimony).length;
+  if (badges > 0) slides.push({ key: 'badges', frame: 'reveal', kind: 'badges', theme: 'arena', heading: badgesHeading(badges) });
   slides.push({ key: 'share', kind: 'share', theme: 'ink', heading: COPY.shareHeading });
   return slides;
 }
@@ -165,6 +172,11 @@ const WIDE = new Set<SlideKind>(['share', 'misspellings', 'episodes', 'offense-t
 /** Its content gets the wider column. */
 export function isWide(slide: Pick<Slide, 'kind'>): boolean {
   return WIDE.has(slide.kind);
+}
+
+/** The React key of the mounted slide: neighbours that share a frame share it. */
+export function frameOf(slide: Pick<Slide, 'key' | 'frame'>): string {
+  return slide.frame ?? slide.key;
 }
 
 /** DOM id of a slide's heading. */

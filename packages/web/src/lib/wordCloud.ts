@@ -7,6 +7,9 @@
  * the words would get too small to read, the least frequent are left out.
  */
 
+/** Fewer different misspellings than this make a thin cloud, so no slide. */
+export const MISSPELLINGS_MIN = 8;
+
 export interface CloudWord {
   word: string;
   count: number;

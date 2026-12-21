@@ -74,6 +74,11 @@ export function revealHeading(persona: string): string {
   return `Your class: ${persona}`;
 }
 
+/** The badge side's plain-text heading: "Your 17 badges". */
+export function badgesHeading(n: number): string {
+  return `Your ${n} ${n === 1 ? 'badge' : 'badges'}`;
+}
+
 /** The button that turns The Reveal's card over: "17 badges earned". */
 export function badgesButton(n: number): string {
   return `${n} ${n === 1 ? 'badge' : 'badges'} earned`;

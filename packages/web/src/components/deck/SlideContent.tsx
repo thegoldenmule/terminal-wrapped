@@ -20,6 +20,7 @@ export interface SlideContext {
   github?: GitHubStats;
   testimony?: Testimony;
   onNext(): void;
+  onPrev(): void;
   /** "Brag about this": to the Share slide, with this slide picked there */
   onBrag(): void;
   /** what the Share slide needs; absent on the stage, which never shows it */
@@ -77,8 +78,19 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
       return <GraveyardSlide stones={slide.stones} onShare={ctx.onBrag} headingId={headingId} />;
     case 'clean':
       return <CleanSlide headingId={headingId} />;
+    // one element for both, so it stays mounted and the card itself turns
     case 'reveal':
-      return <RevealSlide github={github} testimony={testimony} headingId={headingId} />;
+    case 'badges':
+      return (
+        <RevealSlide
+          side={slide.kind === 'badges' ? 'badges' : 'class'}
+          github={github}
+          testimony={testimony}
+          onTurn={slide.kind === 'badges' ? ctx.onPrev : ctx.onNext}
+          heading={slide.heading}
+          headingId={headingId}
+        />
+      );
     case 'share':
       return ctx.share ? <ShareSlide {...ctx.share} headingId={headingId} /> : null;
     default:

@@ -6,7 +6,8 @@ import { topArtists } from './artists.ts';
 import { busiestDays } from './calendar.ts';
 import { COPY, safeCallbacks, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
-import { buildSlides, CLAUDE_SLIDES_MAX, MISSPELLINGS_MIN, PARKED_SIGHTINGS, slideNumberOf, storyMarks, type Slide } from './slides.ts';
+import { buildSlides, CLAUDE_SLIDES_MAX, frameOf, PARKED_SIGHTINGS, slideNumberOf, storyMarks, type Slide } from './slides.ts';
+import { MISSPELLINGS_MIN } from './wordCloud.ts';
 import { interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
 
 const mock = JSON.parse(readFileSync(new URL('../../public/stats.json', import.meta.url), 'utf8')) as Stats;
@@ -40,26 +41,26 @@ function withItems(items: ShameItem[]): GitHubStats {
 
 test('full mock: the deck order of the spec', () => {
   const k = kinds(mock);
-  const order = ['intro', 'episodes', 'announcement', 'sighting', 'offense-theme', 'reveal', 'share'];
+  const order = ['intro', 'episodes', 'announcement', 'sighting', 'offense-theme', 'reveal', 'badges', 'share'];
   const firsts = order.map((kind) => k.indexOf(kind as Slide['kind']));
   assert.ok(firsts.every((i) => i >= 0), `every kind present: ${k.join(',')}`);
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 3);
   assert.equal(k.filter((x) => x === 'graveyard').length, 1);
   assert.deepEqual(k.filter((x) => x === 'solo' || x === 'solo-beat'), ['solo', 'solo-beat']);
-  assert.ok(k.length >= 12 && k.length <= 17, `12–17 slides, got ${k.length}`);
+  assert.ok(k.length >= 13 && k.length <= 18, `13–18 slides, got ${k.length}`);
   assert.equal(k[k.indexOf('announcement') + 1], 'sighting', 'Claude comes right after the announcement');
   for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona', 'day', 'artists', 'byline']) {
     assert.ok(!(k as string[]).includes(cut), cut);
   }
 });
 
-test('keys unique; neighbouring slides differ in colour except within Claude', () => {
+test('keys unique; neighbouring slides differ in colour except within Claude and on the card', () => {
   const slides = deck(mock);
   assert.equal(new Set(slides.map((s) => s.key)).size, slides.length);
   for (let i = 1; i < slides.length; i++) {
     const [a, b] = [slides[i - 1], slides[i]];
-    if (a.kind === 'sighting' && b.kind === 'sighting') assert.equal(a.theme, b.theme);
+    if ((a.kind === 'sighting' && b.kind === 'sighting') || frameOf(a) === frameOf(b)) assert.equal(a.theme, b.theme);
     else assert.notEqual(a.theme, b.theme, `${a.key} → ${b.key}`);
   }
 });
@@ -84,7 +85,7 @@ test('Vibe Coding Best Practices is always red, and then no other slide is', () 
     assert.deepEqual(slides.filter((s) => s.theme === 'red').map((s) => s.key), ['theme-rules']);
     for (let i = 1; i < slides.length; i++) {
       const [a, b] = [slides[i - 1], slides[i]];
-      if (!(a.kind === 'sighting' && b.kind === 'sighting')) assert.notEqual(a.theme, b.theme, `${a.key} → ${b.key}`);
+      if (!(a.kind === 'sighting' && b.kind === 'sighting') && frameOf(a) !== frameOf(b)) assert.notEqual(a.theme, b.theme, `${a.key} → ${b.key}`);
     }
   }
   // the heading carries the wrapped year of the deck header
@@ -110,7 +111,10 @@ test('misspellings: after the first Claude slide, before The Trained Human, on i
 
   const without = clone(mock);
   delete without.testimony!.misspellings;
-  assert.deepEqual(deck(without), slides.filter((s) => s.kind !== 'misspellings'), 'same picks, layouts and colours');
+  const rest = slides
+    .filter((s) => s.kind !== 'misspellings')
+    .map((s) => (s.kind === 'badges' ? { ...s, heading: `Your ${mock.github!.shame.items.length} badges` } : s));
+  assert.deepEqual(deck(without), rest, 'same picks, layouts and colours, and one badge fewer');
 
   // one Claude slide: still after it. None: still there, after the announcement
   const one = clone(mock);
@@ -254,7 +258,7 @@ test('the offense section: neighbours differ in colour whichever solos and theme
       const slides = buildSlides({ github, testimony: mock.testimony });
       slides.slice(1).forEach((s, i) => {
         const prev = slides[i];
-        if (s.kind !== 'sighting' || prev.kind !== 'sighting') assert.notEqual(s.theme, prev.theme, `${prev.key} / ${s.key}`);
+        if (frameOf(s) !== frameOf(prev) && (s.kind !== 'sighting' || prev.kind !== 'sighting')) assert.notEqual(s.theme, prev.theme, `${prev.key} / ${s.key}`);
       });
     }
   }
@@ -303,7 +307,7 @@ test('ai-coauthor has no deck slide and joins no theme, but alone it is still so
   for (const t of OFFENSE_THEMES) assert.ok(!t.offenses.includes('ai-coauthor'), t.id);
   assert.ok(mock.github!.shame.items.some((i) => i.id === 'ai-coauthor'));
   const only = withBeats(withItems([item('ai-coauthor', 1)]), []);
-  assert.deepEqual(buildSlides({ github: only }).map((s) => s.kind), ['intro', 'episodes', 'announcement', 'reveal', 'share']);
+  assert.deepEqual(buildSlides({ github: only }).map((s) => s.kind), ['intro', 'episodes', 'announcement', 'reveal', 'badges', 'share']);
   const nothing = withBeats(withItems([]), []);
   assert.ok(buildSlides({ github: nothing }).some((s) => s.kind === 'clean'));
 });
@@ -454,7 +458,7 @@ test('busiest days hold at least half of all contributions', () => {
 test('the reveal: a plain heading, and a stage no other slide has', () => {
   for (const q of ['', '?charges=0', '?drop=claude', '?score=20']) {
     const slides = deck(applyDevOverrides(mock, q));
-    assert.deepEqual(slides.filter((s) => s.theme === 'arena').map((s) => s.kind), ['reveal'], q);
+    assert.deepEqual(slides.filter((s) => s.theme === 'arena').map(frameOf).filter((f) => f !== 'reveal'), [], q);
   }
   assert.equal(deck(mock).find((s) => s.kind === 'reveal')!.heading, 'Your class: The Undertaker');
   assert.equal(deck(applyDevOverrides(mock, '?charges=0')).find((s) => s.kind === 'reveal')!.heading, 'Your class: Suspiciously Clean');
@@ -501,6 +505,29 @@ test('The Day and Top Artists are gone from every deck', () => {
     const k = kinds(applyDevOverrides(mock, q)) as string[];
     assert.ok(!k.includes('day') && !k.includes('artists'), `${q}: ${k.join(',')}`);
   }
+});
+
+test('the badges: the slide after The Reveal and before Share, on the same card', () => {
+  const slides = deck(mock);
+  const at = slides.findIndex((s) => s.kind === 'reveal');
+  assert.deepEqual(slides.slice(at).map((s) => s.kind), ['reveal', 'badges', 'share']);
+  const [reveal, badges, share] = slides.slice(at);
+  // one mounted frame and one look, but two slides
+  assert.equal(frameOf(reveal), frameOf(badges));
+  assert.equal(reveal.theme, badges.theme);
+  assert.notEqual(reveal.key, badges.key);
+  assert.equal(new Set(slides.map(frameOf)).size, slides.length - 1, 'nothing else shares a frame');
+  assert.notEqual(frameOf(share), frameOf(badges));
+  // the misspellings count
+  assert.equal(badges.heading, `Your ${mock.github!.shame.items.length + 1} badges`);
+  assert.equal(deck({ ...mock, testimony: undefined }).find((s) => s.kind === 'badges')!.heading, `Your ${mock.github!.shame.items.length} badges`);
+  const one = clone(mock);
+  one.github!.shame.items = one.github!.shame.items.slice(0, 1);
+  delete one.testimony;
+  assert.equal(deck(one).find((s) => s.kind === 'badges')!.heading, 'Your 1 badge');
+  // none, no slide
+  assert.ok(!kinds(applyDevOverrides(mock, '?charges=0')).includes('badges'));
+  assert.ok(!kinds(applyDevOverrides(mock, '?drop=github')).includes('badges'));
 });
 
 test('slideNumberOf', () => {

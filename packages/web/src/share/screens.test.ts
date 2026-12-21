@@ -38,6 +38,7 @@ test('the copied text: the slide\'s heading and share line, signed, and no repo 
   const opening = 'Thrilled to share my GitHub Wrapped 2026 (@octocat) 🚀 ';
   assert.equal(text('announcement'), `${opening}Humbled to announce: 912 merged pull requests taught me 3 things about B2B sales. Agree? #grateful #shipping`);
   assert.equal(text('reveal'), choiceText({ card: 'summary' }, slides, data));
+  assert.equal(text('badges'), `${opening}Humbled to announce: my ${sample.github.shame.items.length + 1} badges. Agree? #grateful #shipping`);
   assert.ok(text('solo-blink-merge').startsWith(`${opening}Humbled to announce: my most thorough review. Merged `));
   assert.match(text('solo-blink-merge'), /Merged 13 seconds after opening\*\. Agree\?/);
   const cowboy = slides.find((s) => s.kind === 'solo') as Extract<Slide, { kind: 'solo' }>;

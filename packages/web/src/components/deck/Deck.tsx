@@ -6,6 +6,9 @@
  * advance, nor does anything inside [data-no-advance]. A swipe starting in [data-no-swipe] (the
  * calendar) scrolls that element instead. No auto-advance.
  *
+ * Two neighbouring slides may share one mounted frame (`Slide.frame`): The Reveal's card and the badges
+ * on its back. Going between those is no slide change on screen, but counts as one everywhere else.
+ *
  * The parent owns the slide number (it lives in the URL). On every change focus moves to the new
  * slide's heading and a live region announces "Slide 7 of 22: {heading}".
  */
@@ -14,7 +17,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COPY } from '../../lib/copy';
 import { themeVars } from '../../lib/palette';
-import { headingIdFor, isWide, type Slide } from '../../lib/slides';
+import { frameOf, headingIdFor, isWide, type Slide } from '../../lib/slides';
 import { SlideFrame } from './SlideFrame';
 
 export interface DeckProps {
@@ -156,7 +159,7 @@ export function Deck({ slides, current, onGo, brand, render }: DeckProps) {
       >
         <AnimatePresence initial={false} custom={dir}>
           <SlideFrame
-            key={slide.key}
+            key={frameOf(slide)}
             slideKey={slide.key}
             theme={slide.theme}
             headingId={headingIdFor(slide)}

@@ -19,7 +19,7 @@ Precedence: this file > `wrapped-redesign.md` > `roast-contract.md`. The data co
 - **A light year still reads well.** Volume jokes switch off below their thresholds, and the fallbacks tease the habit.
 - **Chrome is copy too:** buttons, eyebrows, counters, empty states, loading, errors and the "See everything" view all get the voice. The one exception is accessibility text (aria labels, "Slide 3 of 14: …"), which stays plain.
 
-## 2. The deck (12–17 slides with full data)
+## 2. The deck (13–18 slides with full data)
 
 Each slide appears only when its data exists. Order:
 
@@ -102,17 +102,19 @@ Each slide appears only when its data exists. Order:
    - **Order.** solo 1, theme 1, solo 2, theme 2, theme 3, …, skipping any that are absent and running on with whatever is left. With both solos, no Self-Service remainder and three themes: cowboy-merge, Vibe Coding Best Practices, blink-merge, In Writing, The Graveyard.
    - **Nothing at all.** With no solos, no themes and no offense of any kind (one without a slide still counts as something to report), one "Suspiciously Clean" slide: "Nothing to report. That's the most suspicious thing on here."
 6. **The Reveal.** The user's class as a collectible game card, alone on a dark stage with light rays. It must look like no other slide, and say little: no "with a side of", no score kicker, no callbacks (See everything keeps them).
-   - "After careful review, HR has classified you as…" appears first and small, on its own. Then the card is dealt face down and flips over; the line is gone by then. It plays on every visit.
+   - "After careful review, HR has classified you as…" appears first and small, on its own. Then the card is dealt face down and flips over; the line is gone by then. It plays on every visit, except coming back from the badges. Going on while it plays finishes it at once.
    - On the card: the class name, by far the biggest text; an emblem per persona (a flat inline SVG; a generic one for unknown ids); the score as the power number; the score label as the rarity; the persona's line as flavour text; one quest line, "New Year's resolution: {sentence}". Never write a literal year after the period.
    - Rarity by score band: Squeaky Clean gets a plain grey frame, Mildly Chaotic copper, Menace silver foil, Legendary Disaster full rainbow foil.
    - The foil drifts slowly, and the card tilts a little with a mouse. Reduced motion: face up from the start, nothing moves.
    - No real card game's frame, logo or symbols. Text on solid plates, 4.5:1 or better.
    - Plain-text heading: "Your class: {persona}".
-   - **The badges** (owner's request, 2026-12-21: "a list of achievements with my rank"). Once the class is showing, "17 badges earned →" under the card, or a click on the card, turns it over to every badge; "Back to your class" turns it back. The front stays as it was.
+   - **The badges** (owner's request, 2026-12-21: "a list of achievements with my rank") are the next slide, and the other side of the same card (owner, 2026-12-21: "you can ignore them. Instead, going to the next slide should flip to the badges").
+     - Going on from the class flips the card in place, with no page transition; going on again leads to Share, and going back flips it back. "17 badges earned →" and "← Back to your class", and a click on the card, do the same. The front stays as it was.
+     - It counts as a slide: its own progress segment, number and address, and the heading "Your 17 badges". Opened directly or come back to from Share, it is there at once.
      - One badge per offense, best first, each with its own icon, its rank on it, and the metal of its tier: gold, silver, bronze. When the misspellings slide shows, "#1 spell-ist" is one more, a sticker, clearly the odd one out. The button counts them all.
      - A badge opens on the card: large, with its title, "Rank #4 of 17", its stat, its `shareLine` (never the summary), the sample note, and "The paper trail". Next, previous and close are right there.
-     - Clicks, swipes and keys on that side never move the deck. Escape closes the badge, then turns the card back. Every visit starts on the class side.
-     - Reduced motion: the sides swap, and the badges are all there at once. No offenses: no badges and no button.
+     - An open badge keeps its swipes and arrow keys, which go through the badges. The deck's own arrows close it and move on. Escape closes the badge, then turns the card back.
+     - Reduced motion: the sides swap, and the badges are all there at once. No offenses: no badge slide and no button.
    - See everything leaves out callbacks that comment on quiet days, and the co-author one ("…has declined to comment."): no slide sets it up. Its score meter keeps the band kickers:
      - Squeaky Clean: "Either flawless or very careful."
      - Mildly Chaotic: "Chaos, but it puts things in the calendar."
@@ -152,7 +154,7 @@ The See everything page keeps its full list, with the sections renamed in voice.
 
 ## 4. Share images and copied text
 
-- **A slide's image** is the slide itself in its finished state, without the progress bar, counter, arrows and buttons, with "GitHub Wrapped {year} · @{login}" small at the foot. 2560×1600. The Reveal's is the class side of the card.
+- **A slide's image** is the slide itself in its finished state, without the progress bar, counter, arrows and buttons, with "GitHub Wrapped {year} · @{login}" small at the foot. 2560×1600. The card's two sides are two images; the badges' has every badge and none open.
 - **Card labels.** Two drawn cards: the highlights (1200×630), and one offense (1080×1080) for an offense without a slide of its own and for a browser that can't draw slides. The story card (1080×1920) is gone. Replace the flat labels ("TOP OFFENSES", "SHAME SCORE") with voiced ones such as "LOWLIGHTS" and "SHAME SCORE · {label}".
 - **The year line.** Drop the straight "N contributions · N PRs merged" line, or caption it so it carries a joke. It must stay true.
 - **Copied text** is a humblebrag, built from share-safe fields only:

@@ -21,7 +21,7 @@ export function StageSlide({ slide, index, github, testimony, foot }: StageJob) 
   const headingId = headingIdFor(slide);
   return (
     <SlideFrame slideKey={slide.key} theme={slide.theme} headingId={headingId} index={index} dir={1} wide={isWide(slide)}>
-      <SlideContent slide={slide} headingId={headingId} ctx={{ github, testimony, onNext: noop, onBrag: noop }} />
+      <SlideContent slide={slide} headingId={headingId} ctx={{ github, testimony, onNext: noop, onPrev: noop, onBrag: noop }} />
       <p className="stage-foot">{foot}</p>
     </SlideFrame>
   );

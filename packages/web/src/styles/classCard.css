@@ -414,19 +414,20 @@
   text-transform: uppercase;
   text-shadow: 0 0.055em 0 var(--hue);
 }
-.badge-count:focus,
 .badge-title:focus {
   outline: none;
 }
 .badge-hint {
-  margin: 0.3rem 0 0.6rem;
+  margin-top: 0.3rem;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.25;
   color: var(--card-muted);
 }
+/* the gap is the box's: in a picture there is no hint above it */
 .badge-box {
   display: grid;
+  margin-top: 0.6rem;
   flex: 1 1 0;
   min-height: 0;
   place-items: center;
@@ -697,6 +698,13 @@
   }
   .class-card-foil {
     animation: class-foil 16s ease-in-out infinite alternate;
+  }
+  /* over, cut short or never played (the badge side): only what goes on for good */
+  .class-stage[data-dealt] .class-rays {
+    animation: class-spin 120s linear infinite;
+  }
+  .class-card[data-dealt] :is(.class-card-glow, .class-card-deal, .class-card-flip) {
+    animation: none;
   }
   .class-card[data-turns] .class-card-flip {
     transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1);

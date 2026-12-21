@@ -1,7 +1,18 @@
 /* The stage's page (stage.ts marks its body): the slides without what only makes sense live. */
 
-body[data-stage] :is(button, .live-only, .class-card-face:not(.class-card-front)) {
+body[data-stage] :is(button:not(.badge-button), .live-only, .class-card-face:not(.class-card-front)) {
   display: none !important;
+}
+/* The badge side lies flat, facing us: a picture has no back faces to hide. */
+body[data-stage] .class-card[data-turned] .class-card-flip {
+  transform: none;
+}
+body[data-stage] .class-card[data-turned] .class-card-front {
+  display: none;
+}
+body[data-stage] .class-card[data-turned] .class-card-badges {
+  display: block !important;
+  transform: translate(-50%, -50%);
 }
 body[data-stage] * {
   animation: none !important;

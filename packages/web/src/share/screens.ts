@@ -57,6 +57,8 @@ export function slideName(slide: Slide): string {
       return 'Nothing to report';
     case 'reveal':
       return 'Your class';
+    case 'badges':
+      return 'Your badges';
     default:
       return slide.heading;
   }

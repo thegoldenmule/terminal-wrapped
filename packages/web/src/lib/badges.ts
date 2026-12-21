@@ -1,13 +1,13 @@
 /**
  * The badges on the back of The Reveal's card: one per offense, in rank order, plus one for the
- * misspellings when they have a slide. What each says, its icon and metal, how the grid fits the card
- * and where Back goes. Pure; the look is in components/deck/BadgeSide.tsx and styles/classCard.css.
+ * misspellings when they have a slide. What each says, its icon and metal, and how the grid fits the
+ * card. Pure; the look is in components/deck/BadgeSide.tsx and styles/classCard.css.
  */
 
 import type { ChargeTier, GitHubShameId, GitHubStats, Testimony } from '../api/types';
 import { chargeAnchorId, rankLabel } from './charges.ts';
 import { COPY } from './copy.ts';
-import { MISSPELLINGS_MIN } from './slides.ts';
+import { MISSPELLINGS_MIN } from './wordCloud.ts';
 
 /** `generic` is for an offense this build doesn't know (a newer CLI); `spelling` for the misspellings. */
 export type BadgeIconId = GitHubShameId | 'generic' | 'spelling';
@@ -174,16 +174,6 @@ export function badgeAfterKey(key: string, at: number, count: number, columns: n
   if (by === undefined) return null;
   if (at < 0) return 0;
   return at + by < 0 || at + by > last ? at : at + by;
-}
-
-/** Which side is up, and on the badge side, the badge that is open. */
-export type CardView = { side: 'class' } | { side: 'badges'; open: number | null };
-export const CLASS_SIDE: CardView = { side: 'class' };
-export const BADGE_SIDE: CardView = { side: 'badges', open: null };
-
-/** Escape, or a click on the card: closes the open badge first, then turns the card back. */
-export function stepBack(view: CardView): CardView {
-  return view.side === 'badges' && view.open !== null ? BADGE_SIDE : CLASS_SIDE;
 }
 
 /** The next or previous badge, going round. */

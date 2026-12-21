@@ -2,14 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { ShameItem, Stats } from '../api/types.ts';
-import {
-  BADGE_MIN_PX, BADGE_SIDE, badgeAfterKey, badgeGrid, badgeIconFor, badgesFor, CLASS_SIDE, METAL_PLATE, stepBack, stepBadge,
-} from './badges.ts';
+import { BADGE_MIN_PX, badgeAfterKey, badgeGrid, badgeIconFor, badgesFor, METAL_PLATE, stepBadge } from './badges.ts';
 import { COPY } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
 import { CARD_INK } from './gameCard.ts';
 import { contrast } from './palette.ts';
-import { MISSPELLINGS_MIN } from './slides.ts';
+import { MISSPELLINGS_MIN } from './wordCloud.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const mock = JSON.parse(read('../../public/stats.json')) as Stats;
@@ -93,10 +91,7 @@ test('arrow keys walk the grid and stop at its edges', () => {
   assert.deepEqual([go('Home', 9), go('End', 9), go('ArrowDown', -1), go('a', 3)], [0, 16, 0, null]);
 });
 
-test('Back closes the open badge, then turns the card; next and previous go round', () => {
-  assert.deepEqual(stepBack({ side: 'badges', open: 3 }), BADGE_SIDE);
-  assert.deepEqual(stepBack(BADGE_SIDE), CLASS_SIDE);
-  assert.deepEqual(stepBack(CLASS_SIDE), CLASS_SIDE);
+test('next and previous go round', () => {
   assert.deepEqual([stepBadge(0, -1, 17), stepBadge(16, 1, 17), stepBadge(4, 1, 17), stepBadge(0, 1, 1)], [16, 0, 5, 0]);
 });
 

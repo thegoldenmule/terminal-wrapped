@@ -7,15 +7,16 @@
  * every mount and not at all under reduced motion). With a mouse the card tilts towards the pointer
  * and the foil shifts with it. Every size inside is in cqw, a share of the card's width.
  *
- * Once it has landed, and if there are badges, it can be turned over again (the button under it, or a
- * click on the card) to a second back that holds them (BadgeSide). That side keeps its clicks, swipes
- * and keys from the deck. Escape or a click on the card closes the open badge, then turns it back.
+ * Its other side holds the badges (BadgeSide), and is the next slide: the deck says which side is up,
+ * and the button under the card, or a click on it, asks the deck for the other one. Swipes and arrow
+ * keys are the deck's on both sides, except in an open badge, where they go through the badges, and
+ * for arrow keys once the keyboard is on a badge. Escape closes the badge, then turns the card back.
  */
 
-import { useIsPresent, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import { useReducedMotion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import type { Persona } from '../../api/types';
-import { BADGE_SIDE, badgeAfterKey, CLASS_SIDE, stepBack, stepBadge, type Badge, type CardView } from '../../lib/badges';
+import { badgeAfterKey, stepBadge, type Badge } from '../../lib/badges';
 import { badgesButton, COPY } from '../../lib/copy';
 import {
   CARD_INK, CARD_MUTED, CARD_PANEL, CARD_TEXT, cardName, classColour, emblemFor, PANEL_FOIL, RARITY_PLATE, rarityFor, unbroken,
@@ -30,50 +31,60 @@ const TILT_BADGES_DEG = 3;
 /** A press that moved further than this was a drag or a swipe, not a click on the card. */
 const DRAG_PX = 10;
 
+export type CardSide = 'class' | 'badges';
+
 export interface ClassCardProps {
+  ref: RefObject<HTMLDivElement | null>;
   persona: Persona;
   score: number;
   scoreLabel: string;
   /** none: no button, and the card doesn't turn */
   badges: Badge[];
+  /** the side the deck is on; it comes up once the card has landed */
+  side: CardSide;
+  /** the entrance is over or cut short: nothing of it plays */
+  dealt: boolean;
+  /** the card lies face up in its place, and can turn */
+  landed: boolean;
+  onLanded(): void;
+  /** to the other side */
+  onTurn(): void;
 }
 
-export function ClassCard({ persona, score, scoreLabel, badges }: ClassCardProps) {
+export function ClassCard({ ref: card, persona, score, scoreLabel, badges, side, dealt, landed, onLanded, onTurn }: ClassCardProps) {
   const reduce = useReducedMotion();
   const tilt = useRef<HTMLDivElement>(null);
   const rarity = rarityFor(score);
   const { lead, lines, size } = cardName(persona.name);
   const power = Math.round(score);
 
-  const card = useRef<HTMLDivElement>(null);
-  const [landed, setLanded] = useState(false);
-  const [view, setView] = useState<CardView>(CLASS_SIDE);
+  /** the open badge, by index */
+  const [open, setOpen] = useState<number | null>(null);
   /** the badge stepped to, for the live region; opening one moves focus instead */
   const [said, setSaid] = useState('');
   const columns = useRef(1);
   const pressedAt = useRef<{ x: number; y: number } | null>(null);
-  const turns = badges.length > 0 && (landed || !!reduce);
-  const turned = view.side === 'badges';
-  const open = view.side === 'badges' ? view.open : null;
+  /** the last thing used here was a pointer: a badge it left focused doesn't keep the arrow keys */
+  const pointing = useRef(false);
+  const turns = badges.length > 0 && landed;
+  const turned = turns && side === 'badges';
+  if (!turned && open !== null) setOpen(null);
 
-  // coming straight back can find this same card still leaving: it starts from the class side too
-  const present = useIsPresent();
-  if (!present && turned) setView(CLASS_SIDE);
-
-  const back = useCallback(() => {
+  const close = useCallback(() => {
     setSaid('');
-    setView(stepBack);
-  }, [setView, setSaid]);
+    setOpen(null);
+  }, [setSaid, setOpen]);
   const step = (by: number) => {
     if (open === null) return;
     const next = stepBadge(open, by, badges.length);
-    setView({ side: 'badges', open: next });
+    setOpen(next);
     setSaid(badges[next].name);
   };
   const setColumns = useCallback((n: number) => {
     columns.current = n;
   }, []);
 
+  const back = open !== null ? close : onTurn;
   // Escape works wherever focus is, like the deck's own keys
   useEffect(() => {
     if (!turned) return;
@@ -86,22 +97,17 @@ export function ClassCard({ persona, score, scoreLabel, badges }: ClassCardProps
     return () => window.removeEventListener('keydown', onKey);
   }, [turned, back]);
 
-  // Focus follows the card: to the side that came up, into the badge that opened, back to it when it closes.
-  const was = useRef<CardView>(CLASS_SIDE);
+  // Focus goes into the badge that opened, and back to it when it closes. When the card turns, the
+  // deck moves it to the slide's heading.
+  const was = useRef<number | null>(null);
   useEffect(() => {
     const before = was.current;
-    was.current = view;
-    if (before === view || !present) return;
+    was.current = open;
+    if (!turned || before === open) return;
     const focus = (selector: string) => card.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
-    const wasOpen = before.side === 'badges' ? before.open : null;
-    if (view.side === 'class') {
-      if (before.side === 'badges') focus('[data-badges-button]');
-    } else if (view.open === null) {
-      focus(wasOpen === null ? '[data-badges-title]' : `[data-badge="${badges[wasOpen].key}"]`);
-    } else if (wasOpen === null) {
-      focus('[data-badge-title]');
-    }
-  }, [view, present, badges]);
+    if (open === null) focus(`[data-badge="${badges[before!].key}"]`);
+    else if (before === null) focus('[data-badge-title]');
+  }, [open, turned, badges, card]);
 
   const onCardClick = (e: MouseEvent) => {
     const from = pressedAt.current;
@@ -109,23 +115,24 @@ export function ClassCard({ persona, score, scoreLabel, badges }: ClassCardProps
     if (!turns || (e.target as Element).closest('a,button')) return;
     if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > DRAG_PX) return;
     if (window.getSelection()?.toString()) return;
-    if (turned) back();
-    else setView(BADGE_SIDE);
+    back();
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (!turned || e.key === 'Escape' || e.altKey || e.ctrlKey || e.metaKey) return;
-    // the deck listens on window: nothing typed on this side reaches it
-    e.stopPropagation();
+    // the deck listens on window: what is stopped here never reaches it
     if (open !== null) {
+      e.stopPropagation();
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       e.preventDefault();
       step(e.key === 'ArrowRight' ? 1 : -1);
       return;
     }
-    const at = badges.findIndex((b) => b.key === (document.activeElement as HTMLElement | null)?.dataset.badge);
+    const at = badges.findIndex((b) => b.key === (e.target as HTMLElement).dataset.badge);
+    if (at < 0 || pointing.current) return;
     const to = badgeAfterKey(e.key, at, badges.length, columns.current);
     if (to === null) return;
+    e.stopPropagation();
     e.preventDefault();
     card.current?.querySelector<HTMLElement>(`[data-badge="${badges[to].key}"]`)?.focus({ preventScroll: true });
   };
@@ -163,10 +170,15 @@ export function ClassCard({ persona, score, scoreLabel, badges }: ClassCardProps
       data-turns={turns || undefined}
       data-turned={turned || undefined}
       data-no-advance={turns || undefined}
-      data-no-swipe={turned || undefined}
+      data-no-swipe={open !== null || undefined}
+      data-dealt={dealt || undefined}
       style={vars}
       onPointerDown={(e) => {
         pressedAt.current = { x: e.clientX, y: e.clientY };
+        pointing.current = true;
+      }}
+      onKeyUp={(e) => {
+        if (e.key === 'Tab') pointing.current = false;
       }}
       onPointerMove={onPointerMove}
       onPointerLeave={() => lean(0, 0)}
@@ -179,7 +191,7 @@ export function ClassCard({ persona, score, scoreLabel, badges }: ClassCardProps
           <div
             className="class-card-flip"
             onAnimationEnd={(e) => {
-              if (e.animationName === 'class-flip') setLanded(true);
+              if (e.animationName === 'class-flip') onLanded();
             }}
           >
             <div className="class-card-face class-card-front" inert={turned}>
@@ -215,9 +227,9 @@ export function ClassCard({ persona, score, scoreLabel, badges }: ClassCardProps
                 badges={badges}
                 up={turned}
                 open={open}
-                onOpen={(i) => setView({ side: 'badges', open: i })}
+                onOpen={setOpen}
                 onStep={step}
-                onClose={back}
+                onClose={close}
                 onColumns={setColumns}
               />
             ) : (
@@ -230,11 +242,11 @@ export function ClassCard({ persona, score, scoreLabel, badges }: ClassCardProps
       </div>
       {turns &&
         (turned ? (
-          <button key="back" type="button" className="class-turn class-turn-back" onClick={() => setView(CLASS_SIDE)}>
+          <button key="back" type="button" className="class-turn class-turn-back" onClick={onTurn}>
             <span aria-hidden="true">←</span> {COPY.badgesBack}
           </button>
         ) : (
-          <button key="badges" type="button" data-badges-button className="class-turn" onClick={() => setView(BADGE_SIDE)}>
+          <button key="badges" type="button" data-badges-button className="class-turn" onClick={onTurn}>
             {badgesButton(badges.length)} <span aria-hidden="true">→</span>
           </button>
         ))}
