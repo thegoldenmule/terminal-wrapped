@@ -1,7 +1,7 @@
 /**
  * The offenses. The Byline (ai-coauthor) gets its own slide, a plaque. Three solo jokes get a slide
  * each: an offense's stat on top (count-up) with its share line under it as the punchline, no
- * receipt; or a story beat's headline with its body as the punchline. Each themed slide leads with
+ * receipt; or the blink-merge beat under an award title, its body as the punchline. Each themed slide leads with
  * its best-ranked offense's share line, its stat as the punchline (count-up), one receipt "For
  * example", up to two "Also:" lines and "Brag about this". No offense at all → "Nothing to report."
  * Every offense links to #charge-{id} in See everything.
@@ -17,7 +17,7 @@ import { CountUpText } from '../../motion/CountUp';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
-import { DISPLAY, PRIMARY, SECONDARY, TITLE } from '../styles';
+import { DISPLAY, LEAD, PRIMARY, SECONDARY, TITLE } from '../styles';
 
 const COMPACT = 'px-4 py-2 text-sm sm:px-6 sm:py-3 sm:text-base';
 
@@ -160,24 +160,35 @@ export function SoloSlide({ item, onShare, headingId }: { item: ShameItem; onSha
   );
 }
 
-/** One story beat, one joke: the headline big, the body under it as the punchline. */
+/**
+ * One story beat, one joke. Only blink-merge is a beat solo: an award title ("Your most thorough
+ * review", the heading) on top, the beat's headline under it, its body as the punchline.
+ */
 export function SoloBeatSlide({ beat, headingId }: { beat: StoryBeat; headingId: string }) {
   const sampled = beat.basis === 'sample' && !!beat.footnote;
   return (
     <div className="min-w-0">
       <Reveal pop>
-        <SlideHeading id={headingId} className="max-w-5xl font-black leading-[0.92] tracking-tighter text-[clamp(2.8rem,min(11vw,11vh),6.5rem)]">
+        <p aria-hidden="true" className="text-lg font-black tracking-[0.4em] sm:text-2xl">
+          ★★★
+        </p>
+        <SlideHeading id={headingId} className="mt-2 max-w-5xl font-black leading-[0.88] tracking-tighter text-[clamp(3.2rem,min(13vw,13vh),8rem)]">
+          {COPY.blinkTitle}
+        </SlideHeading>
+      </Reveal>
+      <Reveal>
+        <p className={`mt-6 max-w-4xl sm:mt-8 ${TITLE}`}>
           <RichText text={beat.headline} />
           {sampled && (
-            <span aria-hidden="true" className="align-top text-[0.4em] text-muted">
+            <span aria-hidden="true" className="align-top text-[0.5em] text-muted">
               *
             </span>
           )}
-        </SlideHeading>
+        </p>
       </Reveal>
       {beat.body && (
         <Reveal>
-          <RichText as="p" text={beat.body} className={`mt-6 max-w-3xl ${TITLE}`} />
+          <RichText as="p" text={beat.body} className={`mt-3 max-w-3xl sm:mt-4 ${LEAD}`} />
         </Reveal>
       )}
       {beat.footnote && (

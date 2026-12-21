@@ -27,6 +27,8 @@ export const COPY = {
   claudeTyping: 'Claude is typing…',
   plaqueEyebrow: 'Employee of the month',
   plaqueKicker: 'Are you really even a co-author?',
+  /** The blink-merge solo's award title, above the beat's headline. */
+  blinkTitle: 'Your most thorough review',
   revealEyebrow: 'After careful review, HR has classified you as…',
   sideOf: 'with a side of',
   resolution: "New Year's resolution:",

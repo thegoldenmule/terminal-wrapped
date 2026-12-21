@@ -110,7 +110,8 @@ test('solos: cowboy-merge, blink-merge and lgtm-huge leave Self-Service and get 
   assert.ok(cowboy && cowboy.kind === 'solo' && cowboy.heading === '3 things');
   const blink = slides.find((s) => s.key === 'solo-blink-merge');
   assert.ok(blink && blink.kind === 'solo-beat');
-  assert.equal(blink.heading, 'Merged 13 seconds after opening.');
+  assert.equal(blink.heading, COPY.blinkTitle);
+  assert.equal(blink.beat.headline, 'Merged 13 seconds after opening.');
   assert.equal(blink.beat.body, 'A thorough review, by hummingbird standards.');
   // pr-jump on its own does not make a Self-Service slide: it needs an offense
   assert.deepEqual(section(slides), ['cowboy-merge', 'blink-merge', 'lgtm-huge']);

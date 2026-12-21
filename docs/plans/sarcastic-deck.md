@@ -57,7 +57,7 @@ Each slide appears only when its data exists. Order:
 6. **The offense section.** Solo jokes spread between themed slides.
    - **Solos**, one joke each, one big number, no receipt, no "Also:" lines, in order:
      - **cowboy-merge**: its stat on top with a count-up (the slide's heading), its `shareLine` under it as the punchline, then "Brag about this";
-     - **blink-merge** (a full story beat): the headline, the body under it as the punchline;
+     - **blink-merge** (a full story beat): an award title on top, "Your most thorough review" (the heading, page copy), the beat's headline under it, the body as the punchline;
      - **lgtm-huge**: like cowboy-merge.
    - **Themes.** Each theme's best-ranked item is the hero: its `shareLine` is the headline, its stat the punchline with a count-up, one example receipt "For example", up to 2 "Also:" lines (title + stat) from other items in the theme, and "Brag about this". A theme with no offenses is skipped. Themes, in order (fixed map in the web app; ids not listed appear only in See everything):
      - **Self-Service**: offenses rubber-stamp, bot-babysitter, terminal-approvals, approved-then-reverted; beat pr-jump folded in ("Somebody found the button.").

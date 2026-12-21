@@ -97,7 +97,7 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
     } else if (e.kind === 'offense') {
       slides.push({ key: `solo-${e.item.id}`, kind: 'solo', theme, heading: plainText(e.item.stat), item: e.item });
     } else {
-      slides.push({ key: `solo-${e.beat.id}`, kind: 'solo-beat', theme, heading: plainText(e.beat.headline), beat: e.beat });
+      slides.push({ key: `solo-${e.beat.id}`, kind: 'solo-beat', theme, heading: COPY.blinkTitle, beat: e.beat });
     }
   }
   if (section.length === 0 && !byline) {
