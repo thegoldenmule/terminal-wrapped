@@ -228,11 +228,31 @@ export interface Sighting {
    * Same gate and masking as `quote`; absent under --no-quotes. Never on share cards.
    */
   quotes?: string[];
+  /**
+   * minimum-viable-management only: the tool calls Claude made in reply to each of `quotes`,
+   * index for index. Present exactly when `quotes` is. Never on share cards.
+   */
+  quoteToolCalls?: number[];
+  /**
+   * minimum-viable-management only: totals over every prompt of that type in the transcripts,
+   * including prompts the quote gate rejected. Counts only, so present under --no-quotes too.
+   * Never on share cards.
+   */
+  tally?: SightingTally;
   /** the witness's remark */
   caption: string;
   /** "61 tool calls" | "x6 in one session" */
   metric?: string;
   at: string;
+}
+
+export interface SightingTally {
+  /** how many prompts of the type */
+  count: number;
+  /** their words, summed (whitespace-separated, as the rule counts them) */
+  words: number;
+  /** the tool calls Claude made in reply to them, summed */
+  toolCalls: number;
 }
 
 export interface Testimony {

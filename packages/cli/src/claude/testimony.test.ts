@@ -11,6 +11,8 @@ import {
   classifyPrompt,
   findCandidates,
   fnv1a,
+  managementTally,
+  MANAGEMENT_TOOL_CALLS,
   MAX_QUOTES,
   pickCandidates,
   quoteText,
@@ -160,7 +162,7 @@ test('each type is recognized', () => {
     ['i missed that', 'rare-admission', {}],
     ['hello', 'first-contact', {}],
     ['thank you', 'first-contact', {}],
-    ['ship it now', 'minimum-viable-management', { toolCalls: 40 }],
+    ['ship it now', 'minimum-viable-management', { toolCalls: 20 }],
     ['refactor', 'grunt', {}],
   ];
   for (const [text, type, o] of cases) assert.equal(classifyPrompt(prompt(text, o)), type, text);
@@ -169,7 +171,7 @@ test('each type is recognized', () => {
 test('types: thresholds and exclusions', () => {
   assert.equal(classifyPrompt(prompt('is it pushed')), null, 'separation-call needs a question mark');
   assert.equal(classifyPrompt(prompt('so is the thing we talked about earlier today pushed?')), null, 'separation-call is at most 9 words');
-  assert.equal(classifyPrompt(prompt('ship it now', { toolCalls: 39 })), null);
+  assert.equal(classifyPrompt(prompt('ship it now', { toolCalls: 19 })), null);
   assert.equal(classifyPrompt(prompt('ship it now please ok', { toolCalls: 99 })), null, 'management is at most 4 words');
   assert.equal(classifyPrompt(prompt('yes')), null, 'ACK is not a grunt');
   assert.equal(classifyPrompt(prompt('continue')), null, 'VAGUE is not a grunt');
@@ -198,12 +200,61 @@ test('minimum-viable-management carries the tool-call metric', () => {
   assert.equal(c.metric, '61 tool calls');
 });
 
+test('minimum-viable-management: the threshold is 20 tool calls', () => {
+  assert.equal(MANAGEMENT_TOOL_CALLS, 20);
+  assert.equal(classifyPrompt(prompt('ship', { toolCalls: 20 })), 'minimum-viable-management');
+  assert.equal(classifyPrompt(prompt('ship', { toolCalls: 19 })), 'grunt');
+});
+
+test('minimum-viable-management: quoteToolCalls is aligned with quotes', () => {
+  const ps = [prompt('ship it', { toolCalls: 63 }), prompt('fix the build', { toolCalls: 21 }), prompt('make it work', { toolCalls: 30 }), prompt('Ship it', { toolCalls: 99 })];
+  const candidates = findCandidates(ps);
+  const c = pickCandidates(candidates).find((x) => x.type === 'minimum-viable-management')!;
+  const s = toSighting(c, true, candidates);
+  assert.equal(s.quoteToolCalls!.length, s.quotes!.length);
+  const byText = new Map(ps.map((p) => [quoteText(p).toLowerCase(), p.turn.toolCalls]));
+  for (let i = 0; i < s.quotes!.length; i++) {
+    const want = ps.find((p) => quoteText(p) === s.quotes![i])!.turn.toolCalls;
+    assert.equal(s.quoteToolCalls![i], want, s.quotes![i]);
+    assert.ok(byText.has(s.quotes![i].toLowerCase()));
+  }
+  // other types never carry it
+  const g = toSighting(findCandidates([prompt('hello')])[0], true);
+  assert.equal('quoteToolCalls' in g, false);
+});
+
+test('minimum-viable-management: the tally sums every prompt of the type, gated or not', () => {
+  const quotable = [prompt('ship it', { toolCalls: 63 }), prompt('fix the build', { toolCalls: 21 })];
+  const gatedOut = prompt('fix globex', { toolCalls: 40 }); // fails the gate (unknown word)
+  assert.notEqual(gateReason(gatedOut, NO_NOUNS), null);
+  const others = [prompt('hello', { toolCalls: 90 }), prompt('ship it now please ok', { toolCalls: 99 }), prompt('ship', { toolCalls: 19 })];
+  const all = [...quotable, gatedOut, ...others];
+  assert.deepEqual(managementTally(all), { count: 3, words: 2 + 3 + 2, toolCalls: 63 + 21 + 40 });
+  assert.equal(managementTally(others), undefined);
+
+  const eligible = [...quotable, prompt('stop deleting the tests'), prompt('is it pushed?')];
+  const s = selectSightings(eligible, true, all)!;
+  const m = s.find((x) => x.type === 'minimum-viable-management')!;
+  assert.deepEqual(m.tally, { count: 3, words: 7, toolCalls: 124 });
+  assert.ok(!m.quotes!.includes(quoteText(gatedOut)), 'gated-out prompts count but are never quoted');
+  assert.equal(m.quotes!.length, 2);
+  for (const x of s) if (x.type !== 'minimum-viable-management') assert.equal('tally' in x, false);
+});
+
+test('minimum-viable-management under --no-quotes: tally stays, quoteToolCalls goes', () => {
+  const all = [prompt('ship it', { toolCalls: 63 }), prompt('stop deleting the tests'), prompt('is it pushed?')];
+  const m = selectSightings(all, false)!.find((x) => x.type === 'minimum-viable-management')!;
+  assert.deepEqual(m.tally, { count: 1, words: 2, toolCalls: 63 });
+  assert.equal('quotes' in m, false);
+  assert.equal('quoteToolCalls' in m, false);
+});
+
 // --------------------------------------------------------------- picking
 
 test('score: base + brevity + temper + tool calls + small hours', () => {
   const p = prompt('stop deleting the tests'); // 4 words, noon
   assert.equal(scoreCandidate('restraining-order', p), 8 + 2 + 1 + 1 /* "^stop" phrase */);
-  const night = prompt('you decide', { timestamp: new Date('2026-03-01T03:00:00Z'), toolCalls: 40 });
+  const night = prompt('you decide', { timestamp: new Date('2026-03-01T03:00:00Z'), toolCalls: 20 });
   assert.equal(scoreCandidate('full-surrender', night), 6 + 2 + 1 + 2 + 1);
   const long = prompt('you decide what to do with the old cache layer and the new one please');
   assert.equal(scoreCandidate('full-surrender', long), 6);

@@ -2,7 +2,7 @@
  * Witness testimony: type eligible prompts, score them, pick 3-5 (roast-contract §5).
  * Pure and deterministic: the same prompts always give the same sightings.
  */
-import type { Sighting, SightingType } from '../analytics/models';
+import type { Sighting, SightingTally, SightingType } from '../analytics/models';
 import { maskProfanity } from '../analytics/text/profanity';
 import { isSelfCorrection, temperScore } from '../analytics/text/tone';
 import type { HumanPrompt } from './models';
@@ -70,7 +70,7 @@ export const SIGHTING_SPECS: Record<SightingType, SightingSpec> = {
 
 export const TRAINED_RE = /^(done|all done|signed in|entered it|updated|i did( that)?|finished)$/;
 export const TRAINED_MIN = 4;
-export const MANAGEMENT_TOOL_CALLS = 40;
+export const MANAGEMENT_TOOL_CALLS = 20;
 export const MAX_SIGHTINGS = 5;
 export const MIN_SIGHTINGS = 3;
 export const SIMILARITY_LIMIT = 0.8;
@@ -223,18 +223,18 @@ export function quoteText(p: HumanPrompt): string {
 /**
  * Every quotable prompt of the sighting's type, best first: the sighting's own quote (and, for
  * trained-human, the session's other trained replies), then the other candidates of that type by
- * score, de-duplicated (case-insensitively), at most 8.
+ * score, de-duplicated (case-insensitively), at most 8. Each entry keeps the prompt it came from.
  * `candidates` must come from gated prompts, so every entry passed the same gate as the quote.
  */
-export function quoteList(c: Candidate, candidates: readonly Candidate[]): string[] {
-  const out: string[] = [];
+export function quoteEntries(c: Candidate, candidates: readonly Candidate[]): { text: string; prompt: HumanPrompt }[] {
+  const out: { text: string; prompt: HumanPrompt }[] = [];
   const seen = new Set<string>();
   const add = (p: HumanPrompt) => {
     const q = quoteText(p);
     const k = q.toLowerCase();
     if (!q || seen.has(k) || out.length >= MAX_QUOTES) return;
     seen.add(k);
-    out.push(q);
+    out.push({ text: q, prompt: p });
   };
   add(c.prompt);
   for (const p of c.also ?? []) add(p);
@@ -245,15 +245,42 @@ export function quoteList(c: Candidate, candidates: readonly Candidate[]): strin
   return out;
 }
 
-/** `candidates`: every candidate of the run, for `quotes`; leave it out and `quotes` holds only the quote. */
-export function toSighting(c: Candidate, quotes: boolean, candidates: readonly Candidate[] = [c]): Sighting {
+/** The text of `quoteEntries`. */
+export function quoteList(c: Candidate, candidates: readonly Candidate[]): string[] {
+  return quoteEntries(c, candidates).map((e) => e.text);
+}
+
+/**
+ * Minimum-viable-management totals over every prompt of that type, gated or not: counts only,
+ * no text, so safe under --no-quotes. `all` is every prompt of the run (before the gate).
+ * Undefined when there are none.
+ */
+export function managementTally(all: readonly HumanPrompt[]): SightingTally | undefined {
+  const tally: SightingTally = { count: 0, words: 0, toolCalls: 0 };
+  for (const c of findCandidates(all)) {
+    if (c.type !== 'minimum-viable-management') continue;
+    tally.count++;
+    tally.words += wordCount(c.prompt);
+    tally.toolCalls += c.prompt.turn.toolCalls;
+  }
+  return tally.count ? tally : undefined;
+}
+
+/**
+ * `candidates`: every candidate of the run, for `quotes`; leave it out and `quotes` holds only the quote.
+ * `tally`: from `managementTally`, set on a minimum-viable-management sighting only.
+ */
+export function toSighting(c: Candidate, quotes: boolean, candidates: readonly Candidate[] = [c], tally?: SightingTally): Sighting {
   const spec = SIGHTING_SPECS[c.type];
   const caption = spec.captions[fnv1a(c.prompt.uuid) % spec.captions.length];
   const s: Sighting = { type: c.type, title: spec.title, caption, at: c.prompt.timestamp.toISOString() };
   if (quotes) {
     s.quote = quoteText(c.prompt);
-    s.quotes = quoteList(c, candidates);
+    const entries = quoteEntries(c, candidates);
+    s.quotes = entries.map((e) => e.text);
+    if (c.type === 'minimum-viable-management') s.quoteToolCalls = entries.map((e) => e.prompt.turn.toolCalls);
   }
+  if (tally && c.type === 'minimum-viable-management') s.tally = { ...tally };
   let metric = c.metric;
   if (!quotes && !metric) {
     const n = wordCount(c.prompt);
@@ -263,10 +290,14 @@ export function toSighting(c: Candidate, quotes: boolean, candidates: readonly C
   return s;
 }
 
-/** 3-5 sightings, best first, or undefined. `eligible` must already have passed the gate. */
-export function selectSightings(eligible: readonly HumanPrompt[], quotes: boolean): Sighting[] | undefined {
+/**
+ * 3-5 sightings, best first, or undefined. `eligible` must already have passed the gate;
+ * `all` is every prompt before the gate, for the management tally (counts only).
+ */
+export function selectSightings(eligible: readonly HumanPrompt[], quotes: boolean, all: readonly HumanPrompt[] = eligible): Sighting[] | undefined {
   const candidates = findCandidates(eligible);
   const picks = pickCandidates(candidates);
   if (picks.length < MIN_SIGHTINGS) return undefined;
-  return picks.map((c) => toSighting(c, quotes, candidates));
+  const tally = managementTally(all);
+  return picks.map((c) => toSighting(c, quotes, candidates, tally));
 }

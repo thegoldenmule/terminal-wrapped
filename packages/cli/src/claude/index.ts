@@ -11,7 +11,7 @@ import { normalizeEntry } from './normalize';
 import { promisePool, readJsonlLines, type ReadStats } from './reader';
 import { buildSessions, type BuildResult } from './sessions';
 import { buildGateContext, gateReason, type GateRule } from './gate';
-import { findCandidates, pickCandidates, toSighting } from './sightings';
+import { findCandidates, managementTally, pickCandidates, toSighting } from './sightings';
 
 export interface LoadTestimonyOptions {
   /** --claude-dir: a Claude config dir (contains projects/) or the projects dir itself */
@@ -122,8 +122,10 @@ export function buildTestimony(
   const picks = pickCandidates(candidates);
   const diagnostics = { prompts: built.prompts.length, eligible: eligible.length, rejected, candidates: candidates.length };
   if (picks.length < 3) return { testimony: undefined, diagnostics };
+  // counts only, so every prompt of the type counts, gated out or not
+  const tally = managementTally(built.prompts);
   return {
-    testimony: { observed: observedWindow(built), sightings: picks.map((c) => toSighting(c, quotes, candidates)) },
+    testimony: { observed: observedWindow(built), sightings: picks.map((c) => toSighting(c, quotes, candidates, tally)) },
     diagnostics,
   };
 }
