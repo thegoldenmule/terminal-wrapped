@@ -527,7 +527,7 @@ Axis score = best contribution + half the second best. Highest wins; ties follow
 
 | Id | Name | Line | Sentence |
 |---|---|---|---|
-| outlaw | The Outlaw | Rules were present. They were not consulted. | 90 days without `--force`. |
+| outlaw | The Outlaw | Follows the best practices {wrapped year} has to offer. | 90 days without `--force`. |
 | undertaker | The Undertaker | Starts things. Buries them. Starts more things. | Archive one repo a day until the grief passes. |
 | rubber-stamp | The Human Rubber Stamp | Trusts everyone. Reads nothing. | Must leave one real comment per review. |
 | ghost | The Ghost | Was requested. Did not appear. | Reply to everyone. Start with "sorry for the delay". |

@@ -71,7 +71,7 @@ function report(drafts: ShameDraft[]): ShameReport {
     score: 0,
     scoreLabel: '',
     items,
-    persona: buildPersona(items, 0),
+    persona: buildPersona(items, 0, '2026'),
     callbacks: [],
     wrongTally: { total: 0, reverted: 0, selfReverts: 0, concessions: 0, notPlanned: 0, changesRequested: 0 },
   };

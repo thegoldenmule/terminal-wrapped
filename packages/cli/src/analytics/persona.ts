@@ -37,9 +37,9 @@ export const CHARGE_AXIS: Record<GitHubShameId, Axis> = {
   'late-night': 'vampire',
 };
 
-/** In table order: ties between axes go to the earlier one. */
+/** In table order: ties between axes go to the earlier one. `{year}` in a line is the wrapped year. */
 export const PERSONAS: Record<PersonaId, Omit<Persona, 'id' | 'sideOf'>> = {
-  outlaw: { name: 'The Outlaw', line: 'Rules were present. They were not consulted.', sentence: 'Go 90 days without --force. Supervised.' },
+  outlaw: { name: 'The Outlaw', line: 'Follows the best practices {year} has to offer.', sentence: 'Go 90 days without --force. Supervised.' },
   undertaker: { name: 'The Undertaker', line: 'Starts things. Buries them. Starts more things.', sentence: 'Archive one repo a day until the grief passes.' },
   'rubber-stamp': { name: 'The Human Rubber Stamp', line: 'Trusts everyone. Reads nothing.', sentence: 'Read one diff to the end. Any diff.' },
   ghost: { name: 'The Ghost', line: 'Was requested. Did not appear.', sentence: 'Reply to everyone. Start with "sorry for the delay".' },
@@ -70,16 +70,17 @@ const clean = (): Persona => ({ id: 'clean', ...PERSONAS.clean });
 
 /**
  * `items` are ranked (rankShame output); `score` is the 0-100 shame score. Highest axis wins, ties
- * by table order; the runner-up becomes `sideOf` when it scores at least 30% of the winner.
+ * by table order; the runner-up becomes `sideOf` when it scores at least 30% of the winner. `year` is
+ * the wrapped year (`period.label`), as the page shows it.
  */
-export function buildPersona(items: ShameItem[], score: number): Persona {
+export function buildPersona(items: ShameItem[], score: number, year: string): Persona {
   if (!items.length || score < 15) return clean();
   const scores = axisScores(items);
   // stable sort keeps table order for ties
   const ranked = [...AXIS_ORDER].sort((a, b) => scores[b] - scores[a]);
   const [first, second] = ranked;
   if (!(scores[first] > 0)) return clean();
-  const persona: Persona = { id: first, ...PERSONAS[first] };
+  const persona: Persona = { id: first, ...PERSONAS[first], line: PERSONAS[first].line.replace('{year}', year) };
   if (second && scores[second] > 0 && scores[second] >= 0.3 * scores[first]) persona.sideOf = PERSONAS[second].name;
   return persona;
 }

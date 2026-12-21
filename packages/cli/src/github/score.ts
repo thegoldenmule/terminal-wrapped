@@ -33,7 +33,7 @@ export function scoreGitHub(drafts: ShameDraft[], ds: GitHubDataset, ctx: Detect
   };
   const items = rankShame(drafts);
   const score = computeShameScore(items);
-  const persona = buildPersona(items, score);
+  const persona = buildPersona(items, score, ctx.period.label);
   // A dismissed case (clean persona) has no tally: "Proven wrong 60 times" under "Suspiciously Clean" contradicts itself.
   const tally = persona.id === 'clean' ? zeroTally() : { total: sumTally(wrong), ...wrong };
   return {
