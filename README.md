@@ -1,6 +1,6 @@
 # GitHub Wrapped
 
-Your year on GitHub as a slideshow, Spotify Wrapped style, with the commentary nobody asked for. It counts your ghost repos, your 13-second merges and your force pushes, assigns you a class, and hands you badges for all of it. Every slide is sarcastic. None of it is straight stats.
+Your year on GitHub as a slideshow, Spotify Wrapped style, now with commentary!
 
 It runs on your machine and reads GitHub through your own `gh` login.
 
