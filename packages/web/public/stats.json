@@ -693,7 +693,7 @@
                 {
                   "source": "github",
                   "label": "octocat/tool#12",
-                  "title": "Solo change",
+                  "title": "Tiny cleanup: rewrite auth",
                   "metric": "merged 13s after opening",
                   "at": "2026-11-10T12:00:13Z",
                   "url": "https://github.com/octocat/tool/pull/12"
@@ -1144,6 +1144,35 @@
           "tier": "misdemeanor"
         },
         {
+          "id": "late-night",
+          "title": "Commit After Midnight",
+          "stat": "188 late-night commits",
+          "summary": "**188** commits between midnight and 5 AM, by their own clock. Latest: **4:52 AM**.",
+          "shareLine": "Everything is fine. Nothing to see.",
+          "count": 188,
+          "severity": 1,
+          "metric": {
+            "label": "after midnight",
+            "value": 31,
+            "unit": "%"
+          },
+          "receipts": [
+            {
+              "source": "github",
+              "label": "acme/api@c1b2c3d",
+              "title": "Add retry metrics",
+              "metric": "4:52 AM",
+              "at": "2026-09-12T04:52:00-07:00",
+              "url": "https://github.com/acme/api/commit/c1b2c3d"
+            }
+          ],
+          "basis": "sample",
+          "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
+          "contribution": 12.1,
+          "rank": 11,
+          "tier": "misdemeanor"
+        },
+        {
           "id": "admin-merges",
           "title": "Admin Override",
           "stat": "14 --admin merges",
@@ -1160,7 +1189,7 @@
           ],
           "basis": "exact",
           "contribution": 11.7,
-          "rank": 11,
+          "rank": 12,
           "tier": "misdemeanor"
         },
         {
@@ -1188,7 +1217,7 @@
           "basis": "sample",
           "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
           "contribution": 10.8,
-          "rank": 12,
+          "rank": 13,
           "tier": "misdemeanor"
         },
         {
@@ -1212,7 +1241,7 @@
           "basis": "sample",
           "footnote": "From 812 of 1,034 pull requests, read in batches from 13 of 13 months.",
           "contribution": 10.0,
-          "rank": 13,
+          "rank": 14,
           "tier": "misdemeanor"
         },
         {
@@ -1283,38 +1312,9 @@
           ],
           "basis": "sample",
           "contribution": 10,
-          "rank": 14,
+          "rank": 15,
           "tier": "misdemeanor",
           "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months."
-        },
-        {
-          "id": "late-night",
-          "title": "Commit After Midnight",
-          "stat": "188 late-night commits",
-          "summary": "**188** commits between midnight and 5 AM, by their own clock. Latest: **4:52 AM**.",
-          "shareLine": "Everything is fine. Nothing to see.",
-          "count": 188,
-          "severity": 1,
-          "metric": {
-            "label": "after midnight",
-            "value": 31,
-            "unit": "%"
-          },
-          "receipts": [
-            {
-              "source": "github",
-              "label": "acme/api@c1b2c3d",
-              "title": "Add retry metrics",
-              "metric": "4:52 AM",
-              "at": "2026-09-12T04:52:00-07:00",
-              "url": "https://github.com/acme/api/commit/c1b2c3d"
-            }
-          ],
-          "basis": "sample",
-          "footnote": "From 600 of 667 commits, read in batches from 13 of 13 months.",
-          "contribution": 7.6,
-          "rank": 15,
-          "tier": "misdemeanor"
         },
         {
           "id": "self-revert",
