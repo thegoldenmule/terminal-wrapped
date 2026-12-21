@@ -5,7 +5,7 @@
  */
 
 import { motion, useReducedMotion, type Variants } from 'motion/react';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { PR_COLOURS, type PullRequestCardData } from '../../lib/pullRequestCard';
 import { BleepedText } from '../text/BleepedText';
 
@@ -63,6 +63,22 @@ function Step({ icon, disc, colour, children }: { icon: keyof typeof ICONS; disc
   );
 }
 
+/** Is the clamped title cut off? The number is its last word, so then the number is what is missing. */
+function useCut() {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, cut };
+}
+
 export function PullRequestCard({ pr, className = '' }: { pr: PullRequestCardData; className?: string }) {
   const reduce = useReducedMotion();
   // Not clickable before it is there: a tap on the empty space should still turn the slide.
@@ -71,7 +87,8 @@ export function PullRequestCard({ pr, className = '' }: { pr: PullRequestCardDat
     const t = setTimeout(() => setArrived(true), DELAY_S * 1000);
     return () => clearTimeout(t);
   }, []);
-  // The clamp only hides the overflow: a screen reader still gets the whole title.
+  const { ref: titleRef, cut } = useCut();
+  // The clamp only hides the overflow: a screen reader still gets the whole title and the number.
   const title = (
     <>
       <span className="font-semibold">
@@ -90,12 +107,15 @@ export function PullRequestCard({ pr, className = '' }: { pr: PullRequestCardDat
     >
       <p className="flex min-w-0 items-center gap-2 text-xs text-muted">
         <Icon name="repo" />
-        <span className="min-w-0 truncate font-semibold">{pr.repo}</span>
+        <span className="flex min-w-0 gap-1">
+          <span className="min-w-0 truncate font-semibold">{pr.repo}</span>
+          {cut && pr.number && <span aria-hidden="true">{pr.number}</span>}
+        </span>
         {pr.private && (
           <span className="rounded-sm border border-line px-1 text-[10px] font-bold uppercase tracking-[0.2em]">Private</span>
         )}
       </p>
-      <p className="mt-2 line-clamp-2 break-words text-xl leading-[1.3] sm:text-2xl sm:leading-[1.25]">
+      <p ref={titleRef} className="mt-2 line-clamp-2 break-words text-xl leading-[1.3] sm:text-2xl sm:leading-[1.25]">
         {pr.url ? (
           <a
             href={pr.url}
