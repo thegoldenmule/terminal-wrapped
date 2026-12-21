@@ -2,17 +2,18 @@
  * Vibe Coding Best Practices as a checklist: a paper sheet lists the wrapped year's practices the user already
  * follows (lib/practices.ts). One by one each practice appears, a green tick draws in its box, and
  * the user's own number lands beside it as a rubber stamp (count-up; each stamp links to
- * #charge-{id}). "Fully compliant." is the punchline beside it, then "Brag about this" and the paper
- * trail. Reduced motion: everything at once, already ticked. No receipt, no share line.
+ * #charge-{id}). A crossed-out one gets a red ✗ and a red line through its text instead, and comes
+ * last. "Fully compliant." is the punchline beside it, then "Brag about this" and the paper
+ * trail. Reduced motion: everything at once, already ticked and crossed out. No receipt, no share line.
  */
 
 import { motion, useReducedMotion } from 'motion/react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { ShameItem } from '../../../api/types';
 import { chargeAnchorId, splitStat } from '../../../lib/charges';
 import { COPY } from '../../../lib/copy';
 import { themeVars, TICK_GREEN } from '../../../lib/palette';
-import type { Practice } from '../../../lib/practices';
+import { CROSS_RED, type Practice } from '../../../lib/practices';
 import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
 import { SlideHeading } from '../parts';
@@ -25,30 +26,68 @@ const COMPACT = 'px-3.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base';
 const TITLE = 'text-[clamp(1.4rem,min(7.2vw,6.4vh),3.25rem)]';
 const TITLE_LONG = 'text-[clamp(1.2rem,min(5.4vw,5vh),2.25rem)]';
 
-/** seconds: the first practice, then one every STEP; the tick and the stamp follow inside a step */
+/** seconds: the first practice, then one every STEP; the tick (or ✗ and line) and the stamp follow inside a step */
 const START = 0.55;
 const STEP = 0.6;
-const TICK_AT = 0.2;
+const MARK_AT = 0.2;
 const STAMP_AT = 0.55;
 
 const sampledOf = (item: ShameItem) => item.basis === 'sample' && !!item.footnote;
 
-/** A checkbox ticked with a thick green stroke, drawn left to right and out over the box's edge. */
-function Tick({ delay, reduce }: { delay: number; reduce: boolean }) {
+const EASE: [number, number, number, number] = [0.65, 0, 0.35, 1];
+const TICK = ['M8 17 L14.5 24 L30 3'];
+const CROSS = ['M6 9 L23 26', 'M24 7 L5 27'];
+
+/** The practice's box, marked with thick strokes drawn one after the other: a green tick, or a red ✗. */
+function Mark({ crossedOut, delay, reduce }: { crossedOut: boolean; delay: number; reduce: boolean }) {
+  const strokes = crossedOut ? CROSS : TICK;
+  const duration = 0.3 / strokes.length;
   return (
     <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" className="w-full overflow-visible">
       <rect x="2" y="5" width="25" height="25" rx="5" stroke="currentColor" strokeWidth="3" />
-      <motion.path
-        d="M8 17 L14.5 24 L30 3"
-        stroke={TICK_GREEN}
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        initial={reduce ? false : { pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ pathLength: { delay, duration: 0.3, ease: [0.65, 0, 0.35, 1] }, opacity: { delay, duration: 0.01 } }}
-      />
+      {strokes.map((d, i) => {
+        const at = delay + i * duration;
+        return (
+          <motion.path
+            key={d}
+            d={d}
+            stroke={crossedOut ? CROSS_RED : TICK_GREEN}
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={reduce ? false : { pathLength: 0, opacity: 0 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{ pathLength: { delay: at, duration, ease: EASE }, opacity: { delay: at, duration: 0.01 } }}
+          />
+        );
+      })}
     </svg>
+  );
+}
+
+const LINE: CSSProperties = {
+  backgroundImage: `linear-gradient(${CROSS_RED}, ${CROSS_RED})`,
+  backgroundRepeat: 'no-repeat',
+  backgroundPosition: '0 58%',
+  WebkitBoxDecorationBreak: 'clone',
+  boxDecorationBreak: 'clone',
+};
+
+/** A thick red line across the text, drawn left to right behind the letters so they stay readable. */
+function CrossedOut({ children, delay, reduce }: { children: ReactNode; delay: number; reduce: boolean }) {
+  return (
+    <>
+      <motion.span
+        style={LINE}
+        className="-mx-1 px-1"
+        initial={reduce ? false : { backgroundSize: '0% 0.2em' }}
+        animate={{ backgroundSize: '100% 0.2em' }}
+        transition={{ delay, duration: 0.35, ease: EASE }}
+      >
+        {children}
+      </motion.span>
+      <span className="sr-only">, crossed out</span>
+    </>
   );
 }
 
@@ -83,9 +122,9 @@ function Stamp({ item, delay, reduce }: { item: ShameItem; delay: number; reduce
   );
 }
 
-/** Wraps at the comma ("If git objects, / --force."), and never inside "--force" (word joiners). */
+/** Wraps at the comma ("If git objects, / --force."), and never at a hyphen ("--force", "Work-life"; word joiners). */
 const wrapped = (text: string) =>
-  text.replace(/^[^,]*,/, (clause) => clause.replaceAll(' ', '\u00a0')).replaceAll('--', '-\u2060-\u2060');
+  text.replace(/^[^,]*,/, (clause) => clause.replaceAll(' ', '\u00a0')).replaceAll('-', '-\u2060');
 
 function PracticeRow({ practice, index, reduce }: { practice: Practice; index: number; reduce: boolean }) {
   const at = START + index * STEP;
@@ -96,9 +135,15 @@ function PracticeRow({ practice, index, reduce }: { practice: Practice; index: n
       transition={{ delay: at, type: 'spring', stiffness: 300, damping: 26 }}
       className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-2 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:gap-x-5 sm:py-3"
     >
-      <Tick delay={at + TICK_AT} reduce={reduce} />
+      <Mark crossedOut={!!practice.crossedOut} delay={at + MARK_AT} reduce={reduce} />
       <span className="min-w-0 text-balance font-extrabold leading-tight tracking-tight text-[clamp(1.15rem,min(4.8vw,3.4vh),1.75rem)]">
-        {wrapped(practice.text)}
+        {practice.crossedOut ? (
+          <CrossedOut delay={at + MARK_AT} reduce={reduce}>
+            {wrapped(practice.text)}
+          </CrossedOut>
+        ) : (
+          wrapped(practice.text)
+        )}
       </span>
       <span className="col-start-2 justify-self-start sm:col-start-auto sm:justify-self-end">
         <Stamp item={practice.item} delay={at + STAMP_AT} reduce={reduce} />
