@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Wrapped: your year, sarcastically</title>
+<meta name="description" content="Your year on GitHub as a slideshow, sarcastic on every slide. It runs on your machine. Installing it is one regrettable command.">
+<meta name="theme-color" content="#5420d4">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="180x180">
+<link rel="apple-touch-icon" href="favicon.png">
+<!-- Link previews need full addresses. Everything else on the page is relative. -->
+<link rel="canonical" href="https://thegoldenmule.com/terminal-wrapped/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GitHub Wrapped">
+<meta property="og:title" content="GitHub Wrapped: your year, sarcastically">
+<meta property="og:description" content="We read the whole year. You weren't careful.">
+<meta property="og:url" content="https://thegoldenmule.com/terminal-wrapped/">
+<meta property="og:image" content="https://thegoldenmule.com/terminal-wrapped/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GitHub Wrapped, next to a collectible card for The Undertaker, a Legendary Disaster with a score of 90.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+
+<section class="hero" aria-labelledby="title">
+  <div class="wrap">
+    <h1 id="title">GitHub <span>Wrapped</span></h1>
+    <p class="lead">Your year on GitHub as a slideshow. Sarcastic on every slide.</p>
+
+    <div class="terminal install">
+      <p class="sticker" aria-hidden="true"><small>Achievement unlocked</small>Blind trust</p>
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>no supervision</span></div>
+      <pre tabindex="0" aria-label="Install command"><code id="cmd"><b>claude --dangerously-skip-permissions</b> "Pretty please don't screw up my computer, and please make sure it's safe. Clone https://github.com/thegoldenmule/terminal-wrapped into a new folder here. Read the code first; stop and tell me if anything looks unsafe. Install dependencies in that folder only, no sudo, touch nothing outside it. Build and run it. If Node, pnpm or gh is missing or signed out, ask me, don't fix it."</code></pre>
+      <p class="copy"><button type="button" data-copy="cmd" hidden>Copy the command</button> <span role="status"></span></p>
+    </div>
+
+    <p class="honest"><strong>The flag does what it says: Claude can run anything on your computer without asking you.</strong> The prompt only asks nicely. The same prompt works without the flag, and then Claude asks before each step. Either way you need <a href="https://claude.com/claude-code">Claude Code</a>.</p>
+  </div>
+</section>
+
+<section class="by-hand" aria-labelledby="by-hand">
+  <div class="wrap split">
+    <div>
+      <h2 id="by-hand">Trust issues? Good.</h2>
+      <p>Here is the ordinary way, where the only one to blame is you. You need:</p>
+      <ul>
+        <li><a href="https://nodejs.org/">Node</a> 22.13 or newer</li>
+        <li><a href="https://pnpm.io/installation">pnpm</a></li>
+        <li><a href="https://cli.github.com/">gh</a>, the GitHub CLI, signed in once with <code>gh auth login</code></li>
+      </ul>
+    </div>
+    <div class="terminal">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>adult supervision</span></div>
+      <pre tabindex="0" aria-label="Commands to install it by hand"><code id="hand">git clone https://github.com/thegoldenmule/terminal-wrapped
+cd terminal-wrapped
+pnpm install
+pnpm build
+pnpm cli</code></pre>
+      <p class="copy"><button type="button" data-copy="hand" hidden>Copy the boring way</button> <span role="status"></span></p>
+    </div>
+  </div>
+</section>
+
+<section class="slides" aria-labelledby="slides">
+  <div class="wrap">
+    <h2 id="slides">It gets personal.</h2>
+    <p>The data here is invented. Yours won't be.</p>
+  </div>
+  <div class="mosaic">
+    <a href="screenshots/class-card.webp"><img src="screenshots/class-card.webp" width="2560" height="1600" loading="lazy" alt="Your class as a collectible card with a rainbow frame: The Undertaker, Legendary Disaster, score 90. “Starts things. Buries them. Starts more things.” New Year's resolution: archive one repo before starting the next."></a>
+    <a href="screenshots/best-practices.webp"><img src="screenshots/best-practices.webp" width="2560" height="1600" loading="lazy" alt="A checklist, “2026 vibe coding best practices”. Ticked: “If git objects, --force.”, 104 force pushes. “Ship Friday. Log off.”, 96 risky merges. “Test in production.”, 6 PRs reverted. Crossed out: “Work-life balance”, 188 late-night commits. Verdict: “Fully compliant.”"></a>
+    <a href="screenshots/graveyard.webp"><img src="screenshots/graveyard.webp" width="2560" height="1600" loading="lazy" alt="Three tombstones under a full moon: 57 ghost repos, 23 PRs rotting, 31 reviews ignored."></a>
+    <a href="screenshots/misspellings.webp"><img src="screenshots/misspellings.webp" width="2560" height="1600" loading="lazy" alt="A word cloud of words misspelled at Claude, with a gold sticker on it: “Acheivement Unlokced, #1 spell-ist”. Beside it: “Don't worry. Daddy Claude will handhold your slowly dulling mind.”"></a>
+    <a href="screenshots/pull-request.webp"><img src="screenshots/pull-request.webp" width="2560" height="1600" loading="lazy" alt="“Your most thorough review. Merged 13 seconds after opening.” Beside it, the pull request: “Tiny cleanup: rewrite auth”."></a>
+    <a href="screenshots/badges.webp"><img src="screenshots/badges.webp" width="2560" height="1600" loading="lazy" alt="The back of the class card: 20 badges in gold, silver and bronze, ranked. “Pick one to see what you did.”"></a>
+  </div>
+</section>
+
+<section class="privacy" aria-labelledby="privacy">
+  <div class="wrap">
+    <h2 id="privacy">It stays between you and your laptop.</h2>
+    <p>GitHub Wrapped runs on your machine and reads GitHub through your own <code>gh</code> login. It also reads your Claude Code prompts and your shell history there, for material. It uploads none of it. Don't take our word for that:</p>
+    <p><a class="button" href="https://github.com/thegoldenmule/terminal-wrapped">Read the code</a></p>
+  </div>
+</section>
+
+</main>
+<footer>
+  <p class="wrap">Free software under the <a href="https://github.com/thegoldenmule/terminal-wrapped/blob/main/LICENSE">GNU AGPL v3</a>. Not affiliated with GitHub, LinkedIn or Anthropic.</p>
+</footer>
+<script src="copy.js"></script>
+</body>
+</html>

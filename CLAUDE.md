@@ -46,6 +46,7 @@ pnpm cli --no-shell --claude-dir packages/cli/src/claude/__fixtures__ \
 **Monorepo with pnpm workspaces:**
 - `packages/cli` - Node.js CLI (package name `terminal-wrapped`; not published to npm)
 - `packages/web` - React SPA (built assets copied into CLI for distribution)
+- `site/` - the website, plain HTML/CSS/JS with no build step, published to GitHub Pages by `.github/workflows/pages.yml`. Relative links only (it lives under `/terminal-wrapped/`), except the link-preview tags. `site/screenshots/` is shared with the README and shows the mock data, never real data
 
 **CLI Flow** (`src/index.ts` → `src/cli.ts`):
 1. Parse args with `commander`
