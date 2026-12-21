@@ -10,7 +10,8 @@
  *             management): each small prompt answered by a big block of Claude's tool calls, then
  *             the tally in big type, and no reply
  *   terminal  a dark terminal panel: a log of tool calls to "Human", each answered with a prompt,
- *             then the reply as output (The Trained Human: after a beat, in big type)
+ *             then the reply as output (The Trained Human: a line of its own above the panel, and
+ *             the reply after a beat, in big type)
  */
 
 import { motion, useIsPresent, useReducedMotion } from 'motion/react';
@@ -518,7 +519,8 @@ function Cursor() {
  * Replay when there is more than one entry. That panel grows into the slide's free space, up to
  * three entries and the punchline; its top edge fades only once something has scrolled out. One
  * prompt: a single entry, at once. On The Trained Human the caption is the punchline: it lands after
- * an extra beat, much bigger than the log. Never a count.
+ * an extra beat, much bigger than the log. That slide also has a line of its own under the title,
+ * which is a little smaller there to leave the panel its height. Never a count.
  */
 function Terminal({ sighting, headingId }: ClaudeSlideProps) {
   const reduce = useReducedMotion();
@@ -526,8 +528,8 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
   const entries: (string | null)[] = quotes.length ? quotes : [null]; // null: withheld (--no-quotes)
   const n = entries.length;
   const [run, setRun] = useState(0);
-  const punchline = sighting.type === 'trained-human';
-  const delays = useMemo(() => terminalDelays(quotes, punchline ? PUNCHLINE_BEAT_MS : 0), [quotes, punchline]);
+  const trained = sighting.type === 'trained-human';
+  const delays = useMemo(() => terminalDelays(quotes, trained ? PUNCHLINE_BEAT_MS : 0), [quotes, trained]);
   const step = useSteps(delays, run);
   const shown = Math.min(step, n);
   const done = step > n;
@@ -541,9 +543,15 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
         sighting={sighting}
         headingId={headingId}
         className="font-black leading-[0.9] tracking-tight"
-        style={titleStyle(sighting.title, 12, 6.5)}
+        style={titleStyle(sighting.title, trained ? 9.5 : 12, 6.5)}
       />
-      <Reveal className={`mt-6 sm:mt-8 ${fill} ${n > 1 ? 'max-h-[26rem]' : ''}`}>
+      {trained ? (
+        // sized to the column, so it is always one line
+        <Reveal as="p" className="mt-3 text-[min(5.7cqi,1.75rem)] font-bold leading-tight">
+          {COPY.trainedHumanLine}
+        </Reveal>
+      ) : null}
+      <Reveal className={`${trained ? 'mt-4 sm:mt-5' : 'mt-6 sm:mt-8'} ${fill} ${n > 1 ? 'max-h-[26rem]' : ''}`}>
         <div role="region" aria-label="Claude's calls to Human" className={fill}>
           <ol className="sr-only">
             {entries.map((q, i) => (
@@ -575,7 +583,7 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
                     </p>
                   </motion.div>
                 ))}
-                {punchline ? (
+                {trained ? (
                   // one entry: the panel has no fixed height, so the line holds its place while it waits
                   done || n === 1 ? (
                     <motion.p

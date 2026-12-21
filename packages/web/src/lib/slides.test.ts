@@ -121,6 +121,10 @@ test('misspellings: after the first Claude slide, before The Trained Human, on i
   assert.notEqual(deck(none)[4].theme, 'ink');
 });
 
+test("The Trained Human's own line, as asked", () => {
+  assert.equal(COPY.trainedHumanLine, "You are Claude's favorite tool call.");
+});
+
 test('misspellings: the source line, and the achievement misspelled exactly as asked', () => {
   assert.equal(COPY.misspellingsSource, 'From your Claude transcripts');
   assert.equal(COPY.achievementUnlocked, 'Acheivement Unlokced');

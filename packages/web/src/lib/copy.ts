@@ -24,6 +24,8 @@ export const COPY = {
   introLinePeriod: "We read the whole thing. You weren't careful.",
   start: 'Review self-worth',
   claudeTyping: 'Claude is typing…',
+  /** The Trained Human only: the line between the title and the terminal. */
+  trainedHumanLine: "You are Claude's favorite tool call.",
   /** The misspellings slide: the title and the line under it. */
   misspellingsTitle: "Don't worry.",
   misspellingsLine: 'Daddy Claude will handhold your slowly dulling mind.',
