@@ -121,6 +121,12 @@ test('misspellings: after the first Claude slide, before The Trained Human, on i
   assert.notEqual(deck(none)[4].theme, 'ink');
 });
 
+test('misspellings: the source line, and the achievement misspelled exactly as asked', () => {
+  assert.equal(COPY.misspellingsSource, 'From your Claude transcripts');
+  assert.equal(COPY.achievementUnlocked, 'Acheivement Unlokced');
+  assert.equal(COPY.achievementName, '#1 spell-ist');
+});
+
 test('misspellings: no slide with fewer than 8, under --no-quotes or without Claude', () => {
   const few = clone(mock);
   few.testimony!.misspellings = few.testimony!.misspellings!.slice(0, MISSPELLINGS_MIN);

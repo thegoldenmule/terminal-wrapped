@@ -29,6 +29,12 @@ export const COPY = {
   misspellingsLine: 'Daddy Claude will handhold your slowly dulling mind.',
   /** Read out in place of the word cloud. */
   misspellingsAlt: 'Words you misspelled:',
+  /** Above the word cloud: where its words came from. */
+  misspellingsSource: 'From your Claude transcripts',
+  /** The achievement on the misspellings slide. The misspelling is the joke, on purpose: don't correct it. */
+  achievementUnlocked: 'Acheivement Unlokced',
+  /** What it is for. The hyphen is on purpose too. */
+  achievementName: '#1 spell-ist',
   /** The blink-merge solo's award title, above the beat's headline. */
   blinkTitle: 'Your most thorough review',
   /**

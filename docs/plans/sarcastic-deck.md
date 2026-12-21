@@ -72,7 +72,9 @@ Each slide appears only when its data exists. Order:
    - **The misspellings** (owner's request, 2026-12-21): one more slide right after the first Claude slide, before The Trained Human. Not one of the three sightings; it changes none of their picks, layouts or colours. Without sightings it follows The Announcement.
      - A word cloud of the words the user misspelled in their own prompts (`testimony.misspellings`), exactly as typed: big, a few weights and colours, some upright, sized by how often each occurs. No overlaps, the same on every load. When they don't all fit, the most frequent are shown.
      - Title: "Don't worry." Under it: "Daddy Claude will handhold your slowly dulling mind." Both big: they are the punchline. Together they are the aria heading.
-     - No number anywhere (there is too little Claude data for one to impress).
+     - Over the cloud, small and plain: "From your Claude transcripts".
+     - Then an achievement, like a video game's: "Acheivement Unlokced" (misspelled on purpose), and bigger, "#1 spell-ist". Solid gold with a trophy; no real console's or store's look. It pops in with a bounce about a second after the words and text have landed, and stays; again on every visit. Not a button. It covers nothing, and its place is kept free so nothing moves. Reduced motion: there from the start.
+     - No count anywhere (there is too little Claude data for one to impress); the "#1" is the joke.
      - At least 8 different misspellings, else no slide. None under `--no-quotes`.
      - Always on ink, which no neighbour uses. The words pop in one by one; reduced motion: all at once. Screen readers get the words as a plain list.
 5. **The offense section.** Solo jokes spread between themed slides.

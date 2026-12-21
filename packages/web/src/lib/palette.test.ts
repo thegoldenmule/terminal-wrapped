@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLOUD_COLOURS, contrast, cycleTheme, CYCLE, over, THEMES, TICK_GREEN, type ThemeName } from './palette.ts';
+import { CLOUD_COLOURS, contrast, cycleTheme, CYCLE, over, REWARD_GOLD, THEMES, TICK_GREEN, type ThemeName } from './palette.ts';
 
 const names = Object.keys(THEMES) as ThemeName[];
 
@@ -45,6 +45,10 @@ test('the word cloud: every colour holds 4.5:1 on ink, with and without the shap
   const { bg, shape } = THEMES.ink;
   assert.ok(new Set(CLOUD_COLOURS).size >= 5);
   for (const c of CLOUD_COLOURS) for (const ground of [bg, over(shape, bg)]) assert.ok(contrast(c, ground) >= 4.5, `${c} on ${ground}`);
+});
+
+test('the achievement: ink text on its gold holds 4.5:1', () => {
+  assert.ok(contrast(THEMES.ink.bg, REWARD_GOLD) >= 4.5);
 });
 
 test('contrast sanity', () => {
