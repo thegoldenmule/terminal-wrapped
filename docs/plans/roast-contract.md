@@ -574,13 +574,13 @@ Output masks profanity with `maskProfanity`. Project names, session ids, uuids a
 | `separation-call` (Is It Pushed) | 6 | ≤9 words, raw text ends `?`, `/\b(is\|are\|did\|was)\b.*\b(pushed\|merged\|deployed\|done\|committed)\b/` | Git has a command for this. / I checked. So could they. |
 | `rare-admission` (A Confession) | 5 | `isSelfCorrection(text)` or `/\bi missed\b/` | Let the record show who said it. / Seldom heard. Transcribed in full. / I did not object. |
 | `first-contact` (First Contact) | 5 | ≤2 words; `hello\|hi\|hey\|thanks\|thank you\|you there\|still there` | I had been there the whole time. / Pleasantries were exchanged. No code was. / The shortest statement on file. |
-| `minimum-viable-management` (Minimum Viable Management) | 8 | ≤4 words and `turn.toolCalls ≥ 40`; metric `{n} tool calls` | That was the whole brief. / Leadership, in full. / I took it from there. |
+| `minimum-viable-management` (Minimum Viable Management) | 8 | ≤4 words and `turn.toolCalls ≥ 20` (40 until 2026-12-21); metric `{n} tool calls` | That was the whole brief. / Leadership, in full. / I took it from there. |
 | `grunt` (One Word) | 4 | exactly 1 word, not in `ACK` or `VAGUE` | The full design brief. / I asked for detail. This was the detail. / Scope was inferred. |
 
 No caption may claim something the transcript does not show.
 
 ### Picking
-1. Score = base + 2 if ≤12 words + 1 if ≤5 words + `min(temperScore(text).score, 3)` + 2 if tool calls ≥40 + 1 if sent 12–5 AM local.
+1. Score = base + 2 if ≤12 words + 1 if ≤5 words + `min(temperScore(text).score, 3)` + 2 if tool calls ≥20 + 1 if sent 12–5 AM local.
 2. Sort by score desc, fewer words, earlier time, uuid.
 3. Take greedily: at most one per type, one per session, and reject `similarity ≥ 0.8` to an earlier pick. Stop at 5.
 4. Under 3 picks → `undefined`.

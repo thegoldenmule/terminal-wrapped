@@ -65,6 +65,10 @@ Each slide appears only when its data exists. Order:
        - Then "Claude is typing…" and the caption as the reply, and a small "Replay" button that never moves the deck.
        - Timers stop when the slide leaves; coming back starts the thread over. Reduced motion: the whole thread and the reply at once, no animation.
        - Screen readers get the whole thread in order at once (a labelled region); bubbles are not announced one by one.
+       - **With `Sighting.tally`** (Minimum Viable Management) it says two things at a glance: you do this a lot, and Claude does a huge amount of work for a couple of words.
+         - The thread alternates: each prompt (`quotes`) as a small sent bubble, answered by a big left-aligned Claude block, "⚙ {n} tool calls" (`quoteToolCalls`), as wide as its share of the thread's largest (at least 30%, never narrower than its label), counting up in 0.7s. 0.55s from a prompt to its block, 1.15s from a block to the next prompt.
+         - No "Claude is typing…" and no caption: the tally is the punchline, in big type under the thread: "You did this **{count}** times." "**{words} words** from you. **{toolCalls} tool calls** from Claude." "That's **{toolCalls / words, rounded}** tool calls per word." en-US numbers, no time phrase (the transcripts cover a shorter span than the year). The region's aria label is the tally.
+         - Same box, Replay, timers and reduced motion as the thread. Under `--no-quotes` only the tally shows. Without `tally` the chat is unchanged.
      - **C, the terminal.** The title, then a dark terminal panel (always the ink theme, so contrast holds on any slide colour) in monospace, with the caption as output and a block cursor at the end.
        - The panel is a log of tool calls to "Human", in the style of Claude Code's own output, one entry per prompt in `Sighting.quotes`: `⏺ Human(…)` and under it `⎿  "{prompt}"`. Entries print 0.7–1.2s apart and scroll up inside a fixed-height panel with a faded top edge, so the slide never scrolls.
        - After the last entry, Claude's caption as `✻ {caption}` with the cursor. With more than one entry a muted status line reads "{n} calls to Human" (entries shown, no invented totals), and a small "Replay" button appears that never moves the deck.
@@ -150,6 +154,8 @@ Starting material is in the idea files. Use the best lines; the CLI copy agent h
 ## 6. Frozen
 
 > `Sighting.quotes` was added at the owner's request on 2026-12-20: every prompt of the sighting's type that passed the same gate and masking as `quote`, best first, de-duplicated, at most 8, starting with `quote`; absent under `--no-quotes`; never on share cards.
+>
+> `Sighting.quoteToolCalls` and `Sighting.tally` were added at the owner's request on 2026-12-21, and the Minimum Viable Management threshold was lowered from 40 to 20 tool calls. Both are for minimum-viable-management only and never on share cards. `quoteToolCalls`: the tool calls Claude made in reply to each of `quotes`, index for index; absent when `quotes` is. `tally`: `count`, `words` and `toolCalls` summed over every prompt of the type in the transcripts, including prompts the quote gate rejected; counts only, so present under `--no-quotes`.
 
 - Unchanged: fetching, caching, analysis, thresholds, ranking, scoring, selection, privacy rules, and `models.ts`/`types.ts`.
 - The web app may derive values from existing fields (busiest days, months at No. 1, ratios).

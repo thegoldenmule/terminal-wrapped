@@ -52,7 +52,7 @@ pnpm cli --no-shell --claude-dir packages/cli/src/claude/__fixtures__ \
 
 **Data sources:**
 - **GitHub** (`src/github/`), the story. GraphQL with REST fallback and a call budget (default 60), sampled in monthly windows spread across the period. Produces `stats.github`: totals, calendar, the story (`github/story/`), ranked charges (`github/detectors/`, `analytics/shameScore.ts`), persona (`analytics/persona.ts`). Period rules in `github/range.ts` (default: last 365 days).
-- **Claude Code** (`src/claude/`): `~/.claude/projects/**/*.jsonl` → `stats.testimony`, 3–5 sightings (funny prompts) behind a strict safety gate. Never metrics.
+- **Claude Code** (`src/claude/`): `~/.claude/projects/**/*.jsonl` → `stats.testimony`, 3–5 sightings (funny prompts) behind a strict safety gate. Never metrics, except the Minimum Viable Management `tally` (counts only).
 - **Shell history** (`src/history/`, `github/shellSignals.ts`): only feeds GitHub charges (admin merges, terminal approvals, CI watching, force-push receipts). Never emitted on its own.
 - Shared text heuristics (typos, profanity, tone, sanitizeQuote) in `src/analytics/text/`; every quoted snippet goes through `sanitizeQuote`/`redactSecrets`.
 - Design: `docs/plans/roast-contract.md` wins over every other doc in `docs/plans/`.
@@ -75,5 +75,5 @@ The CLI build script (`pnpm build:cli`) runs TypeScript compilation then execute
 `GitHubStats` - `meta` (period, coverage, partial…), `totals`, `calendar`, `story: GitHubStory`, `shame: ShameReport`
 `ShameItem` - one offense: `title`, `stat`, `summary`, `shareLine`, `receipts`, `basis` (`exact` | `sample` + `footnote`), `rank`, `tier` (count / charge / misdemeanor)
 `Receipt` - the proof behind an offense, rendered as text only
-`Sighting` - one funny Claude Code prompt, with Claude's one-line remark; `quotes` lists every gated prompt of that type (best first, at most 8, starting with `quote`; absent under `--no-quotes`, never on share cards)
+`Sighting` - one funny Claude Code prompt, with Claude's one-line remark; `quotes` lists every gated prompt of that type (best first, at most 8, starting with `quote`; absent under `--no-quotes`, never on share cards). Minimum Viable Management (≤4 words, ≥20 tool calls) also has `quoteToolCalls` (aligned with `quotes`, absent with them) and `tally` (`count`, `words`, `toolCalls` over every prompt of the type, gated out or not; counts only, so kept under `--no-quotes`); neither goes on share cards
 `CommandEvent` - normalized shell history entry (input only)
