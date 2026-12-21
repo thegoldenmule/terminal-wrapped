@@ -1,10 +1,10 @@
 /**
  * The offenses. The Byline (ai-coauthor) gets its own slide, a plaque. Three solo jokes get a slide
- * each: an offense's stat on top (count-up) with its share line under it as the punchline, no
- * receipt; or the blink-merge beat under an award title, its body as the punchline. Each themed slide leads with
- * its best-ranked offense's share line, its stat as the punchline (count-up), one receipt "For
- * example", up to two "Also:" lines and "Brag about this". No offense at all → "Nothing to report."
- * Every offense links to #charge-{id} in See everything.
+ * each: an offense's stat on top (count-up) with its share line under it as the punchline; or the
+ * blink-merge beat under an award title, its body as the punchline. Each themed slide leads with
+ * its best-ranked offense's share line, its stat as the punchline (count-up), up to two "Also:"
+ * lines and "Brag about this". No deck slide shows a receipt: they live in See everything, where
+ * every offense links (#charge-{id}). No offense at all → "Nothing to report."
  */
 
 import type { ShameItem, StoryBeat } from '../../../api/types';
@@ -12,7 +12,6 @@ import { chargeAnchorId, splitStat } from '../../../lib/charges';
 import { COPY } from '../../../lib/copy';
 import { aiName, type AlsoLine, type OffenseThemeDef } from '../../../lib/themes';
 import { Footnote } from '../../evidence/Footnote';
-import { ReceiptItem } from '../../evidence/ReceiptItem';
 import { CountUpText } from '../../motion/CountUp';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
@@ -91,16 +90,6 @@ export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onS
         <BragButton item={item} onShare={onShare} />
       </Reveal>
     </div>
-  );
-}
-
-/** The receipt box, "For example". */
-function Example({ receipt }: { receipt: ShameItem['receipts'][number] }) {
-  return (
-    <Reveal className="rounded-2xl bg-panel p-3 sm:p-5">
-      <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.forExample}</p>
-      <ReceiptItem receipt={receipt} size="lg" />
-    </Reveal>
   );
 }
 
@@ -239,7 +228,6 @@ export function ThemeSlide({
   onShare(): void;
   headingId: string;
 }) {
-  const example = hero.receipts[0];
   const sampled = hero.basis === 'sample' && !!hero.footnote;
   const anySample = sampled || also.some((l) => l.kind === 'offense' && l.item.basis === 'sample' && !!l.item.footnote);
   return (
@@ -258,9 +246,8 @@ export function ThemeSlide({
         </Reveal>
       </div>
       <div className="min-w-0">
-        {example && <Example receipt={example} />}
         {also.length > 0 && (
-          <Reveal className="mt-5">
+          <Reveal>
             <p className="text-xs font-black uppercase tracking-[0.2em] text-muted">{COPY.also}</p>
             <ul className="mt-1.5 space-y-1.5">
               {also.map((line) => (

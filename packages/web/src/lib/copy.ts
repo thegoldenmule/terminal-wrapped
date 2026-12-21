@@ -15,7 +15,6 @@ export const COPY = {
   back: 'Back to the slideshow',
   close: "I've seen enough",
   brag: 'Brag about this',
-  forExample: 'For example',
   also: 'Also:',
   noGitHubTitle: 'Nothing to make fun of yet.',
   noGitHubRun: 'Run',
