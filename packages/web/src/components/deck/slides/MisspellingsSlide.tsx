@@ -6,12 +6,13 @@
  */
 
 import { motion, useReducedMotion } from 'motion/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Misspelling } from '../../../api/types';
+import { cloudWithBadge, type Spot } from '../../../lib/badgeSpot';
 import { COPY } from '../../../lib/copy';
 import { CLOUD_COLOURS, REWARD_GOLD } from '../../../lib/palette';
 import { ACHIEVEMENT_POST } from '../../../lib/linkedInShare';
-import { layoutCloud, type Measure } from '../../../lib/wordCloud';
+import type { Measure } from '../../../lib/wordCloud';
 import { LinkedInShareLink, Reveal, SlideHeading } from '../parts';
 import { BUTTON } from '../styles';
 
@@ -23,11 +24,17 @@ const CLOUD_START_S = 0.3;
 const POP_IN_S = 0.9;
 /** The achievement waits until the words and the text have settled and been looked at for a moment. */
 const ACHIEVEMENT_AT_S = CLOUD_START_S + POP_IN_S + 1.5;
+/** How the achievement sits, how it is held just before it is slapped on (degrees), and its ink outline. */
+const BADGE_ANGLE = -6;
+const BADGE_HELD_ANGLE = 7;
+const BADGE_EDGE_PX = 5;
 
 interface CloudBox {
   width: number;
   height: number;
   font: string;
+  /** the achievement, before it is turned */
+  badge: { width: number; height: number };
 }
 
 /** Ink boxes from a canvas, in the font the words will be drawn in. */
@@ -44,38 +51,45 @@ function canvasMeasure(font: string): Measure {
 function WordCloud({ words }: { words: Misspelling[] }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
+  const badgeRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<CloudBox | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const badge = badgeRef.current;
+    if (!el || !badge) return;
     const read = () => {
-      const next = { width: el.clientWidth, height: el.clientHeight, font: getComputedStyle(el).fontFamily };
-      setBox((b) => (b && b.width === next.width && b.height === next.height && b.font === next.font ? b : next));
+      const next = { width: el.clientWidth, height: el.clientHeight, font: getComputedStyle(el).fontFamily, badge: { width: badge.offsetWidth, height: badge.offsetHeight } };
+      setBox((b) => (b && JSON.stringify(b) === JSON.stringify(next) ? b : next));
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(el);
+    observer.observe(badge);
     return () => observer.disconnect();
   }, []);
 
-  const placed = useMemo(
+  const { placed, spot } = useMemo(
     () =>
       box
-        ? layoutCloud(words, {
-            width: box.width,
-            height: box.height,
-            minSize: MIN_PX,
-            maxSize: MAX_PX,
-            colours: CLOUD_COLOURS.length,
-            measure: canvasMeasure(box.font),
-          })
-        : [],
+        ? cloudWithBadge(
+            words,
+            {
+              width: box.width,
+              height: box.height,
+              minSize: MIN_PX,
+              maxSize: MAX_PX,
+              colours: CLOUD_COLOURS.length,
+              measure: canvasMeasure(box.font),
+            },
+            { ...box.badge, angle: BADGE_ANGLE, edge: BADGE_EDGE_PX },
+          )
+        : { placed: [], spot: null },
     [words, box],
   );
 
   return (
-    <div ref={ref} className="min-h-0 w-full flex-1">
+    <div ref={ref} className="relative min-h-0 w-full flex-1">
       <p className="sr-only">
         {COPY.misspellingsAlt} {words.map((w) => w.word).join(', ')}.
       </p>
@@ -109,6 +123,7 @@ function WordCloud({ words }: { words: Misspelling[] }) {
           ))}
         </motion.svg>
       )}
+      <Achievement ref={badgeRef} spot={spot} />
     </div>
   );
 }
@@ -123,16 +138,12 @@ function Trophy() {
   );
 }
 
-/** How the sticker sits, and how it is held just before it is slapped on. */
-const STUCK = { rotate: -5, skewX: -6 };
-const HELD = { rotate: 7, skewX: 6 };
-
 /**
- * The achievement: a sticker over the lower right of the cloud, where the smaller words are (the
- * largest are in the middle). Covering a few words is the point; the ink edge and the shadow keep
- * it clear of them. It lands last and stays. Until then taps go through it and Tab skips its link.
+ * The achievement: a sticker on the cloud, turned a few degrees. Covering a few small words is the
+ * point, never the biggest (`lib/badgeSpot.ts`); the ink edge and the shadow keep it clear of them.
+ * It lands last and stays. Until then taps go through it and Tab skips its link.
  */
-function Achievement() {
+function Achievement({ ref, spot }: { ref: RefObject<HTMLDivElement | null>; spot: Spot | null }) {
   const reduce = useReducedMotion();
   const [landed, setLanded] = useState(false);
   useEffect(() => {
@@ -142,12 +153,21 @@ function Achievement() {
   const live = landed || !!reduce;
   return (
     <motion.div
+      ref={ref}
       data-achievement
       data-no-advance
-      className={`absolute bottom-3 right-3 rounded-2xl p-3 text-bg sm:bottom-6 lg:bottom-8 lg:right-1 lg:rounded-3xl lg:p-4 ${live ? '' : 'pointer-events-none'}`}
-      style={{ backgroundColor: REWARD_GOLD, boxShadow: '0 0 0 5px var(--bg), 0 22px 45px 8px rgba(0, 0, 0, 0.85)' }}
-      initial={reduce ? false : { opacity: 0, scale: 1.9, ...HELD }}
-      animate={{ opacity: 1, scale: 1, ...STUCK }}
+      className={`absolute w-max rounded-2xl p-3 text-bg lg:rounded-3xl lg:p-4 ${live ? '' : 'pointer-events-none'}`}
+      style={{
+        // the spot is its middle, which it also turns about
+        left: spot?.x ?? 0,
+        top: spot?.y ?? 0,
+        x: '-50%',
+        y: '-50%',
+        backgroundColor: REWARD_GOLD,
+        boxShadow: `0 0 0 ${BADGE_EDGE_PX}px var(--bg), 0 22px 45px 8px rgba(0, 0, 0, 0.85)`,
+      }}
+      initial={reduce ? false : { opacity: 0, scale: 1.9, rotate: BADGE_HELD_ANGLE }}
+      animate={{ opacity: 1, scale: 1, rotate: BADGE_ANGLE }}
       transition={
         reduce
           ? { duration: 0 }
@@ -178,12 +198,11 @@ export function MisspellingsSlide({ words, headingId }: { words: Misspelling[]; 
   return (
     // On a phone the slide is full: it starts right under the header and the gaps are small, so the cloud stays large.
     <div className="-mt-3 grid items-center gap-3 sm:mt-0 sm:gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
-      <div className="relative flex h-[max(16rem,min(64dvh,calc(100dvh-19.75rem)))] flex-col gap-2 sm:h-[max(16rem,min(62dvh,calc(100dvh-26rem)))] lg:h-[calc(100dvh-12rem)] lg:gap-3">
-        <Reveal as="p" className="text-[0.9375rem] font-semibold leading-tight lg:text-lg lg:leading-tight">
+      <div className="flex h-[max(16rem,min(64dvh,calc(100dvh-19.75rem)))] flex-col gap-2 sm:h-[max(16rem,min(62dvh,calc(100dvh-26rem)))] lg:h-[calc(100dvh-12rem)] lg:gap-3">
+        <Reveal as="p" className="relative z-10 text-[0.9375rem] font-semibold leading-tight lg:text-lg lg:leading-tight">
           {COPY.misspellingsSource}
         </Reveal>
         <WordCloud words={words} />
-        <Achievement />
       </div>
       {/* above the achievement's shadow, which reaches this far on a phone */}
       <SlideHeading id={headingId} className="relative">

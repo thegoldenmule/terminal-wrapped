@@ -54,6 +54,8 @@ export interface CloudOptions {
   /** how many colours the caller has */
   colours: number;
   measure: Measure;
+  /** where the largest word starts from, as a share of the height; default the middle */
+  middle?: number;
 }
 
 const WEIGHTS = [900, 600, 800, 500, 900, 700];
@@ -112,7 +114,8 @@ function place(words: readonly Styled[], unit: number, o: CloudOptions): PlacedW
   const gap = unit * GAP;
   const step = Math.max(2, unit / 6);
   const stretch = o.width / o.height;
-  const limit = Math.hypot(o.width, o.height) / 2;
+  const middle = o.middle ?? 0.5;
+  const limit = Math.hypot(o.width, o.height) * Math.max(middle, 1 - middle);
   const placed: PlacedWord[] = [];
   for (const s of words) {
     const size = Math.min(o.maxSize, unit * s.scale);
@@ -123,7 +126,7 @@ function place(words: readonly Styled[], unit: number, o: CloudOptions): PlacedW
     // an outward spiral, as wide for its height as the box is
     for (let r = 0, angle = placed.length; r <= limit && !box; ) {
       const cx = o.width / 2 + r * Math.cos(angle) * Math.sqrt(stretch);
-      const cy = o.height / 2 + (r * Math.sin(angle)) / Math.sqrt(stretch);
+      const cy = o.height * middle + (r * Math.sin(angle)) / Math.sqrt(stretch);
       const at: Rect = { left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2 };
       const inside = at.left >= 0 && at.top >= 0 && at.right <= o.width && at.bottom <= o.height;
       if (inside && !placed.some((p) => overlaps(at, p.box, gap))) box = at;
