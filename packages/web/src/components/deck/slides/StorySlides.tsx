@@ -16,7 +16,7 @@ import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
 import { CalendarSpine } from '../../story/CalendarSpine';
 import { RichText } from '../../text/RichText';
-import { Eyebrow, Reveal, SlideHeading } from '../parts';
+import { Reveal, SlideHeading } from '../parts';
 import { DISPLAY, LEAD, PRIMARY } from '../styles';
 
 /** A headline that starts with a number gets the big count-up; anything else is display type. */
@@ -61,14 +61,17 @@ export function IntroSlide({ github, headingId, onStart }: { github?: GitHubStat
   const other = github && !github.meta.isViewer;
   return (
     <div>
-      <Reveal>
-        <Eyebrow>GitHub Wrapped</Eyebrow>
-      </Reveal>
-      <SlideHeading id={headingId} className="mt-6">
+      <SlideHeading id={headingId}>
         <span className="sr-only">GitHub Wrapped {label ?? ''}</span>
-        <Reveal as="span" pop className="block font-black leading-[0.85] tracking-tighter tabular-nums text-accent text-[clamp(5rem,min(30vw,30vh),16rem)]">
-          <span aria-hidden="true">{label ?? 'Wrapped'}</span>
-        </Reveal>
+        {/* The wordmark sits on the giant year so the two read as one title. */}
+        <span aria-hidden="true">
+          <Reveal as="span" className="block text-4xl font-black leading-none tracking-tight sm:text-5xl">
+            {label ? 'GitHub Wrapped' : 'GitHub'}
+          </Reveal>
+          <Reveal as="span" pop className="mt-1 block font-black leading-[0.85] tracking-tighter tabular-nums text-accent text-[clamp(5rem,min(30vw,30vh),16rem)]">
+            {label ?? 'Wrapped'}
+          </Reveal>
+        </span>
       </SlideHeading>
       {github && (
         <>

@@ -185,7 +185,7 @@ export function Deck({ slides, current, onGo, brand, onSeeAll, render }: DeckPro
           ))}
         </div>
         <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-xs font-black uppercase tracking-[0.2em] sm:text-sm">{brand}</p>
+          <p className="min-w-0 truncate text-sm font-black tracking-tight sm:text-base">{brand}</p>
           <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <p className="px-1 text-xs font-bold tabular-nums text-muted sm:text-sm">
               <span className="sr-only">Slide {current} of {count}</span>
