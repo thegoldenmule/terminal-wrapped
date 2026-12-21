@@ -14,13 +14,13 @@ function gh(prsMerged: number | null): GitHubStats {
 
 test('intro: plural, with en-US thousands separators', () => {
   const post = announcement(gh(1234))!;
-  assert.deepEqual(post, { intro: '**1,234** merged pull requests taught me 3 things about B2B sales:' });
-  assert.equal(plainText(post.intro), '1,234 merged pull requests taught me 3 things about B2B sales:');
-  assert.equal(announcement(gh(40))!.intro, '**40** merged pull requests taught me 3 things about B2B sales:');
+  assert.deepEqual(post, { intro: '**1,234** blindly merged pull requests taught me 3 things about B2B sales:' });
+  assert.equal(plainText(post.intro), '1,234 blindly merged pull requests taught me 3 things about B2B sales:');
+  assert.equal(announcement(gh(40))!.intro, '**40** blindly merged pull requests taught me 3 things about B2B sales:');
 });
 
 test('intro: one merge says "pull request"', () => {
-  assert.equal(announcement(gh(1))!.intro, '**1** merged pull request taught me 3 things about B2B sales:');
+  assert.equal(announcement(gh(1))!.intro, '**1** blindly merged pull request taught me 3 things about B2B sales:');
 });
 
 test('no merges: no post', () => {
@@ -32,11 +32,11 @@ test('LinkedIn share: composer URL with the plain intro, encoded', () => {
   const url = linkedInShareUrl(announcement(gh(1234))!.intro);
   assert.equal(
     url,
-    'https://www.linkedin.com/feed/?shareActive=true&text=1%2C234%20merged%20pull%20requests%20taught%20me%203%20things%20about%20B2B%20sales%3A',
+    'https://www.linkedin.com/feed/?shareActive=true&text=1%2C234%20blindly%20merged%20pull%20requests%20taught%20me%203%20things%20about%20B2B%20sales%3A',
   );
   assert.equal(
     new URL(url).searchParams.get('text'),
-    '1,234 merged pull requests taught me 3 things about B2B sales:',
+    '1,234 blindly merged pull requests taught me 3 things about B2B sales:',
   );
   assert.ok(!url.includes('**') && !url.includes('%2A'));
 });
