@@ -184,6 +184,12 @@ export interface GhCommit {
   localWeekday: number;
 }
 
+/** The telling lines a commit wrote and removed, by file (fixLoop.ts). Compared, never shown. */
+export interface CommitEdits {
+  added: Record<string, string[]>;
+  removed: Record<string, string[]>;
+}
+
 export interface GhContributions {
   total: number;
   commits: number;
@@ -250,6 +256,8 @@ export interface GitHubDataset {
   issues: GhIssue[] | null;
   comments: GhComment[] | null;
   commits: GhCommit[] | null;
+  /** sha -> what it changed, for the few fixes that were read; null when none were */
+  commitEdits: Record<string, CommitEdits> | null;
   shell: GhShellSignals | null;
   months: GhMonth[] | null;
   /** same order as months */

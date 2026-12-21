@@ -48,7 +48,7 @@ export const DETECTORS: DetectorDef[] = [
   D('ghost-towns', ghostTowns, ['repos']),
   D('abandoned-new-repos', abandonedNewRepos, ['repos']),
   D('commit-crimes', commitCrimes, [], ['commits', 'shell']),
-  D('fix-spiral', fixSpiral, [], ['commits', 'shell']),
+  D('fix-spiral', fixSpiral, ['commits', 'commitEdits']),
   D('typos', typos, [], ['commits', 'authoredPrs', 'issues', 'comments', 'reviewedPrs', 'shell']),
   D('temper', temper, [], ['comments', 'reviewedPrs', 'commits', 'shell']),
   D('concessions', concessions, ['comments']),

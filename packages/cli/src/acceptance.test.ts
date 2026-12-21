@@ -12,6 +12,7 @@ import { pathToFileURL } from 'url';
 import { after, before, test } from 'node:test';
 import { promisify } from 'util';
 import type { GitHubStats, Stats } from './analytics/models';
+import { PLANTED_DIFF_TEXT } from './github/__fixtures__/sampleDataset';
 
 const run = promisify(execFile);
 const CLI_ROOT = join(__dirname, '..');
@@ -78,7 +79,7 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]*[A-Za-z]{2,}/;
 /** Claude fixture project dirs (-tmp-alpha …) and the planted client-like names. */
 const PROJECT_WORDS = readdirSync(join(CLAUDE_FIX, 'projects')).flatMap((d) => d.split('-').filter((w) => w.length >= 3));
 const CLIENT_NAMES = ['globex', 'priya', 'prisma', 'initech', 'jdoe'];
-const FORBIDDEN_KEYS = ['originalCommand', 'commitMessages', 'project', 'sessionId', 'uuid', 'cwd', 'avatarUrl'];
+const FORBIDDEN_KEYS = ['originalCommand', 'commitMessages', 'commitEdits', 'patch', 'project', 'sessionId', 'uuid', 'cwd', 'avatarUrl'];
 
 // ------------------------------------------------------------- generation
 
@@ -136,7 +137,7 @@ const BANNED = new RegExp(
 /** sarcastic-deck §1: the whole app is the joke, so it never calls itself one. */
 const ROAST = /\broast(s|ed|ing)?\b/i;
 /** Identifier values (ids, enums) and user-written text (receipts, quotes) are not our copy. */
-const NOT_COPY = new Set(['id', 'tier', 'kind', 'basis', 'shape', 'type', 'chargeId', 'source', 'receipts', 'quote', 'quotes', 'misspellings', 'prompt', 'url']);
+const NOT_COPY = new Set(['id', 'tier', 'kind', 'basis', 'shape', 'type', 'chargeId', 'source', 'receipts', 'loop', 'quote', 'quotes', 'misspellings', 'prompt', 'url']);
 
 function copyStrings(v: unknown, path: string, out: { path: string; text: string }[]): void {
   if (typeof v === 'string') out.push({ path, text: v });
@@ -215,6 +216,21 @@ test('misspellings: only the word, its everyday fix and a count; no name, secret
   }
 });
 
+test('the fix loop: subjects and times only, on its own offense; absent under --no-quotes; no diff text anywhere', () => {
+  for (const name of ['base', 'redact'] as const) {
+    const items = runs[name].github!.shame.items;
+    const loop = items.find((i) => i.id === 'fix-spiral')!.loop!;
+    assert.deepEqual(loop.map((s) => s.title), ['fix build', 'fix build again', 'fix teh recieve handler typo', 'try again']);
+    for (const s of loop) assert.deepEqual(Object.keys(s).sort(), ['at', 'title']);
+    assert.deepEqual(items.filter((i) => i.loop).map((i) => i.id), ['fix-spiral']);
+  }
+  assert.ok(runs.noQuotes.github!.shame.items.some((i) => i.id === 'fix-spiral'), 'the offense itself stays');
+  assert.ok(!text(runs.noQuotes).includes('"loop":'));
+  for (const [name, s] of Object.entries(runs)) {
+    for (const t of [PLANTED_DIFF_TEXT, 'timeoutMs', 'timeouts.ts']) assert.ok(!has(text(s), t), `${name}: ${t}`);
+  }
+});
+
 test('--gh-redact-private: no private repo name, title or URL anywhere, story included', () => {
   const gh = runs.redact.github!;
   assert.equal(gh.meta.redactedPrivate, true);
@@ -224,11 +240,11 @@ test('--gh-redact-private: no private repo name, title or URL anywhere, story in
 });
 
 /**
- * Repo names, logins, and every receipt title and quote in this run. Quotes under 8 characters
+ * Repo names, logins, every receipt title and quote, and every fix-loop subject in this run. Quotes under 8 characters
  * ("LGTM") are stock phrases, not user text a title could leak, so they are skipped.
  */
 function forbiddenInShareCopy(gh: GitHubStats): string[] {
-  const receiptText = gh.shame.items.flatMap((i) => i.receipts.flatMap((r) => [r.title, r.quote]))
+  const receiptText = gh.shame.items.flatMap((i) => [...i.receipts.flatMap((r) => [r.title, r.quote]), ...(i.loop ?? []).map((s) => s.title)])
     .filter((t): t is string => !!t && t.length >= 8);
   return [...REPO_WORDS, ...LOGINS, gh.meta.login, ...receiptText];
 }

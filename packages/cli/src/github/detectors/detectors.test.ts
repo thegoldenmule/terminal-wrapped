@@ -193,8 +193,8 @@ test('cowboy-merge: 3+ unreviewed self-merges in shared repos; severity tiers at
   const witnessed = selfMerge(shared, { reviews: [makeReview({ author: 'bob' })] });
   const botOnly = selfMerge(shared, { reviews: [makeReview({ author: 'coderabbit[bot]' })] });
   const hit = run(cowboyMerge, { authoredPrs: [...n(2), witnessed, botOnly, selfMerge(solo)], reviewedPrs: [humanInApi] })!;
-  assert.equal(hit.count, 3);
-  assert.match(hit.summary, /Plus \*\*1\*\* more where we saw nobody else/);
+  assert.equal(hit.count, 4, 'the solo repo counts too');
+  assert.match(hit.summary, /\*\*3\*\* in repos where other people work, \*\*1\*\* where we saw nobody else\./);
 });
 
 test('cowboy-merge: an app is not a reviewer, whatever its login looks like', () => {
@@ -213,13 +213,55 @@ test('cowboy-merge: who else is in a repo is asked, not guessed from your own pu
   const quiet = makeRepoRef('acme/quiet', { owner: 'acme' });
   const authoredPrs = [...Array.from({ length: 4 }, () => selfMerge(quiet)), ...Array.from({ length: 3 }, () => selfMerge(solo))];
   const known = run(cowboyMerge, { authoredPrs, coverage: allComplete, repoPeople: { 'acme/quiet': true, [`${LOGIN}/tool`]: false } })!;
-  assert.equal(known.count, 4);
+  assert.equal(known.count, 7);
   assert.equal(known.basis, 'exact');
-  assert.match(known.summary, /Plus \*\*3\*\* more where nobody else was around to object\.$/);
+  assert.equal(known.footnote, undefined);
+  assert.match(known.summary, /\*\*4\*\* in repos where other people work, \*\*3\*\* where nobody else was around to object\./);
   const unsure = run(cowboyMerge, { authoredPrs, coverage: allComplete, repoPeople: { 'acme/quiet': true } })!;
+  assert.equal(unsure.count, 7);
   assert.equal(unsure.basis, 'sample');
-  assert.match(unsure.summary, /more where we saw nobody else\.$/);
-  assert.match(unsure.footnote!, /could not tell/);
+  assert.match(unsure.summary, /\*\*3\*\* where we saw nobody else\./);
+  assert.match(unsure.footnote!, /could not tell .* the split may be off/);
+});
+
+test('cowboy-merge: the number is every unreviewed self-merge, and the summary splits it', () => {
+  const inShared = Array.from({ length: 30 }, (_, i) => selfMerge(shared, { number: 100 + i, additions: 5 }));
+  const inSolo = Array.from({ length: 10 }, (_, i) => selfMerge(solo, { number: 500 + i, additions: 9000 }));
+  const over = { reviewedPrs: [humanInApi], coverage: allComplete, repoPeople: { [`${LOGIN}/tool`]: false } };
+  const hit = run(cowboyMerge, { ...over, authoredPrs: [...inSolo, ...inShared] })!;
+  assert.equal(hit.title, 'Cowboy Merger');
+  assert.equal(hit.stat, '40 unreviewed self-merges');
+  assert.equal(hit.count, 40);
+  assert.equal(hit.basis, 'exact');
+  assert.equal(
+    hit.summary,
+    '**40** pull requests merged by their own author with no review: **30** in repos where other people work, **10** where nobody else was around to object. Approved by you, merged by you, admired by you.',
+  );
+  assert.match(hit.receipts[0].label, /^acme\/api#/, 'shared repos lead the receipts, however large the solo ones are');
+
+  // in both lists: still one merge each, on either side of the split
+  const twice = run(cowboyMerge, { ...over, authoredPrs: [...inShared, ...inSolo], carriedPrs: [...inShared.slice(0, 5), ...inSolo.slice(0, 5)] })!;
+  assert.equal(twice.count, 40);
+  assert.equal(twice.summary, hit.summary);
+
+  const noSolo = run(cowboyMerge, { ...over, authoredPrs: inShared })!;
+  assert.equal(noSolo.count, 30);
+  assert.equal(
+    noSolo.summary,
+    '**30** pull requests merged by their own author with no review, all in repos where other people work. Approved by you, merged by you, admired by you.',
+  );
+});
+
+test('cowboy-merge: solo merges raise the count, not the severity or the bar for a cowboy', () => {
+  const inSolo = (k: number) => Array.from({ length: k }, () => selfMerge(solo));
+  const inShared = (k: number) => Array.from({ length: k }, () => selfMerge());
+  const four = run(cowboyMerge, { authoredPrs: [...inShared(4), ...inSolo(40)], reviewedPrs: [humanInApi] })!;
+  assert.equal(four.count, 44);
+  assert.equal(four.severity, 1);
+  assert.equal(run(cowboyMerge, { authoredPrs: [...inShared(2), ...inSolo(7)], reviewedPrs: [humanInApi] }), null);
+  const mostlySolo = run(cowboyMerge, { authoredPrs: [...inShared(2), ...inSolo(8)], reviewedPrs: [humanInApi] })!;
+  assert.equal(mostlySolo.title, 'Self-Service');
+  assert.equal(mostlySolo.count, 10);
 });
 
 test('offenses about merges count pull requests merged in the period, whenever they were opened', () => {
@@ -389,17 +431,40 @@ test('commit-crimes falls back to shell commit messages when commits are unavail
   assert.equal(hit.receipts[0].label, 'shell history');
 });
 
-test('fix-spiral: >= 3 fixes, each <= 60 min apart, same repo', () => {
-  const base = '2026-10-05T03:00:00.000Z';
-  const repo = makeRepoRef('acme/api');
-  const spiral = ['fix build', 'fix build again', 'fix typo', 'try again'].map((m, i) => makeCommit(m, { repo, authoredAt: plusMins(base, i * 13) }));
-  const hit = run(fixSpiral, { commits: spiral })!;
+/** Fixes `mins` apart, each changing the line the one before it wrote. */
+function fixLoopOf(subjects: string[], mins: number, repo = makeRepoRef('acme/payments')) {
+  const commits = subjects.map((m, i) => makeCommit(m, { repo, authoredAt: plusMins('2026-10-05T03:00:00.000Z', i * mins) }));
+  const commitEdits = Object.fromEntries(commits.map((c, i) => [c.sha, { added: { 'src/a.ts': [`retry(${i + 1})`] }, removed: { 'src/a.ts': [`retry(${i})`] } }]));
+  return { commits, commitEdits };
+}
+
+test('fix-spiral: the confirmed loop, its subjects oldest first, no repo name', () => {
+  const hit = run(fixSpiral, fixLoopOf(['fix build', 'fix build again', 'fix typo', 'try again'], 13))!;
   assert.equal(hit.count, 4);
+  assert.equal(hit.metric!.value, 4);
   assert.equal(hit.stat, '4 fixes in 39 min');
-  const spread = ['fix a', 'fix b', 'fix c'].map((m, i) => makeCommit(m, { repo, authoredAt: plusMins(base, i * 61) }));
-  assert.equal(run(fixSpiral, { commits: spread }), null);
-  const broken = ['fix a', 'Add feature', 'fix c', 'fix d'].map((m, i) => makeCommit(m, { repo, authoredAt: plusMins(base, i * 5) }));
-  assert.equal(run(fixSpiral, { commits: broken }), null);
+  assert.match(hit.summary, /^\*\*4\*\* fixes in \*\*39 min\*\*, in one repo, each one changing lines the fix before it had just written\./);
+  assert.doesNotMatch(hit.summary, /acme|payments|spirals/);
+  assert.deepEqual(hit.loop!.map((s) => s.title), ['fix build', 'fix build again', 'fix typo', 'try again']);
+  assert.equal(hit.loop![1].at, '2026-10-05T03:13:00.000Z');
+  assert.deepEqual(hit.receipts.map((r) => r.metric), ['fix 4 of 4', 'fix 3 of 4', 'fix 2 of 4', 'fix 1 of 4']);
+});
+
+test('fix-spiral: subjects without diffs are not a loop, from GitHub or from the shell', () => {
+  const { commits } = fixLoopOf(['fix build', 'fix build again', 'fix typo', 'try again'], 13);
+  assert.equal(run(fixSpiral, { commits }), null);
+  assert.equal(run(fixSpiral, { commits: null, shell: { ...emptyShellSignals(), commitMessages: commits.map((c) => ({ message: c.message, at: c.authoredAt })) } }), null);
+});
+
+test('fix-spiral: a long loop keeps its first and last six; none under --no-quotes or for a redacted repo', () => {
+  const subjects = Array.from({ length: 15 }, (_, i) => `fix ${i + 1}`);
+  const hit = run(fixSpiral, fixLoopOf(subjects, 10))!;
+  assert.equal(hit.count, 15);
+  assert.deepEqual(hit.loop!.map((s) => s.title), [...subjects.slice(0, 6), ...subjects.slice(-6)]);
+  assert.ok(!('loop' in run(fixSpiral, fixLoopOf(subjects, 10), { quotes: false })!));
+  const secret = fixLoopOf(subjects, 10, makeRepoRef('acme/payments', { isPrivate: true }));
+  assert.ok(run(fixSpiral, secret)!.loop);
+  assert.ok(!('loop' in run(fixSpiral, secret, { redactPrivate: true })!));
 });
 
 test('typos: counts known typos in commits/comments/titles; irony bumps severity', () => {
@@ -584,16 +649,11 @@ test('abandoned-new-repos uses the period phrase', () => {
   assert.doesNotMatch(hit!.summary, /year/);
 });
 
-test('commit-crimes drops a 0% metric; fix-spiral names no repo', () => {
+test('commit-crimes drops a 0% metric', () => {
   const many = Array.from({ length: 500 }, (_, i) => makeCommit(`Add feature ${i}`, { at: at(i) }));
   const hit = run(commitCrimes, { commits: [...many, makeCommit('asdf', { at: at(1) }), makeCommit('wip', { at: at(2) })] })!;
   assert.equal(hit.metric, undefined);
   assert.doesNotMatch(hit.summary, /0%/);
-  const repo = makeRepoRef('acme/payments');
-  const spiral = ['fix a', 'fix b', 'fix c'].map((m, i) => makeCommit(m, { repo, authoredAt: plusMins('2026-10-05T03:00:00Z', i * 5) }));
-  const fs = run(fixSpiral, { commits: spiral })!;
-  assert.doesNotMatch(fs.summary, /acme|payments/);
-  assert.ok(!('repo' in (fs.facts ?? {})));
 });
 
 const claude = (i: number, model = 'Claude Opus 5.5') => makeCommit(`Step ${i}\n\nCo-Authored-By: ${model} <noreply@anthropic.com>`, { at: at(i) });

@@ -1,0 +1,38 @@
+[
+  {
+    "sha": "b1b2c3d000000000000000000000000000000001",
+    "files": [
+      {
+        "filename": "src/build/timeouts.ts",
+        "patch": "@@ -12,3 +12,3 @@ export function build() {\n   prepare();\n-const timeoutMs = readTimeout(config);\n+const timeoutMs = Number(process.env.BUILD_TIMEOUT);\n   run(timeoutMs);"
+      }
+    ]
+  },
+  {
+    "sha": "b1b2c3d000000000000000000000000000000002",
+    "files": [
+      {
+        "filename": "src/build/timeouts.ts",
+        "patch": "@@ -12,3 +12,3 @@ export function build() {\n   prepare();\n-const timeoutMs = Number(process.env.BUILD_TIMEOUT);\n+const timeoutMs = Number(process.env.BUILD_TIMEOUT ?? 30);\n   run(timeoutMs);"
+      }
+    ]
+  },
+  {
+    "sha": "b1b2c3d000000000000000000000000000000003",
+    "files": [
+      {
+        "filename": "src/build/timeouts.ts",
+        "patch": "@@ -12,3 +12,3 @@ export function build() {\n   prepare();\n-const timeoutMs = Number(process.env.BUILD_TIMEOUT ?? 30);\n+const timeoutMs = recieveTimeout('billing-db-7.internal');\n   run(timeoutMs);"
+      }
+    ]
+  },
+  {
+    "sha": "b1b2c3d000000000000000000000000000000004",
+    "files": [
+      {
+        "filename": "src/build/timeouts.ts",
+        "patch": "@@ -12,3 +12,3 @@ export function build() {\n   prepare();\n-const timeoutMs = recieveTimeout('billing-db-7.internal');\n+const timeoutMs = 30 * 1000;\n   run(timeoutMs);"
+      }
+    ]
+  }
+]

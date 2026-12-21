@@ -20,6 +20,7 @@ import { createCommitHistoryFetcher, type CommitHistoryState } from './commitHis
 import type { Fetcher, FetchCtx } from './core';
 import { createCountsFetcher } from './counts';
 import { createMonthlyPrsFetcher, createMonthsFetcher } from './monthly';
+import { createFixLoopFetcher } from './fixLoop';
 import { createIssuesFetcher } from './issues';
 import { createMergeChecksFetcher } from './mergeChecks';
 import { createOpenListsFetcher } from './openLists';
@@ -67,6 +68,7 @@ export function emptyDataset(login: string): GitHubDataset {
     issues: null,
     comments: null,
     commits: null,
+    commitEdits: null,
     shell: null,
     months: null,
     monthlyPrs: null,
@@ -264,6 +266,10 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
     await runPasses(followUps, runner, st, opts.logger);
     fetchers.push(...followUps);
   }
+  // Last: it can use up to MAX_READS calls, and only one offense needs them.
+  const fixLoop = createFixLoopFetcher(ctx);
+  await runPasses([fixLoop], runner, st, opts.logger);
+  fetchers.push(fixLoop);
   for (const fin of finalizers) {
     try {
       fin();

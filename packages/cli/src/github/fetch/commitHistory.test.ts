@@ -247,8 +247,9 @@ test('GraphQL mode never searches for commits, so the search limit cannot cut th
   const base = createFixtureRunner(graphql, { maxCalls: 150 });
   const runner: GhRunner = Object.create(base);
   Object.defineProperty(runner, 'lastRateLimit', { get: () => base.lastRateLimit });
-  runner.rest = async (path) => {
-    throw new GhRateLimitError(`no search for ${path}`);
+  runner.rest = async (path, params) => {
+    if (path.startsWith('search/')) throw new GhRateLimitError(`no search for ${path}`);
+    return base.rest(path, params);
   };
   const res = await fetchDataset(runner, { login: LOGIN, viewer: LOGIN, range, deep: false, logger: createLogger(false) });
   assert.equal(res.partial, false);

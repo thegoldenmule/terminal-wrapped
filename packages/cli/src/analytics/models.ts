@@ -90,6 +90,12 @@ export interface ShameItem {
   metric?: { label: string; value: number; unit?: string };
   /** <= 5, worst first */
   receipts: Receipt[];
+  /**
+   * fix-spiral only: the fixes in the loop, oldest first, at most 12 (the first and last six of a
+   * longer one; `count` is the true length). Titles go through the same gate as receipts. Absent
+   * under --no-quotes and when the repo is redacted. Never on share cards or in copied text.
+   */
+  loop?: LoopStep[];
   basis: Basis;
   /** coverage or provenance note, required when basis is 'sample' */
   footnote?: string;
@@ -98,6 +104,13 @@ export interface ShameItem {
   /** 1-based, by contribution */
   rank: number;
   tier: ChargeTier;
+}
+
+export interface LoopStep {
+  /** the commit subject, sanitized, <= 120 chars */
+  title: string;
+  /** when it was written; ISO */
+  at?: string;
 }
 
 export type PersonaId =

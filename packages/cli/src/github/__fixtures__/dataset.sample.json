@@ -3676,6 +3676,56 @@
       "localWeekday": 4
     }
   ],
+  "commitEdits": {
+    "b1b2c3d000000000000000000000000000000001": {
+      "added": {
+        "src/build/timeouts.ts": [
+          "const timeoutMs = Number(process.env.BUILD_TIMEOUT);"
+        ]
+      },
+      "removed": {
+        "src/build/timeouts.ts": [
+          "const timeoutMs = readTimeout(config);"
+        ]
+      }
+    },
+    "b1b2c3d000000000000000000000000000000002": {
+      "added": {
+        "src/build/timeouts.ts": [
+          "const timeoutMs = Number(process.env.BUILD_TIMEOUT ?? 30);"
+        ]
+      },
+      "removed": {
+        "src/build/timeouts.ts": [
+          "const timeoutMs = Number(process.env.BUILD_TIMEOUT);"
+        ]
+      }
+    },
+    "b1b2c3d000000000000000000000000000000003": {
+      "added": {
+        "src/build/timeouts.ts": [
+          "const timeoutMs = recieveTimeout('billing-db-7.internal');"
+        ]
+      },
+      "removed": {
+        "src/build/timeouts.ts": [
+          "const timeoutMs = Number(process.env.BUILD_TIMEOUT ?? 30);"
+        ]
+      }
+    },
+    "b1b2c3d000000000000000000000000000000004": {
+      "added": {
+        "src/build/timeouts.ts": [
+          "const timeoutMs = 30 * 1000;"
+        ]
+      },
+      "removed": {
+        "src/build/timeouts.ts": [
+          "const timeoutMs = recieveTimeout('billing-db-7.internal');"
+        ]
+      }
+    }
+  },
   "shell": {
     "terminalApprovals": 9,
     "terminalLgtmApprovals": 6,

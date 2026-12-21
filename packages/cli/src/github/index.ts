@@ -127,6 +127,7 @@ function stripQuotes(stats: GitHubStats): void {
     else if (v && typeof v === 'object') {
       const o = v as Record<string, unknown>;
       if ('source' in o && 'label' in o && 'quote' in o) delete o.quote;
+      if ('shareLine' in o) delete o.loop;
       Object.values(o).forEach(visit);
     }
   };

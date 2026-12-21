@@ -1,5 +1,5 @@
 /** Helpers for building detector results. */
-import type { Basis, GitHubShameId, Receipt } from '../../analytics/models';
+import type { Basis, GitHubShameId, LoopStep, Receipt } from '../../analytics/models';
 import type { GitHubDataset, ShameDraft } from '../types';
 import { coverageNote, fmt } from '../util';
 
@@ -14,6 +14,7 @@ export interface ItemInput {
   severity: number;
   receipts: Receipt[];
   metric?: { label: string; value: number; unit?: string };
+  loop?: LoopStep[];
   facts?: Record<string, string | number>;
   /** default 'sample': a detector has to claim exactness itself */
   basis?: Basis;
@@ -33,6 +34,7 @@ export function makeItem(i: ItemInput): ShameDraft {
     receipts: i.receipts.slice(0, MAX_RECEIPTS),
     basis: i.basis ?? 'sample',
   };
+  if (i.loop) out.loop = i.loop;
   if (i.metric) out.metric = i.metric;
   if (i.footnote) out.footnote = i.footnote;
   if (i.facts) out.facts = i.facts;

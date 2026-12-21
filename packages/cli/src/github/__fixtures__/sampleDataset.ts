@@ -3,6 +3,7 @@
  * `dataset.sample.json` and the GraphQL/REST fixtures are generated from this (see generate.ts).
  * The calendar, months and totals are derived from one table, so they always agree.
  */
+import { editsOf } from '../fixLoop';
 import type { GhCommit, GhContributions, GhMonth, GhPullRequest, GhShellSignals, GitHubDataset } from '../types';
 import {
   daysAgo,
@@ -262,6 +263,25 @@ function authoredPrs(): GhPullRequest[] {
   return out;
 }
 
+/** Planted in a diff below: what a commit changed is compared, never shown. */
+export const PLANTED_DIFF_TEXT = 'billing-db-7.internal';
+
+/**
+ * The diffs of the fix spiral, as REST `commits/{sha}` answers: each one changes the line the fix
+ * before it wrote.
+ */
+const SPIRAL_LINE = [
+  'const timeoutMs = readTimeout(config);',
+  'const timeoutMs = Number(process.env.BUILD_TIMEOUT);',
+  'const timeoutMs = Number(process.env.BUILD_TIMEOUT ?? 30);',
+  `const timeoutMs = recieveTimeout('${PLANTED_DIFF_TEXT}');`,
+  'const timeoutMs = 30 * 1000;',
+];
+export const COMMIT_FILES = SPIRAL_LINE.slice(1).map((line, i) => ({
+  sha: `b1b2c3d00000000000000000000000000000000${i + 1}`,
+  files: [{ filename: 'src/build/timeouts.ts', patch: `@@ -12,3 +12,3 @@ export function build() {\n   prepare();\n-${SPIRAL_LINE[i]}\n+${line}\n   run(timeoutMs);` }],
+}));
+
 function commits(): GhCommit[] {
   const t = (iso: string) => ({ authoredAt: iso });
   const list: GhCommit[] = [
@@ -270,7 +290,7 @@ function commits(): GhCommit[] {
     makeCommit('wip', { repo: TOOL, sha: 'a1b2c3d000000000000000000000000000000003', ...t('2026-11-10T10:00:00.000-05:00') }),
     makeCommit('please work', { repo: TOOL, sha: 'a1b2c3d000000000000000000000000000000004', ...t('2026-11-09T23:10:00.000-05:00') }),
     makeCommit('fuck this build', { repo: TOOL, sha: 'a1b2c3d000000000000000000000000000000005', ...t('2026-11-09T23:40:00.000-05:00') }),
-    // fix spiral: 4 fixes in 41 minutes
+    // fix spiral: 4 fixes in 41 minutes (their diffs: COMMIT_FILES)
     makeCommit('fix build', { repo: API, sha: 'b1b2c3d000000000000000000000000000000001', ...t('2026-10-05T03:02:00.000-04:00') }),
     makeCommit('fix build again', { repo: API, sha: 'b1b2c3d000000000000000000000000000000002', ...t('2026-10-05T03:15:00.000-04:00') }),
     makeCommit('fix teh recieve handler typo', { repo: API, sha: 'b1b2c3d000000000000000000000000000000003', ...t('2026-10-05T03:30:00.000-04:00') }),
@@ -462,6 +482,7 @@ export function buildSampleDataset(opts: { plantToken?: boolean } = {}): GitHubD
     issues,
     comments,
     commits: ownCommits,
+    commitEdits: Object.fromEntries(COMMIT_FILES.map((c) => [c.sha, editsOf(c)])),
     shell: shell(),
     months: months(),
     monthlyPrs: YEAR.map(({ opened, merged }) => ({ opened, merged })),

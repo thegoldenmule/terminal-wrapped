@@ -11,6 +11,7 @@
  *                                  the account's commits, as search/commits items. Answers search/commits
  *                                  (filtered by `author-date:A..B`, paged by per_page/page) and the history
  *                                  ops CommitRepos, CommitCounts, CommitHistory and RepoPeople
+ *   <dir>/rest/commitFiles.json    [{ sha, files }]: answers repos/{owner}/{repo}/commits/{sha}
  *   <dir>/months.json              optional per-month table (FixtureMonth[]) of the bigger year the
  *                                  sample is cut from. When present, every period-dependent answer
  *                                  respects the requested dates: Profile totals and calendar, Counts,
@@ -395,9 +396,13 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
       const n = (restCounts.get(slug) ?? 0) + 1;
       restCounts.set(slug, n);
       let body: unknown;
+      const sha = dir ? /^repos\/[^/]+\/[^/]+\/commits\/([0-9a-f]+)$/.exec(clean)?.[1] : undefined;
       const commitNodes = clean === 'search/commits' ? commitItems() : undefined;
       if (commitNodes) {
         body = searchCommitsResponse(commitNodes, params);
+      } else if (sha) {
+        const found = [join(dir!, 'rest'), join(dir!, '..', 'rest')].map((b) => readJson(join(b, 'commitFiles.json'))).find(Array.isArray) as { sha: string }[] | undefined;
+        body = found?.find((c) => c.sha === sha);
       } else if (dir) {
         for (const base of [join(dir, 'rest'), join(dir, '..', 'rest')]) {
           body = readJson(join(base, `${slug}.${n}.json`)) ?? readJson(join(base, `${slug}.json`));

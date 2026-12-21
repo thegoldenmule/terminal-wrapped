@@ -7,7 +7,7 @@ This file wins over every older document in `docs/plans/`. All names and example
 >
 > - Commits are read from git history over GraphQL: every non-merge commit you authored in the period, on the default branch of every repo you can open, each counted once. `ai-coauthor`, `fix-word`, `wip-word`, `totals.commits` and the commit-message offenses all use that list. Commit search is used in REST mode only, and is always a sample.
 > - `ai-coauthor` counts `Co-Authored-By` credits, not mentions: `{p}% credit Claude`.
-> - `cowboy-merge` ignores app reviews and asks each repo whether anyone else committed or opened a pull request in the period.
+> - `cowboy-merge` ignores app reviews and asks each repo whether anyone else committed or opened a pull request in the period. Its count is every unreviewed self-merge: 3 in shared repos make it a Cowboy Merger (severity still follows the shared ones, 5/25), and the summary splits the total into repos where other people work and repos where nobody else does. The table row below that says "count = shared" is out of date.
 > - `merged-red` uses the checks as they stood at the merge. Merge offenses cover pull requests merged in the period, whenever they were opened.
 > - `lgtm-huge` and `rubber-stamp` skip pull requests where any of your reviews has inline comments. `ignored-reviews` skips closed pull requests you reviewed.
 > - A list that was cut off is a `sample` with a footnote. A count GitHub did not answer is null, never zero, and has no stand-in from another source.
@@ -489,7 +489,7 @@ PR detectors now see the whole period, so thresholds move. Basis is `exact` when
 | `ghost-towns` | Summary gives counts only and does not name the oldest repo (the story does). If `!reposComplete`: "at least" |
 | `abandoned-new-repos` | "this year" → period phrase |
 | `commit-crimes` | Drop the repeated message from `summary`; drop `metric` when 0% |
-| `fix-spiral` | Drop the repo name from `summary` |
+| `fix-spiral` | Drop the repo name from `summary`. Only a loop its diffs confirm: `github/fixLoop.ts` |
 | `ai-coauthor` | Prefer exact: the larger of `commitWords.claude` and `.copilot` over the commit total. Stat `{p}% mention Claude`, summary `**{n}** of your **{t}** commits mention **Claude**. You're listed as author out of politeness.` Fallback: co-author trailers in the commits read, stat `{p}% AI co-authored`. **count = p** (a percentage), so volume cannot swamp the ranking. If shell `launches.claude ≥ 20` and an editor was launched: `Your shell history has **claude** {a} times and **{editor}** {b}.` |
 | `admin-merges`, `terminal-approvals`, `ci-babysitter` | Say "in your shell history". No dates |
 | `bot-babysitter` | Unchanged; naming bots is fine |

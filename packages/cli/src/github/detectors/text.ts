@@ -1,10 +1,11 @@
 /**
  * Text detectors over your own words: commit-crimes, fix-spiral, typos, temper, concessions,
  * ai-coauthor, late-night. Commit-based detectors fall back to shell `git commit -m` messages
- * when GitHub commits are unavailable.
+ * when GitHub commits are unavailable (not fix-spiral: it needs the diffs).
  */
 import type { Basis, Receipt } from '../../analytics/models';
 import { classifyCommitMessage, findTypos, isConcession, stripTrailers, temperScore, TYPOS, type CommitCrime } from '../../analytics/text';
+import { longestLoop } from '../fixLoop';
 import { inRange } from '../range';
 import type { DetectorContext, GhRepoRef, ShameDraft, GitHubDataset } from '../types';
 import { bump, fmt, fmtClock, fmtDuration, pct, plural, shortSha, subjectOf, topN } from '../util';
@@ -192,65 +193,42 @@ export function commitCrimes(ds: GitHubDataset, ctx: DetectorContext): ShameDraf
 // fix-spiral
 // ----------------------------------------------------------------------------
 
-const FIX_RE = /\b(fix(es|ed)?|typo|oops|again|revert|try)\b/i;
-const FIX_TYPO_RE = /\bfix(e[ds])?\b[^\n]{0,20}?\btypos?\b/i;
+/** Loop steps in the output; a longer loop keeps its first and last halves. */
+const MAX_LOOP_STEPS = 12;
 
+/**
+ * The longest loop of fixes that fix the fix before them (see fixLoop.ts), confirmed from the
+ * diffs. No diffs read, no loop: subjects alone prove nothing, so shell history is never enough.
+ */
 export function fixSpiral(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
-  const msgs = commitMessages(ds, ctx);
-  const groups = new Map<string, MsgItem[]>();
-  for (const m of msgs) {
-    const key = m.repo?.name ?? 'shell';
-    groups.set(key, [...(groups.get(key) ?? []), m]);
-  }
-  let best: MsgItem[] = [];
-  let spirals = 0;
-  for (const list of groups.values()) {
-    const timed = list.every((m) => m.at);
-    const sorted = timed ? [...list].sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!)) : list;
-    let run: MsgItem[] = [];
-    const close = () => {
-      if (run.length >= 3) {
-        spirals++;
-        if (run.length > best.length) best = run;
-      }
-      run = [];
-    };
-    for (const m of sorted) {
-      if (!FIX_RE.test(m.subject)) {
-        close();
-        continue;
-      }
-      const prev = run[run.length - 1];
-      if (prev && timed && Date.parse(m.at!) - Date.parse(prev.at!) > 60 * 60_000) close();
-      run.push(m);
-    }
-    close();
-  }
-  const fixTypos = msgs.filter((m) => FIX_TYPO_RE.test(m.subject)).length;
-  if (best.length < 3) return null;
-  const timed = best.every((m) => m.at);
-  const mins = timed ? (Date.parse(best[best.length - 1].at!) - Date.parse(best[0].at!)) / 60_000 : 0;
-  const span = timed ? ` in **${fmtDuration(mins * 60)}**` : '';
+  const loop = longestLoop((ds.commits ?? []).filter((c) => inRange(c.authoredAt, ctx)), ds.commitEdits ?? {});
+  const n = loop.length;
+  if (!n) return null;
+  const secs = (Date.parse(loop[n - 1].authoredAt) - Date.parse(loop[0].authoredAt)) / 1000;
+  const receipts = loop.map((c, i) => msgReceipt(ctx, toMsg(c), `fix ${i + 1} of ${n}`));
+  const steps = receipts.flatMap((r) => (r.title ? [{ title: r.title, ...(r.at ? { at: r.at } : {}) }] : []));
+  const half = MAX_LOOP_STEPS / 2;
   return makeItem({
     id: 'fix-spiral',
     title: chargeTitle['fix-spiral'],
-    stat: timed ? `${best.length} fixes in ${fmtDuration(mins * 60)}` : `${best.length} fixes in a row`,
-    summary:
-      `**${best.length}** fix commits in a row${span}, in one repo. It worked eventually. Probably.` +
-      (spirals > 1 ? ` That was one of **${fmt(spirals)}** spirals.` : '') +
-      (fixTypos ? ` Separately, **${fmt(fixTypos)}** ${fixTypos === 1 ? 'commit says' : 'commits say'} a typo was fixed.` : ''),
-    count: best.length,
-    severity: tier(best.length, 5, 7),
+    stat: `${n} fixes in ${fmtDuration(secs)}`,
+    summary: `**${n}** fixes in **${fmtDuration(secs)}**, in one repo, each one changing lines the fix before it had just written. It worked eventually. Probably.`,
+    count: n,
+    severity: tier(n, 5, 7),
     ...commitBasis(ds),
-    metric: { label: 'longest spiral', value: best.length, unit: 'commits' },
-    receipts: [...best].reverse().map((m) => msgReceipt(ctx, m, timed ? `${best.length} fixes in ${fmtDuration(mins * 60)}` : `${best.length} fixes in a row`)),
-    facts: { k: best.length, mins: Math.round(mins), spirals, fixTypos },
+    metric: { label: 'fix loop', value: n, unit: 'commits' },
+    receipts: [...receipts].reverse(),
+    // A redacted repo has no titles, and half a loop is not one.
+    loop: ctx.quotes && steps.length === n ? (n > MAX_LOOP_STEPS ? [...steps.slice(0, half), ...steps.slice(-half)] : steps) : undefined,
+    facts: { k: n, mins: Math.round(secs / 60) },
   });
 }
 
 // ----------------------------------------------------------------------------
 // typos
 // ----------------------------------------------------------------------------
+
+const FIX_TYPO_RE = /\bfix(e[ds])?\b[^\n]{0,20}?\btypos?\b/i;
 
 export function typos(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const counts = new Map<string, number>();

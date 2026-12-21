@@ -2,7 +2,8 @@
  * Regenerates the JSON fixtures from sampleDataset.ts:
  *   dataset.sample.json, graphql/<Op>.page<N>.json, graphql/AuthoredPrs.nodes.json (searchable),
  *   graphql/now.json, graphql/months.json (the per-month year the sample is cut from, so fixture
- *   answers respect --since/--until), rest/user.json and rest/searchCommits.nodes.json (searchable)
+ *   answers respect --since/--until), rest/user.json, rest/searchCommits.nodes.json (searchable) and
+ *   rest/commitFiles.json (the diffs behind the fix spiral)
  *
  *   cd packages/cli && npx tsx src/github/__fixtures__/generate.ts
  *
@@ -12,7 +13,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import type { GhComment, GhCommit, GhContributions, GhIssue, GhPullRequest, GhRepo, GitHubDataset } from '../types';
-import { buildSampleDataset, NOW } from './sampleDataset';
+import { buildSampleDataset, COMMIT_FILES, NOW } from './sampleDataset';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -301,6 +302,7 @@ export function generateFixtures(ds: GitHubDataset = buildSampleDataset(), outDi
   // The account's commits: search and history fixtures both answer from them; stale page files go.
   for (const f of existsSync(rest) ? readdirSync(rest) : []) if (/^searchCommits\.\d+\.json$/.test(f)) rmSync(join(rest, f));
   w(rest, 'searchCommits.nodes.json', (ds.commits ?? []).map(commitItem));
+  w(rest, 'commitFiles.json', COMMIT_FILES);
   if (existsSync(join(rest, 'searchCommits.totals.json'))) rmSync(join(rest, 'searchCommits.totals.json'));
 
   // The bigger year the sample is cut from, per month: period-aware fixture answers read it.
