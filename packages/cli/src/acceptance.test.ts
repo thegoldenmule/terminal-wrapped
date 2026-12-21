@@ -136,7 +136,7 @@ const BANNED = new RegExp(
 /** sarcastic-deck §1: the whole app is the joke, so it never calls itself one. */
 const ROAST = /\broast(s|ed|ing)?\b/i;
 /** Identifier values (ids, enums) and user-written text (receipts, quotes) are not our copy. */
-const NOT_COPY = new Set(['id', 'tier', 'kind', 'basis', 'shape', 'type', 'chargeId', 'source', 'receipts', 'quote', 'prompt', 'url']);
+const NOT_COPY = new Set(['id', 'tier', 'kind', 'basis', 'shape', 'type', 'chargeId', 'source', 'receipts', 'quote', 'quotes', 'prompt', 'url']);
 
 function copyStrings(v: unknown, path: string, out: { path: string; text: string }[]): void {
   if (typeof v === 'string') out.push({ path, text: v });
@@ -192,7 +192,9 @@ test('no sighting names a fixture project or a planted client-like name', () => 
 test('--no-quotes: no quote key anywhere', () => {
   assert.equal(runs.noQuotes.meta.quotesIncluded, false);
   assert.ok(!text(runs.noQuotes).includes('"quote":'));
+  assert.ok(!text(runs.noQuotes).includes('"quotes":'));
   assert.ok(text(runs.base).includes('"quote":'), 'the default run has quotes, so the check means something');
+  assert.ok(text(runs.base).includes('"quotes":'), 'and the quote lists');
 });
 
 test('--gh-redact-private: no private repo name, title or URL anywhere, story included', () => {

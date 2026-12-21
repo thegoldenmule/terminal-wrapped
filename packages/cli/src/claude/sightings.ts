@@ -118,6 +118,8 @@ export interface Candidate {
   prompt: HumanPrompt;
   metric?: string;
   score: number;
+  /** trained-human: every trained reply of the session, for `Sighting.quotes` only */
+  also?: readonly HumanPrompt[];
 }
 
 /** 32-bit FNV-1a */
@@ -172,7 +174,7 @@ export function findCandidates(eligible: readonly HumanPrompt[]): Candidate[] {
     let best: HumanPrompt[] = [];
     for (const list of counts.values()) if (list.length > best.length) best = list;
     const quoted = best[0];
-    out.push({ type: 'trained-human', prompt: quoted, metric: `×${fmtInt(arr.length)} in one session`, score: scoreCandidate('trained-human', quoted) });
+    out.push({ type: 'trained-human', prompt: quoted, metric: `×${fmtInt(arr.length)} in one session`, score: scoreCandidate('trained-human', quoted), also: arr });
   }
   for (const p of eligible) {
     if (trained.has(p.uuid)) continue;
@@ -211,11 +213,47 @@ export function pickCandidates(candidates: readonly Candidate[]): Candidate[] {
   return picks;
 }
 
-export function toSighting(c: Candidate, quotes: boolean): Sighting {
+export const MAX_QUOTES = 8;
+
+/** The quoted form of a prompt: whitespace collapsed, profanity masked. The gate already rejected anything redactSecrets would change. */
+export function quoteText(p: HumanPrompt): string {
+  return maskProfanity(p.text.replace(/\s+/g, ' ').trim());
+}
+
+/**
+ * Every quotable prompt of the sighting's type, best first: the sighting's own quote (and, for
+ * trained-human, the session's other trained replies), then the other candidates of that type by
+ * score, de-duplicated (case-insensitively), at most 8.
+ * `candidates` must come from gated prompts, so every entry passed the same gate as the quote.
+ */
+export function quoteList(c: Candidate, candidates: readonly Candidate[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (p: HumanPrompt) => {
+    const q = quoteText(p);
+    const k = q.toLowerCase();
+    if (!q || seen.has(k) || out.length >= MAX_QUOTES) return;
+    seen.add(k);
+    out.push(q);
+  };
+  add(c.prompt);
+  for (const p of c.also ?? []) add(p);
+  for (const o of [...candidates].filter((x) => x.type === c.type).sort(compareCandidates)) {
+    add(o.prompt);
+    for (const p of o.also ?? []) add(p);
+  }
+  return out;
+}
+
+/** `candidates`: every candidate of the run, for `quotes`; leave it out and `quotes` holds only the quote. */
+export function toSighting(c: Candidate, quotes: boolean, candidates: readonly Candidate[] = [c]): Sighting {
   const spec = SIGHTING_SPECS[c.type];
   const caption = spec.captions[fnv1a(c.prompt.uuid) % spec.captions.length];
   const s: Sighting = { type: c.type, title: spec.title, caption, at: c.prompt.timestamp.toISOString() };
-  if (quotes) s.quote = maskProfanity(c.prompt.text.replace(/\s+/g, ' ').trim());
+  if (quotes) {
+    s.quote = quoteText(c.prompt);
+    s.quotes = quoteList(c, candidates);
+  }
   let metric = c.metric;
   if (!quotes && !metric) {
     const n = wordCount(c.prompt);
@@ -227,7 +265,8 @@ export function toSighting(c: Candidate, quotes: boolean): Sighting {
 
 /** 3-5 sightings, best first, or undefined. `eligible` must already have passed the gate. */
 export function selectSightings(eligible: readonly HumanPrompt[], quotes: boolean): Sighting[] | undefined {
-  const picks = pickCandidates(findCandidates(eligible));
+  const candidates = findCandidates(eligible);
+  const picks = pickCandidates(candidates);
   if (picks.length < MIN_SIGHTINGS) return undefined;
-  return picks.map((c) => toSighting(c, quotes));
+  return picks.map((c) => toSighting(c, quotes, candidates));
 }

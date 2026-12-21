@@ -13,7 +13,7 @@ export interface StatsMeta {
   version: string;
   /** which sources contributed to this run */
   sources: { shell: boolean; claude: boolean; github: boolean };
-  /** false under --no-quotes: no Receipt.quote and no Sighting.quote anywhere */
+  /** false under --no-quotes: no Receipt.quote and no Sighting.quote or Sighting.quotes anywhere */
   quotesIncluded: boolean;
 }
 
@@ -223,6 +223,11 @@ export interface Sighting {
   title: string;
   /** the whole prompt, profanity masked; absent under --no-quotes */
   quote?: string;
+  /**
+   * Every quotable prompt of this type, best first, de-duplicated, at most 8, starting with `quote`.
+   * Same gate and masking as `quote`; absent under --no-quotes. Never on share cards.
+   */
+  quotes?: string[];
   /** the witness's remark */
   caption: string;
   /** "61 tool calls" | "x6 in one session" */

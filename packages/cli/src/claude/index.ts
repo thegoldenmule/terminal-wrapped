@@ -18,7 +18,7 @@ export interface LoadTestimonyOptions {
   claudeDir?: string;
   /** unbounded unless the user passed date flags */
   range: DateRange;
-  /** false under --no-quotes: omit every Sighting.quote */
+  /** false under --no-quotes: omit every Sighting.quote and Sighting.quotes */
   quotes: boolean;
   logger: Logger;
 }
@@ -123,7 +123,7 @@ export function buildTestimony(
   const diagnostics = { prompts: built.prompts.length, eligible: eligible.length, rejected, candidates: candidates.length };
   if (picks.length < 3) return { testimony: undefined, diagnostics };
   return {
-    testimony: { observed: observedWindow(built), sightings: picks.map((c) => toSighting(c, quotes)) },
+    testimony: { observed: observedWindow(built), sightings: picks.map((c) => toSighting(c, quotes, candidates)) },
     diagnostics,
   };
 }

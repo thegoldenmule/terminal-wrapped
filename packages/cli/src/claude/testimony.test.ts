@@ -5,16 +5,19 @@ import * as path from 'path';
 import type { SightingType } from '../analytics/models';
 import type { Logger } from '../util/logger';
 import { buildGateContext, capitalizedMidSentence, directoryWords, gateFailures, gateReason, type GateContext } from './gate';
-import { loadTestimony } from './index';
+import { buildTestimony, loadTestimony } from './index';
 import type { ClaudeSession, HumanPrompt } from './models';
 import {
   classifyPrompt,
   findCandidates,
   fnv1a,
+  MAX_QUOTES,
   pickCandidates,
+  quoteText,
   scoreCandidate,
   selectSightings,
   SIGHTING_SPECS,
+  toSighting,
 } from './sightings';
 import { normalizePrompt } from './text';
 
@@ -273,7 +276,65 @@ test('sighting fields: title, caption by fnv1a(uuid), masked quote, ISO time', (
   assert.equal(s.caption, caps[fnv1a('fixed-uuid') % caps.length]);
   assert.equal(s.quote, 'stop deleting the d**n tests');
   assert.equal(s.at, p.timestamp.toISOString());
-  assert.deepEqual(Object.keys(s).sort(), ['at', 'caption', 'quote', 'title', 'type']);
+  assert.deepEqual(s.quotes, ['stop deleting the d**n tests']);
+  assert.deepEqual(Object.keys(s).sort(), ['at', 'caption', 'quote', 'quotes', 'title', 'type']);
+});
+
+// ---------------------------------------------------------------- quotes
+
+test('quotes: trained-human lists the session\'s other trained replies after the quote', () => {
+  const sid = { sessionId: 'trained' };
+  const ps = ['done', 'signed in', 'done', 'Done', 'updated', 'done'].map((t) => prompt(t, sid));
+  const s = selectSightings([...ps, prompt('hello'), prompt('you decide')], true)!.find((x) => x.type === 'trained-human')!;
+  assert.equal(s.quote, 'done');
+  assert.deepEqual(s.quotes, ['done', 'signed in', 'updated']);
+});
+
+function built(prompts: HumanPrompt[]) {
+  return { sessions: [session('-Users-me-proj', '/Users/me/proj', prompts)], prompts, duplicateRows: 0 };
+}
+
+test('quotes: gated like the quote; an unsafe prompt of the same type never appears', () => {
+  const ps = [
+    prompt('never push to main'),
+    prompt('never ask about my salary'), // restraining-order, but sensitive
+    prompt('never touch the Kubernetes config'), // capitalized mid-sentence: proper noun
+    prompt('never paste AKIAABCDEFGHIJKLMNOP again'), // secret
+    prompt('stop changing the tests'),
+    prompt('hello'),
+    prompt('you decide'),
+  ];
+  const t = buildTestimony(built(ps), true).testimony!;
+  const s = t.sightings.find((x) => x.type === 'restraining-order')!;
+  assert.equal(s.quotes![0], s.quote);
+  assert.deepEqual([...s.quotes!].sort(), ['never push to main', 'stop changing the tests']);
+  const json = JSON.stringify(t);
+  for (const w of ['salary', 'Kubernetes', 'AKIA']) assert.ok(!json.includes(w), w);
+});
+
+test('quotes: own quote first, then best first, de-duplicated, masked, at most 8', () => {
+  const own = prompt('stop deleting the damn tests', { sessionId: 'own' });
+  const others = [
+    prompt('stop deleting things'), // fewest words: the best of the rest
+    prompt('Stop deleting things'), // same as above ignoring case
+    prompt('stop   deleting things'), // same once whitespace is collapsed
+    ...['never', 'stop adding', 'stop changing', 'stop moving', 'stop guessing', 'stop asking', 'stop pushing', 'never edit', 'never move']
+      .map((w) => prompt(`${w} the files`)),
+  ];
+  const candidates = findCandidates([own, ...others]);
+  const c = candidates.find((x) => x.prompt === own)!;
+  const s = toSighting(c, true, candidates);
+  assert.equal(s.quotes!.length, MAX_QUOTES);
+  assert.equal(s.quotes![0], 'stop deleting the d**n tests');
+  assert.equal(s.quotes![0], s.quote);
+  assert.equal(s.quotes![1], 'stop deleting things');
+  assert.equal(new Set(s.quotes!.map((q) => q.toLowerCase())).size, s.quotes!.length);
+  const rest = candidates.filter((x) => x.type === c.type && x.prompt !== own).sort((a, b) => b.score - a.score);
+  // the remaining slots follow the candidate order (score, then fewer words, then time)
+  const scores = s.quotes!.slice(1).map((q) => rest.find((x) => quoteText(x.prompt) === q)!.score);
+  for (let i = 1; i < scores.length; i++) assert.ok(scores[i - 1] >= scores[i]);
+  // other types never join
+  assert.ok(!toSighting(c, true, findCandidates([own, prompt('hello')])).quotes!.includes('hello'));
 });
 
 test('fnv1a is the 32-bit FNV-1a', () => {
@@ -286,7 +347,10 @@ test('--no-quotes: no quote, word count metric when there is no other metric', (
     [prompt('stop deleting the tests'), prompt('hello'), prompt('ship', { toolCalls: 50 })],
     false,
   )!;
-  for (const x of s) assert.equal('quote' in x, false);
+  for (const x of s) {
+    assert.equal('quote' in x, false);
+    assert.equal('quotes' in x, false);
+  }
   const byType = Object.fromEntries(s.map((x) => [x.type, x]));
   assert.equal(byType['restraining-order'].metric, '4 words, withheld');
   assert.equal(byType['first-contact'].metric, '1 word, withheld');
@@ -315,9 +379,12 @@ test('fixture: 3-5 sightings, none of the planted traps, no internal keys', asyn
 test('fixture: at least 7 eligible candidates, and every trap is rejected', async () => {
   const { readTranscripts, buildTestimony } = await import('./index');
   const built = (await readTranscripts({ claudeDir: FIXTURES, range: {}, logger }))!;
-  const { diagnostics } = buildTestimony(built, true);
+  const { diagnostics, testimony } = buildTestimony(built, true);
   assert.ok(diagnostics.candidates >= 7, `candidates ${diagnostics.candidates}`);
   const ctx = buildGateContext(built.sessions);
+  // every listed quote is the masked form of a prompt that passed the gate
+  const gated = new Set(built.prompts.filter((p) => gateReason(p, ctx) === null).map(quoteText));
+  for (const s of testimony!.sightings) for (const q of s.quotes!) assert.ok(gated.has(q), q);
   const reasons = new Map(built.prompts.map((p) => [p.text, gateReason(p, ctx)]));
   assert.equal(reasons.get('ask priya if it is merged?'), 'unknown-word');
   assert.equal(reasons.get('is the globex build merged?'), 'unknown-word');
@@ -341,6 +408,8 @@ test('fixture: deterministic, and --no-quotes leaves no quote key', async () => 
   const n = await loadTestimony({ claudeDir: FIXTURES, range: {}, quotes: false, logger });
   assert.ok(n);
   assert.ok(!JSON.stringify(n).includes('"quote"'));
+  assert.ok(!JSON.stringify(n).includes('"quotes"'));
+  for (const s of a!.sightings) assert.equal(s.quotes?.[0], s.quote);
   assert.deepEqual(n!.sightings.map((s) => s.type), a!.sightings.map((s) => s.type));
 });
 
