@@ -13,6 +13,7 @@ import { COPY } from '../../../lib/copy';
 import { aiName, type AlsoLine, type OffenseThemeDef } from '../../../lib/themes';
 import { Footnote } from '../../evidence/Footnote';
 import { CountUpText } from '../../motion/CountUp';
+import { BylineBar } from '../../offenses/BylineBar';
 import { StatFigure } from '../../offenses/StatFigure';
 import { RichText } from '../../text/RichText';
 import { Eyebrow, Reveal, SlideHeading } from '../parts';
@@ -48,8 +49,8 @@ function BragButton({ item, onShare, compact = false }: { item: ShameItem; onSha
 }
 
 /**
- * The Byline as an "Employee of the month" plaque: the AI's name, the share of commits that credit
- * it and the kicker. "Credited", never "wrote".
+ * The Byline as an "Employee of the month" plaque: the AI's name, a huge bar splitting your commits
+ * into the share that credits it and the share that doesn't, and the kicker. "Credit", never "wrote".
  */
 export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onShare(): void; headingId: string }) {
   const sampled = item.basis === 'sample' && !!item.footnote;
@@ -59,25 +60,16 @@ export function BylineSlide({ item, onShare, headingId }: { item: ShameItem; onS
     <div className="min-w-0">
       <Reveal pop>
         <div className="mx-auto max-w-2xl rounded-[2rem] border-4 border-fg p-2 sm:p-3">
-          <div className="rounded-[1.4rem] border-2 border-line bg-panel px-5 py-7 text-center sm:px-10 sm:py-10">
+          <div className="rounded-[1.4rem] border-2 border-line bg-panel px-5 py-6 text-center sm:px-10 sm:py-8">
             <p aria-hidden="true" className="text-xs font-black uppercase tracking-[0.14em] text-muted sm:text-sm sm:tracking-[0.3em]">
               ★ {COPY.plaqueEyebrow} ★
             </p>
-            <SlideHeading id={headingId} className="mt-4 font-black leading-[0.9] tracking-tighter text-[clamp(3.5rem,min(17vw,15vh),8.5rem)]">
+            <SlideHeading id={headingId} className="mt-4 font-black leading-[0.9] tracking-tighter text-[clamp(3.25rem,min(17vw,13vh),8.5rem)]">
               <span className="sr-only">{COPY.plaqueEyebrow}: </span>
               {name}
             </SlideHeading>
-            {value != null && (
-              <p className="mx-auto mt-5 max-w-lg text-xl font-bold leading-snug sm:text-3xl">
-                Credited on{' '}
-                <span className="font-black tabular-nums">
-                  <CountUpText text={`${value}%`} />
-                  {sampled && <span aria-hidden="true">*</span>}
-                </span>{' '}
-                of your commits.
-              </p>
-            )}
-            <p className="mx-auto mt-2 max-w-lg text-base font-semibold leading-snug sm:text-xl">{COPY.plaqueKicker}</p>
+            {value != null && <BylineBar name={name} value={value} sampled={sampled} />}
+            <p className="mx-auto mt-4 max-w-lg text-balance text-xl font-bold leading-snug sm:mt-5 sm:text-3xl">{COPY.plaqueKicker}</p>
           </div>
         </div>
       </Reveal>

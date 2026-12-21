@@ -42,7 +42,10 @@ Each slide appears only when its data exists. Order:
    - No merges: no slide. No translation.
 4. **The Byline.** The `ai-coauthor` offense as an "Employee of the month" plaque (a frame in the slide's palette; no images).
    - Eyebrow "EMPLOYEE OF THE MONTH"; the name huge: `metric.label` without its leading "mention " ("Claude"), or "Your AI".
-   - "Credited on **{metric.value}%** of your commits. Are you really even a co-author?"
+   - Under the name, one huge horizontal stacked bar, real numbers only: `metric.value` clamped to 0–100 and its complement, nothing exaggerated (71 → 71 / 29). The AI segment (solid `fg`) is labelled inside with the name and "71%"; the "You" segment (the panel showing through) with "You" and "29%". A segment under 28% puts its label just outside, under the bar, with a tick (`lib/byline.ts`, `LABEL_INSIDE_MIN`).
+   - The AI segment grows in from 0 when the slide appears (then its label fades in); "you" is what's left. Reduced motion: final widths at once.
+   - A muted caption under the bar says what it means: "Share of your commits that credit Claude". The bar is `role="img"`, labelled "71% of your commits credit Claude, 29% don't".
+   - The bar's labels replace the old "Credited on n% of your commits." line. The kicker "Are you really even a co-author?" is the punchline under it.
    - No runner-up line. "Brag about this" stays.
    - Say "credited"; never claim that Claude wrote the code.
 5. **Claude slides** (at most 3: the first three sightings; later ones are on See everything only).
