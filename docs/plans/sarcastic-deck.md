@@ -19,7 +19,7 @@ Precedence: this file > `wrapped-redesign.md` > `roast-contract.md`. The data co
 - **A light year still reads well.** Volume jokes switch off below their thresholds, and the fallbacks tease the habit.
 - **Chrome is copy too:** buttons, eyebrows, counters, empty states, loading, errors and the "See everything" view all get the voice. The one exception is accessibility text (aria labels, "Slide 3 of 14: …"), which stays plain.
 
-## 2. The deck (13–16 slides with full data)
+## 2. The deck (12–16 slides with full data)
 
 Each slide appears only when its data exists. Order:
 
@@ -41,6 +41,7 @@ Each slide appears only when its data exists. Order:
    - Under the post, a primary button-styled link "Share on LinkedIn →" (no LinkedIn logo or colours). It opens LinkedIn's composer in a new tab, prefilled with the intro as plain text: `https://www.linkedin.com/feed/?shareActive=true&text={encodeURIComponent(intro)}`, e.g. "1,234 blindly merged pull requests taught me 3 things about B2B sales:". Only the merge count, no repo names or handle, so no opt-in. `target="_blank"`, `rel="noopener noreferrer"`, aria label "Share on LinkedIn (opens in new tab)". The deck's one link not from `Receipt.url`. Tapping it never advances the slide.
    - No merges: no slide. No translation.
 4. **Claude slides** (at most 3: the first three sightings; later ones are on See everything only).
+   - **Parked for now** (owner's request, 2026-12-21): Minimum Viable Management has no slide (`PARKED_SIGHTINGS` in `lib/slides.ts`). The three sightings and their layouts are picked as below, then it is left out: no later sighting moves up and the others keep their layouts. Its slide (B with `Sighting.tally`), its data and its place on See everything stay, so it can come back.
    - **The title is the headline**: the sighting title ("Minimum Viable Management") in huge, heavy type, the most noticeable thing on the slide, and the aria heading. The prompt and Claude's one-line caption come under it.
    - No eyebrow, no hide link, no extras strip, no said-vs-did (offense stats have their own slides).
    - **One layout per position**, so neighbouring Claude slides never look alike (one sighting: A; two: A, B; three: A, B, C). They share the slide colour.
@@ -99,7 +100,7 @@ Each slide appears only when its data exists. Order:
     - The card preview comes first on narrow screens.
     - "Show me the damage" links to See everything.
 
-**Cut from the deck:** The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything, the share picker and the score, and joins no theme), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
+**Cut from the deck:** Minimum Viable Management (parked, see 4), The Byline (the `ai-coauthor` plaque, cut at the owner's request; the offense stays in See everything, the share picker and the score, and joins no theme), The Day (peak-vs-month), Top Artists, the plain calendar slide, the silence and quiet-month beats, the standalone count beats, the offenses intro, "And the rest", the standalone score slide, and the stat chips. Their content stays reachable in See everything if it is shown there now. Quiet-month and silence are not shown anywhere.
 
 ## 3. Chrome strings
 

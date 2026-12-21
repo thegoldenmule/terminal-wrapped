@@ -6,7 +6,7 @@ import { topArtists } from './artists.ts';
 import { busiestDays } from './calendar.ts';
 import { COPY, revealCallbacks, safeCallbacks, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
-import { buildSlides, CLAUDE_SLIDES_MAX, slideNumberOf, storyMarks, type Slide } from './slides.ts';
+import { buildSlides, CLAUDE_SLIDES_MAX, PARKED_SIGHTINGS, slideNumberOf, storyMarks, type Slide } from './slides.ts';
 import { interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
 
 const mock = JSON.parse(readFileSync(new URL('../../public/stats.json', import.meta.url), 'utf8')) as Stats;
@@ -46,7 +46,7 @@ test('full mock: the deck order of the spec', () => {
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 5);
   assert.deepEqual(k.filter((x) => x === 'solo' || x === 'solo-beat'), ['solo', 'solo-beat']);
-  assert.ok(k.length >= 13 && k.length <= 16, `13–16 slides, got ${k.length}`);
+  assert.ok(k.length >= 12 && k.length <= 16, `12–16 slides, got ${k.length}`);
   assert.equal(k[k.indexOf('announcement') + 1], 'sighting', 'Claude comes right after the announcement');
   for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona', 'day', 'artists', 'byline']) {
     assert.ok(!(k as string[]).includes(cut), cut);
@@ -237,10 +237,12 @@ function claudeSlides(slides: Slide[]) {
 }
 
 test('Claude: at most 3 slides, the first three sightings in order, laid out poster, chat, terminal', () => {
-  const all = mock.testimony!.sightings;
-  assert.equal(all.length, 5);
+  const all = mock.testimony!.sightings.filter((s) => !PARKED_SIGHTINGS.includes(s.type));
+  assert.equal(all.length, 4);
   assert.equal(CLAUDE_SLIDES_MAX, 3);
-  const cs = claudeSlides(deck(mock));
+  const m = clone(mock);
+  m.testimony!.sightings = all;
+  const cs = claudeSlides(deck(m));
   assert.deepEqual(cs.map((s) => s.sighting.type), all.slice(0, 3).map((s) => s.type));
   assert.deepEqual(cs.map((s) => s.layout), ['poster', 'chat', 'terminal']);
   assert.deepEqual(cs.map((s) => s.heading), all.slice(0, 3).map((s) => s.title));
@@ -257,10 +259,33 @@ test('Claude: at most 3 slides, the first three sightings in order, laid out pos
   assert.equal(claudeSlides(deck(t)).length, 0);
 });
 
+test('Claude: Minimum Viable Management is parked: no slide, nothing moves up, the others keep their layouts', () => {
+  assert.deepEqual(PARKED_SIGHTINGS, ['minimum-viable-management']);
+  const all = mock.testimony!.sightings;
+  assert.equal(all[1].type, 'minimum-viable-management');
+  assert.equal(all.length, 5, 'there are later sightings that could have moved up');
+  const withSightings = (sightings: typeof all) => {
+    const t = clone(mock);
+    t.testimony!.sightings = sightings;
+    return deck(t);
+  };
+  const layouts = (sightings: typeof all) => claudeSlides(withSightings(sightings)).map((s) => [s.sighting.type, s.layout]);
+  assert.deepEqual(layouts(all), [
+    ['territorial-display', 'poster'],
+    ['trained-human', 'terminal'],
+  ]);
+  // wherever it ranks, it only leaves its own place empty
+  const [a, mvm, c, ...rest] = all;
+  assert.deepEqual(layouts([mvm, a, c, ...rest]), [[a.type, 'chat'], [c.type, 'terminal']]);
+  assert.deepEqual(layouts([a, c, mvm, ...rest]), [[a.type, 'poster'], [c.type, 'chat']]);
+  // on its own: no Claude slide, and no colour used up
+  assert.deepEqual(withSightings([mvm]), withSightings([]));
+});
+
 test('Claude: neighbouring Claude slides never share a layout, with or without GitHub or quotes', () => {
   for (const q of ['', '?drop=github', '?quotes=0']) {
     const cs = claudeSlides(deck(applyDevOverrides(mock, q)));
-    assert.equal(cs.length, 3, q);
+    assert.equal(cs.length, 2, q);
     for (let i = 1; i < cs.length; i++) assert.notEqual(cs[i - 1].layout, cs[i].layout, q);
   }
 });

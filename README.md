@@ -34,24 +34,24 @@ pnpm passes a literal `--` through to the CLI, which then reads the first option
 
 Full-screen slides, one idea each, in bold colour blocks. Tap the right side (or press → / Space) to go on, the left side (or ←) to go back, or swipe. Nothing advances on its own. The URL keeps your place (`#/7`), so reload and Back work.
 
-Each slide appears only when its data exists, so a full year runs 13 to 16 slides and a light one fewer.
+Each slide appears only when its data exists, so a full year runs 12 to 16 slides and a light one fewer.
 
 1. **Cold open.** "GitHub Wrapped {year}", @you and the dates in small print. "We read the whole year. You weren't careful."
 2. **Episodes.** The opening line ("3,209 contributions. Half in 39 days.") over your contribution calendar, with the busiest days lit.
 3. **The Announcement.** A parody professional-network post: "1,234 blindly merged pull requests taught me 3 things about B2B sales:", cut off at "…see more". Liked by Claude, Codex, Gemini and 0 humans.
-4. **Claude kept notes.** Up to three of your funniest Claude Code prompts as chat bubbles, with Claude's reply. **Hide this prompt** takes one out of the deck and off the share cards, for when you are screen sharing.
-5. **Your habits.** A few one-joke slides (unreviewed self-merges, the fastest merge, blind LGTMs) spread between one slide per theme that has anything in it: *Self-Service*, *Rules Were Present*, *In Writing*, *The Graveyard* and *Left on Read*. A theme leads with its worst offense, one example receipt, and up to two "Also:" lines, with a **Brag about this** share button. A spotless year gets one "Suspiciously Clean" slide instead.
+4. **Claude slides.** Up to three kinds of funny things you typed at Claude Code, one slide each under a huge title: a poster that turns through your prompts, a chat with Claude's reply, or a terminal log of Claude calling a tool named Human ("Good boy."). Your shortest orders, *Minimum Viable Management*, have no slide for now; they are still on the full page.
+5. **Your habits.** A few one-joke slides (unreviewed self-merges, the fastest merge, blind LGTMs) spread between one slide per theme that has anything in it: *Self-Service*, *Rules Were Present*, *In Writing*, *The Graveyard* and *Left on Read*. A theme leads with its worst offense and up to two "Also:" lines, with a **Brag about this** share button; *Rules Were Present* is a rulebook with every rule you broke struck out. A spotless year gets one slide instead: "Nothing to report."
 6. **The Reveal.** Your GitHub personality ("The Undertaker, with a side of The Outlaw"), your shame score, and your New Year's resolution.
 7. **Share.** Summary, Story or one offense, as a PNG or a humblebrag to paste. Your handle and quotes are left off unless you tick them.
 
-**Show me the damage** (top right, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
+**Show me the damage** (on the last slide, or **I've seen enough** at the top right, or `#/all`) shows the whole thing on one scrolling page: every offense with all its receipts, the data notes, and footnotes for anything that comes from a sample.
 
 ## What each source feeds
 
 | Source | Where it reads from | What it feeds | Skip with |
 |---|---|---|---|
 | GitHub (required) | your [`gh`](https://cli.github.com/) CLI, using its login | the story, every offense, the score, the persona, the share cards | `--no-gh` (leaves only the Claude slides) |
-| Claude Code | `~/.claude/projects/**/*.jsonl` (or `--claude-dir`) | the "Claude kept notes" slides only: your funniest prompts, never metrics | `--no-claude` |
+| Claude Code | `~/.claude/projects/**/*.jsonl` (or `--claude-dir`) | the Claude slides only: your funniest prompts, never metrics | `--no-claude` |
 | Shell history | `[historyPath]`, or auto-detected from `$SHELL` | a few GitHub jokes only: `gh pr merge --admin`, approving PRs from the terminal, watching CI, `git push --force` | `--no-shell` |
 
 GitHub Wrapped needs GitHub. Without GitHub data and Claude sightings it exits with `Nothing to make fun of yet. GitHub Wrapped needs GitHub: install gh and run 'gh auth login'.` Shell history alone is not enough.

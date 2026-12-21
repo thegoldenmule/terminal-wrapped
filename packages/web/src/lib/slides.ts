@@ -4,7 +4,7 @@
  *
  * Order (a slide appears only when its data exists):
  *   cold open → Episodes → The Announcement →
- *   up to 3 Claude slides (poster, chat, terminal) → the offense section: solo jokes (cowboy-merge,
+ *   up to 3 Claude slides (poster, chat, terminal; minus PARKED_SIGHTINGS) → the offense section: solo jokes (cowboy-merge,
  *   blink-merge, lgtm-huge) interleaved with the themed slides (or Suspiciously Clean)
  *   → The Reveal → Share.
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
@@ -13,7 +13,7 @@
  * share are always ink. Rules Were Present is always red, and then no other slide is.
  */
 
-import type { GitHubStats, ShameItem, Sighting, StoryBeat, Testimony } from '../api/types';
+import type { GitHubStats, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
@@ -57,6 +57,13 @@ export interface DeckInput {
 
 /** At most this many Claude slides, one per layout; later sightings are not shown in the deck. */
 export const CLAUDE_SLIDES_MAX = CLAUDE_LAYOUTS.length;
+
+/**
+ * Sightings with no slide for now: the owner parked Minimum Viable Management on 2026-12-21. Its
+ * place stays empty (no later sighting moves up, the others keep their layouts). Empty this list to
+ * bring it back; the slide itself is still in ClaudeSlides.tsx. See everything still shows it.
+ */
+export const PARKED_SIGHTINGS: readonly SightingType[] = ['minimum-viable-management'];
 
 export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   const slides: Slide[] = [];
@@ -113,13 +120,17 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   return slides;
 }
 
-/** The Claude slides: the first three sightings, laid out poster, chat, terminal in that order. */
+/** The Claude slides: the first three sightings, laid out poster, chat, terminal in that order, then the parked ones left out. */
 function pushClaude(slides: Slide[], testimony: Testimony | undefined, nextTheme: () => ThemeName): void {
-  if (!testimony || testimony.sightings.length === 0) return;
+  const shown = (testimony?.sightings ?? [])
+    .slice(0, CLAUDE_SLIDES_MAX)
+    .map((sighting, i) => ({ sighting, layout: CLAUDE_LAYOUTS[i] }))
+    .filter(({ sighting }) => !PARKED_SIGHTINGS.includes(sighting.type));
+  if (shown.length === 0) return;
   const theme = nextTheme();
-  testimony.sightings.slice(0, CLAUDE_SLIDES_MAX).forEach((sighting, i) => {
-    slides.push({ key: `sighting-${sighting.type}`, kind: 'sighting', theme, heading: sighting.title, sighting, layout: CLAUDE_LAYOUTS[i] });
-  });
+  for (const { sighting, layout } of shown) {
+    slides.push({ key: `sighting-${sighting.type}`, kind: 'sighting', theme, heading: sighting.title, sighting, layout });
+  }
 }
 
 /** 1-based number of the first slide of a kind, or null. */
