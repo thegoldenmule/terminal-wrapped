@@ -11,7 +11,7 @@ It runs on your machine and reads GitHub through your own `gh` login.
 | ![Three tombstones: 57 ghost repos, 23 PRs rotting, 31 reviews ignored](./site/screenshots/graveyard.webp) | ![2026 Vibe Coding Best Practices, ticked off, with Work-life balance crossed out. Fully compliant.](./site/screenshots/best-practices.webp) |
 | ![A word cloud of misspelled words under a gold sticker, "Acheivement Unlokced: #1 spell-ist"](./site/screenshots/misspellings.webp) | ![Your most thorough review: a pull request merged 13 seconds after opening](./site/screenshots/pull-request.webp) |
 
-The data in the pictures is invented. Yours won't be. There are more on [the website](https://thegoldenmule.com/terminal-wrapped/), along with a one-line install that asks Claude very nicely.
+The data in the pictures is invented. Yours won't be. There are more on [the website](https://thegoldenmule.com/terminal-wrapped/), along with a one-line install.
 
 ## Run it
 

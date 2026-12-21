@@ -1,7 +1,9 @@
-// The copy buttons. Without JavaScript they stay hidden and the commands can still be selected.
-document.querySelectorAll('button[data-copy]').forEach(function (button) {
-  var code = document.getElementById(button.dataset.copy);
-  var status = button.parentElement.querySelector('[role=status]');
+// The copy button. Without JavaScript it stays hidden and the command can still be selected.
+(function () {
+  var code = document.getElementById('cmd');
+  var button = document.querySelector('.command button');
+  var status = document.querySelector('.command [role=status]');
+  var timer;
 
   // For browsers that keep the clipboard from pages opened as a file.
   function copyBySelecting() {
@@ -13,6 +15,7 @@ document.querySelectorAll('button[data-copy]').forEach(function (button) {
 
   button.hidden = false;
   button.addEventListener('click', async function () {
+    clearTimeout(timer);
     status.textContent = '';
     try {
       try {
@@ -20,10 +23,10 @@ document.querySelectorAll('button[data-copy]').forEach(function (button) {
       } catch {
         copyBySelecting();
       }
-      status.textContent = 'Copied. No take-backs.';
+      status.textContent = 'Copied';
     } catch {
-      // The text is still selected.
-      status.textContent = "Your browser won't. Copy it by hand.";
+      status.textContent = "Couldn't copy";
     }
+    timer = setTimeout(function () { status.textContent = ''; }, 2000);
   });
-});
+})();
