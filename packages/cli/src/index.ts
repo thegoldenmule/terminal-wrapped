@@ -17,7 +17,7 @@ program
   .option('--json <path>', 'Write the results as JSON instead of starting the UI')
   // sources
   .option('--no-shell', 'Skip shell history (feeds the jokes about --admin merges, terminal approvals and CI watching)')
-  .option('--no-claude', 'Skip Claude Code transcripts (feeds the Claude sightings, your funniest prompts)')
+  .option('--no-claude', 'Skip Claude Code transcripts (feeds the Claude sightings, your funniest prompts, and your misspellings)')
   .option('--claude-dir <path>', 'Claude config dir (contains projects/) or the projects dir itself')
   .option('--no-gh', 'Skip GitHub, which leaves only the Claude sightings')
   .option('--gh-user <login>', "Analyze another user's public activity (default: authenticated user)")
@@ -27,7 +27,7 @@ program
   .option('--no-gh-cache', 'Do not read/write the GitHub response cache')
   .option('--gh-redact-private', 'Alias private repo names and drop their titles/links')
   .addOption(new Option('--gh-fixtures <dir>', 'Use recorded gh fixtures instead of calling gh (dev)').hideHelp())
-  .option('--no-quotes', 'Omit every quoted snippet (prompts, comments, commit messages) from the output')
+  .option('--no-quotes', 'Omit every quoted snippet (prompts, misspellings, comments, commit messages) from the output')
   .action(async (historyPath, options) => {
     await runGitHubWrapped(historyPath, options);
   });
