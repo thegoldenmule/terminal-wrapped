@@ -77,12 +77,12 @@ export function SlideFrame({ slideKey, theme, headingId, index, dir, wide = fals
       >
         <div className={`h-full w-full ${look}`} />
       </motion.div>
-      <div className="relative h-full overflow-y-auto overflow-x-hidden overscroll-contain">
+      <div className="slide-scroll relative h-full overflow-y-auto overflow-x-hidden overscroll-contain">
         <motion.div
           variants={content}
           initial={reduce ? false : 'hidden'}
           animate="show"
-          className={`mx-auto flex min-h-full w-full flex-col justify-center px-6 pb-[4.5rem] pt-20 sm:px-10 sm:pb-24 sm:pt-24 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
+          className={`slide-column mx-auto flex min-h-full w-full flex-col justify-center px-6 pb-[4.5rem] pt-20 sm:px-10 sm:pb-24 sm:pt-24 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
         >
           {children}
         </motion.div>

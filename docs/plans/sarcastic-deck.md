@@ -38,7 +38,7 @@ Each slide appears only when its data exists. Order:
    - The post (the aria heading), its only line: "**{n}** blindly merged pull requests taught me 3 things about B2B sales:" ("pull request" for 1; en-US separators, e.g. "**1,234**"). It goes out in public, so it has to be true: {n} is the `cowboy-merge` count when that offense exists and its basis is exact. Otherwise it is `prsMerged`, without "blindly": "**12** merged pull requests taught me 3 things about B2B sales:".
    - Then, on its own line in muted text, the feed's truncation marker "…see more". Not a link, not interactive. The three things are never shown.
    - Reactions row: "👏 Claude, Codex, Gemini and 0 humans". Fixed copy, not data.
-   - Under the post, a primary button-styled link "Share on LinkedIn →" (no LinkedIn logo or colours). It opens LinkedIn's composer in a new tab, prefilled with the intro as plain text: `https://www.linkedin.com/feed/?shareActive=true&text={encodeURIComponent(intro)}`, e.g. "1,234 blindly merged pull requests taught me 3 things about B2B sales:". Only the merge count, no repo names or handle. `target="_blank"`, `rel="noopener noreferrer"`, aria label "Share on LinkedIn (opens in new tab)". With the misspellings achievement's, the only links not from `Receipt.url`. Tapping it never advances the slide.
+   - Under the post, a primary button-styled link "Share on LinkedIn →" (no LinkedIn logo or colours). It opens LinkedIn's composer in a new tab, prefilled with the intro as plain text: `https://www.linkedin.com/feed/?shareActive=true&text={encodeURIComponent(intro)}`, e.g. "1,234 blindly merged pull requests taught me 3 things about B2B sales:". Only the merge count, no repo names or handle. `target="_blank"`, `rel="noopener noreferrer"`, aria label "Share on LinkedIn (opens in new tab)". With the misspellings achievement's and the slideshow's (see 7), the only links not from `Receipt.url`. Tapping it never advances the slide.
    - No merges: no slide. No translation.
 4. **Claude slides** (at most 3: the first three sightings; later ones are on See everything only).
    - **Parked for now** (owner's request, 2026-12-21): Minimum Viable Management has no slide (`PARKED_SIGHTINGS` in `lib/slides.ts`). The three sightings and their layouts are picked as below, then it is left out: no later sighting moves up and the others keep their layouts. Its slide (B with `Sighting.tally`), its data and its place on See everything stay, so it can come back.
@@ -122,8 +122,12 @@ Each slide appears only when its data exists. Order:
      - Legendary Disaster: "Top marks. Wrong exam."
 7. **Share.**
     - **Any slide of the deck can be shared as an image** (owner's request, 2026-12-21: choose what to share, but never ask about "exposure").
-    - The chosen slide, large. Under it a row of small thumbnails, one per slide in deck order (not the cold open, not this one), the highlights card last. The row scrolls sideways by itself if it must. Then "Save image", "Copy image", "Copy the humblebrag", and one small text link, "Show me the damage". Nothing else: no eyebrow, heading, blurb or tick boxes.
+    - The chosen slide, large. Under it a row of small thumbnails, one per slide in deck order (not the cold open, not this one), the highlights card last. The row scrolls sideways by itself if it must. Then "Save image", "LinkedIn slideshow", "Copy image", "Copy the humblebrag", and one small text link, "Show me the damage". Nothing else: no eyebrow, heading, blurb or tick boxes.
     - It opens on The Reveal's card. "Brag about this" on any slide opens it with that slide chosen; any other way in is The Reveal again.
+    - **"LinkedIn slideshow"** (owner's request, 2026-12-21) saves the whole deck as one PDF, `github-wrapped-{year}.pdf`, for a LinkedIn post with a document attached, which the feed shows as slides to swipe through. No link can attach a file, so the status line says how: "Start a post, choose "Add a document", pick the file, regret nothing.", then "Open LinkedIn →", the composer with a humblebrag in it.
+      - One page per slide, cold open to badges, without the Share slide and the highlights card. Portrait 4:5, laid out for a phone's width so it can be read in the feed.
+      - The button shows "Slide 4 of 12…" while it works and can't be pressed twice. A slide the browser won't draw is left out, and the status line says so.
+      - Title and author in the file: "GitHub Wrapped {year}" and "@{login}", nothing else.
     - A short status line after saving or copying; its room is always there, so nothing moves.
     - Fits without scrolling. Plain-text heading, for screen readers only: "Your share card".
 
@@ -144,9 +148,12 @@ Each slide appears only when its data exists. Order:
 | Not the viewer's own year | "This is @{login}'s year. You're only looking." |
 | Download button | "Save image" |
 | Copy-image button | "Copy image" |
+| Slideshow button | "LinkedIn slideshow"; while it works, "Slide {n} of {total}…" |
 | Copy-text button | "Copy the humblebrag" |
 | After copying | "Copied. No take-backs." |
 | After saving | "Saved. It's out of your hands now." |
+| After saving the slideshow | "Saved. Start a post, choose "Add a document", pick the file, regret nothing. Open LinkedIn →" ("Saved, minus 2 slides your browser wouldn't draw." when some are missing) |
+| The slideshow failed | "Couldn't make the slideshow. LinkedIn got lucky. Try again." |
 | After copying the image | "Image copied. Paste responsibly." |
 | The browser won't draw a slide | "Your browser is camera-shy. Here is a card." |
 
@@ -160,8 +167,9 @@ The See everything page keeps its full list, with the sections renamed in voice.
 - **Copied text** is a humblebrag, built from share-safe fields only:
   > "Thrilled to share my GitHub Wrapped {year} (@{login}) 🚀 I'm {persona}, with a side of {secondary}. Shame score: {score} ({label}). Key achievements: {stat} · {stat} · {stat}. New Year's resolution: {sentence} Agree? #grateful #shipping"
 - **The text for a slide** keeps that opening and sign-off around the slide's heading and its share line: "Humbled to announce: {stat}. {shareLine}". The Reveal's is the one above.
+- **The slideshow's post**, prefilled by "Open LinkedIn →", keeps them too: "I put it on {n} slides, because one humblebrag wasn't enough. I'm {persona}, with a side of {secondary}. Shame score: {score} ({label}). Swipe for the lowlights."
 - **Privacy** (owner's request, 2026-12-21): nothing is asked.
-  - An image shows what its slide shows: the user picked it and is looking at it. Prompts, misspellings, public repo names, pull request titles and commit subjects stay in.
+  - An image, or a page of the slideshow, shows what its slide shows: the user picked it and is looking at it. Prompts, misspellings, public repo names, pull request titles and commit subjects stay in.
   - Except anything from a private repo, which is left out of the image: the pull request card and the fix log go, and their slides close up.
   - The drawn cards and the copied text never have a repo name, a receipt or a quote.
   - The viewer's own handle is on all of them; nobody else's signs one, so a year that isn't the viewer's is unsigned.

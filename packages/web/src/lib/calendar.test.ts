@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSpine, heatLevel, heatThresholds } from './calendar.ts';
+import { buildSpine, calendarRows, heatLevel, heatThresholds } from './calendar.ts';
 
 function days(from: string, n: number, f: (i: number) => number) {
   const out = [];
@@ -39,6 +39,19 @@ test('marks cover days and pack into lanes', () => {
   assert.equal(lane[3], 0);
   assert.equal(m.lanes, 2);
   assert.equal(m.brackets.find((b) => b.n === 2)?.single, true);
+});
+
+test('a year in two rows: whole weeks, every day once, in order', () => {
+  for (const [from, n] of [['2025-12-21', 365], ['2026-01-01', 365], ['2024-01-01', 366]] as const) {
+    const cal = days(from, n, (i) => i);
+    const rows = calendarRows([...cal].reverse(), 27);
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows.flat(), cal);
+    assert.ok(rows.every((r) => buildSpine(r, []).weeks.length <= 27));
+    assert.equal(new Date(`${rows[1][0].date}T00:00:00Z`).getUTCDay(), 0, 'cut at a Sunday');
+  }
+  assert.equal(calendarRows(days('2026-03-01', 90, () => 1), 27).length, 1);
+  assert.deepEqual(calendarRows([], 27), []);
 });
 
 test('empty calendar → empty model', () => {

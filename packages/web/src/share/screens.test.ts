@@ -5,8 +5,9 @@ import type { GitHubStats, Receipt, Testimony } from '../api/types';
 import { publicOnly } from '../lib/imageStats.ts';
 import { pullRequestCard } from '../lib/pullRequestCard.ts';
 import { buildSlides, type Slide } from '../lib/slides.ts';
-import { toShareData } from './data.ts';
-import { choiceFilename, choiceForOffense, choiceId, choiceName, choiceText, FIRST_CHOICE, sharedSlides } from './screens.ts';
+import { slideshowFilename, slideshowText, toShareData } from './data.ts';
+import { choiceFilename, choiceForOffense, choiceId, choiceName, choiceText, FIRST_CHOICE, sharedSlides, slideshowSlides } from './screens.ts';
+import { writePdf } from './pdf.ts';
 import { viewportToPx } from './snapshot.ts';
 import type { ShareChoice } from './types';
 
@@ -63,6 +64,26 @@ test('the copied text: the slide\'s heading and share line, signed, and no repo 
   }
 });
 
+test('the slideshow: every slide in deck order, from the cold open to the badges', () => {
+  const pages = slideshowSlides(slides);
+  assert.deepEqual(pages.map((s) => s.key), slides.slice(0, -1).map((s) => s.key));
+  assert.equal(pages[0].kind, 'intro');
+  assert.equal(pages.at(-1)!.kind, 'badges');
+  assert.equal(slideshowFilename(data), 'github-wrapped-2026.pdf');
+  assert.equal(slideshowFilename({ ...data, label: '2025–26' }), 'github-wrapped-2025-26.pdf');
+});
+
+test('the post for the slideshow: a humblebrag like the copied ones, without a repo name or a quote', () => {
+  const { shame } = sample.github;
+  const text = slideshowText(data, 13);
+  assert.ok(text.startsWith("Thrilled to share my GitHub Wrapped 2026 (@octocat) 🚀 I put it on 13 slides, because one humblebrag wasn't enough. I'm "), text);
+  assert.ok(text.includes(`Shame score: ${shame.score} (${shame.scoreLabel}). Swipe for the lowlights. Agree? #grateful`));
+  assert.match(slideshowText(data, 1), /on 1 slide,/);
+  assert.ok(!slideshowText(toShareData({ ...sample.github, meta: { ...sample.github.meta, isViewer: false } }), 13).includes('@'), "nobody else's handle");
+  for (const r of shame.items.flatMap((i) => i.receipts)) assert.ok(!text.includes(r.label));
+  for (const s of sample.testimony.sightings) assert.ok(!text.includes(s.quote));
+});
+
 // ------------------------------------------------------------ what an image may be drawn from
 
 const SECRET = 'zzprivatezz';
@@ -84,6 +105,12 @@ test('nothing from a private repo reaches the stage, and the slides keep their p
   assert.ok(!JSON.stringify(shown).includes(SECRET));
   const staged = buildSlides({ github: shown, testimony: sample.testimony });
   assert.deepEqual(staged.map((s) => [s.key, s.theme]), slides.map((s) => [s.key, s.theme]));
+
+  // the slideshow's pages are these slides, its only words this post, and its title and author these
+  assert.ok(!JSON.stringify(slideshowSlides(staged)).includes(SECRET));
+  assert.ok(!slideshowText(toShareData(g), 13).includes(SECRET));
+  const pdf = writePdf([], { title: `GitHub Wrapped ${toShareData(g).label}`, author: toShareData(g).handle });
+  assert.ok(!Buffer.from(pdf).includes(SECRET));
 
   // the pull request leaves with its card rather than another one taking its place
   const blink = staged.find((s) => s.kind === 'solo-beat') as Extract<Slide, { kind: 'solo-beat' }>;

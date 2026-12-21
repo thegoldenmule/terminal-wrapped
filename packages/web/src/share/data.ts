@@ -194,12 +194,27 @@ export function shareText(spec: ShareCardSpec, data: ShareData): string {
   return postText(data, parts, charges.some((c) => c.sample));
 }
 
+/** The post that goes with the slideshow. Built like the others: no repo name, no quote. */
+export function slideshowText(data: ShareData, pages: number): string {
+  return postText(data, [
+    `I put it on ${plural(pages, 'slide')}, because one humblebrag wasn't enough`,
+    `I'm ${personaPhrase(data)}`,
+    `Shame score: ${data.score} (${data.scoreLabel})`,
+    'Swipe for the lowlights',
+  ], false);
+}
+
 /** "2025–26" → "2025-26", "Mar–May 2026" → "mar-may-2026" */
 export function labelSlug(label: string): string {
   return label
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'period';
+}
+
+/** github-wrapped-2026.pdf */
+export function slideshowFilename(data: ShareData): string {
+  return `github-wrapped-${labelSlug(data.label)}.pdf`;
 }
 
 /** github-wrapped-2026-summary.png, github-wrapped-2026-offense-ghost-towns.png */

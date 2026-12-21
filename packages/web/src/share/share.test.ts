@@ -15,7 +15,7 @@ import {
   type ShareData,
 } from './data.ts';
 import { CARD_COPY, CARD_SIZES, cardSize, fitText, lowlightEyebrow, layoutCard, MARGIN, opBounds, wrapLines, type Box, type DrawOp, type Font, type Measure } from './layout.ts';
-import { SHARE_COPY } from './copy.ts';
+import { savedWithout, SHARE_COPY, slideshowProgress } from './copy.ts';
 import { contrast, PERSONA_THEME, THEMES, themeFor } from './theme.ts';
 
 /** Conservative fake: caps and digits wide, heavy weights wider. */
@@ -470,11 +470,12 @@ test('voice: no "roast" and no trial words on any card or in the copied text', (
 test('voice: the card chrome is in voice, and the fixed words pass the word checks', () => {
   const fixed = [
     ...Object.values(CARD_COPY), CLEAN_LINE, SAMPLE_NOTE, lowlightEyebrow(1, 18), lowlightEyebrow(4, 18),
-    ...Object.values(SHARE_COPY),
+    ...Object.values(SHARE_COPY), slideshowProgress(4, 12), savedWithout(1), savedWithout(2),
   ];
   assert.equal(SHARE_COPY.download, 'Save image');
   assert.equal(SHARE_COPY.copyText, 'Copy the humblebrag');
   assert.equal(SHARE_COPY.copied, 'Copied. No take-backs.');
+  assert.equal(slideshowProgress(4, 12), 'Slide 4 of 12…');
   for (const t of fixed) {
     assert.ok(!BANNED_RE.test(t), `"${t.match(BANNED_RE)?.[0]}" in ${t}`);
     assert.ok(!ROAST_RE.test(t), t);

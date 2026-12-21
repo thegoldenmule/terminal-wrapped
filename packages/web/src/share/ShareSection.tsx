@@ -6,18 +6,32 @@
  * The preview is the file itself (studio.ts), so what is saved is what is shown. Nothing is made
  * until the section is near the screen; then the chosen picture first and the thumbnails after it,
  * one at a time.
+ *
+ * "LinkedIn slideshow" saves the whole deck as one PDF, and says how to post it: LinkedIn takes a
+ * document only from the person's own hands. It says which slide it is on, and leaving here stops it.
  */
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { PRIMARY, SECONDARY } from '../components/deck/styles';
+import { linkedInShareUrl } from '../lib/linkedInShare';
 import { themeVars } from '../lib/palette';
-import { SHARE_COPY } from './copy.ts';
+import { savedWithout, SHARE_COPY, slideshowProgress } from './copy.ts';
+import { slideshowFilename, slideshowText } from './data.ts';
 import { cardTheme } from './layout.ts';
 import { choiceFilename, choiceId, choiceName, choiceText, sharedSlides } from './screens.ts';
 import type { Picture, Studio } from './studio';
 import type { ShareChoice } from './types';
 
-const COMPACT = 'max-sm:px-4 max-sm:text-sm';
+const COMPACT = 'max-sm:px-1 max-sm:text-[0.8125rem] max-sm:leading-tight';
+
+function saveAs(url: string, name: string): void {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 function canCopyImage(): boolean {
   return typeof window.ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
@@ -47,7 +61,7 @@ export interface ShareSectionProps {
 export function ShareSection({ studio, first, around }: ShareSectionProps) {
   const [asked, setAsked] = useState(first);
   const [choice, setChoice] = useState(first);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<ReactNode>('');
   if (asked !== first) {
     setAsked(first);
     setChoice(first);
@@ -103,12 +117,7 @@ export function ShareSection({ studio, first, around }: ShareSectionProps) {
 
   const download = () => {
     if (!picture) return;
-    const a = document.createElement('a');
-    a.href = picture.url;
-    a.download = choiceFilename(choice, slides, data);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    saveAs(picture.url, choiceFilename(choice, slides, data));
     setStatus(SHARE_COPY.saved);
   };
   const copyImage = async () => {
@@ -126,6 +135,51 @@ export function ShareSection({ studio, first, around }: ShareSectionProps) {
     } catch {
       setStatus(SHARE_COPY.copyFailed);
     }
+  };
+
+  /** the slideshow being made: which page it is on */
+  const [progress, setProgress] = useState<{ page: number; of: number } | null>(null);
+  const making = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      making.current?.abort();
+      making.current = null;
+    },
+    [studio],
+  );
+  const saveSlideshow = async () => {
+    if (making.current) return;
+    const mine = new AbortController();
+    making.current = mine;
+    setStatus('');
+    let said: ReactNode;
+    try {
+      const { pdf, pages, missing } = await studio.slideshow((page, of) => setProgress({ page, of }), mine.signal);
+      const url = URL.createObjectURL(pdf);
+      saveAs(url, slideshowFilename(data));
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      said = (
+        <>
+          {missing > 0 ? savedWithout(missing) : SHARE_COPY.slideshowSaved} {SHARE_COPY.slideshowNext}{' '}
+          <a
+            href={linkedInShareUrl(slideshowText(data, pages))}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${SHARE_COPY.openLinkedIn} (opens in new tab)`}
+            className="focus-ring whitespace-nowrap rounded-sm text-fg underline underline-offset-4"
+          >
+            {SHARE_COPY.openLinkedIn} <span aria-hidden="true">→</span>
+          </a>
+        </>
+      );
+    } catch (error) {
+      if (mine.signal.aborted) return;
+      console.warn('[github-wrapped] no slideshow:', error);
+      said = SHARE_COPY.slideshowFailed;
+    }
+    making.current = null;
+    setProgress(null);
+    setStatus(said);
   };
 
   /** The colour a picture will have, until it is there. */
@@ -179,21 +233,29 @@ export function ShareSection({ studio, first, around }: ShareSectionProps) {
         </div>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:mt-3 sm:gap-3">
+      {/* two files, then two copies: two rows of two on a phone */}
+      <div className="mt-2 grid w-full max-w-sm grid-cols-2 gap-2 sm:mt-3 sm:flex sm:w-auto sm:max-w-none sm:flex-wrap sm:justify-center sm:gap-3">
         <button type="button" onClick={download} className={`${PRIMARY} ${COMPACT}`}>
           {SHARE_COPY.download}
+        </button>
+        <button type="button" onClick={saveSlideshow} aria-disabled={!!progress} className={`${SECONDARY} ${COMPACT} ${progress ? 'cursor-progress' : ''}`}>
+          {/* its own words hold its width, so the count moves nothing */}
+          <span className="grid justify-items-center tabular-nums [&>*]:[grid-area:1/1]">
+            <span className={progress ? 'invisible' : ''}>{SHARE_COPY.slideshow}</span>
+            {progress && <span>{slideshowProgress(progress.page, progress.of)}</span>}
+          </span>
         </button>
         {canCopyImage() && (
           <button type="button" onClick={copyImage} className={`${SECONDARY} ${COMPACT}`}>
             {SHARE_COPY.copyImage}
           </button>
         )}
-        <button type="button" onClick={copyText} className={`${SECONDARY} ${COMPACT}`}>
+        <button type="button" onClick={copyText} className={`${SECONDARY} ${COMPACT} max-sm:last:odd:col-span-2`}>
           {SHARE_COPY.copyText}
         </button>
       </div>
-      {/* always one line tall, so a message never moves anything */}
-      <p className="mt-2 h-5 text-center text-sm font-semibold leading-5 text-muted" role="status" aria-live="polite">
+      {/* always as tall as its longest message, so none moves anything */}
+      <p className="mt-2 min-h-10 text-balance text-center text-sm font-semibold leading-5 text-muted lg:min-h-5" role="status" aria-live="polite">
         {status || (picture?.standIn ? SHARE_COPY.standIn : '')}
       </p>
     </div>

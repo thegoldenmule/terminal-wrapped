@@ -1,4 +1,4 @@
-/* The stage's page (stage.ts marks its body): the slides without what only makes sense live. */
+/* The stage's page (stage.ts marks its body "image" or "page"): the slides without what only makes sense live. */
 
 body[data-stage] :is(button:not(.badge-button), .live-only, .class-card-face:not(.class-card-front)) {
   display: none !important;
@@ -17,6 +17,7 @@ body[data-stage] .class-card[data-turned] .class-card-badges {
 body[data-stage] * {
   animation: none !important;
   transition: none !important;
+  scrollbar-width: none;
 }
 
 /* "GitHub Wrapped 2026 · @octocat", clear of the slide's own padding */
@@ -30,4 +31,48 @@ body[data-stage] * {
   font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.5rem;
+}
+
+/* ------------------------------------------------------------ a page of the slideshow: tall, and read on a phone */
+
+/* no header and no buttons to stay clear of, only the line at the foot */
+body[data-stage='page'] .slide-column {
+  padding: 2.5rem 1.5rem 3.75rem;
+}
+body[data-stage='page'] .stage-foot {
+  bottom: 1.25rem;
+  font-size: 1rem;
+}
+/* the small print, still legible at a phone's width */
+body[data-stage='page'] :is(.slide-column .text-xs, [data-fix-loop] li p:first-child:not(:only-child)) {
+  font-size: 0.875rem;
+}
+body[data-stage='page'] [data-fix-loop] :is(li p:only-child, li p:last-child > span) {
+  font-size: 0.9375rem;
+}
+/* what the year's two halves are called, and the room between them */
+body[data-stage='page'] [data-slide='episodes'] figure {
+  margin-top: 0.75rem;
+}
+body[data-stage='page'] [data-slide='episodes'] figure [aria-hidden] {
+  font-size: 0.8125rem;
+}
+/* the title on two lines, so the pull request fits under it */
+body[data-stage='page'] [data-slide='solo-blink-merge'] h2 {
+  font-size: 2.9rem;
+}
+/* each stamp beside its practice, as on a wide screen */
+body[data-stage='page'] [data-slide='theme-rules'] li {
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+}
+body[data-stage='page'] [data-slide='theme-rules'] li > :last-child {
+  grid-column: auto;
+  justify-self: end;
+}
+/* the cloud and the card take the room the header and the buttons left */
+body[data-stage='page'] [data-slide='misspellings'] .slide-column > div > :first-child {
+  height: calc(100dvh - 16.5rem);
+}
+body[data-stage='page'] .class-card {
+  width: min(100vw - 1.75rem, (100dvh - 7rem) / 1.42);
 }

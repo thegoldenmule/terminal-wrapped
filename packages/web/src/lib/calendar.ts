@@ -153,6 +153,20 @@ export function buildSpine(days: DayCount[], marks: SpineMark[]): SpineModel {
   return { weeks, months: spacedMonths, brackets, lanes: laneEnds.length, total, activeDays };
 }
 
+/** The calendar cut into rows of whole weeks, as even as can be, none longer than `maxWeeks`. */
+export function calendarRows(days: DayCount[], maxWeeks: number): DayCount[][] {
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  if (sorted.length === 0) return [];
+  const start = parse(sorted[0].date);
+  start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+  const weekOf = (d: DayCount) => Math.floor((parse(d.date).getTime() - start.getTime()) / (7 * 86_400_000));
+  const weeks = weekOf(sorted[sorted.length - 1]) + 1;
+  const perRow = Math.ceil(weeks / Math.ceil(weeks / maxWeeks));
+  const rows: DayCount[][] = [];
+  for (const d of sorted) (rows[Math.floor(weekOf(d) / perRow)] ??= []).push(d);
+  return rows.filter(Boolean);
+}
+
 /**
  * The busiest days that together hold at least half of all contributions, busiest first (ties go
  * to the earlier day). Empty when nothing was contributed. The Episodes slide lights these.

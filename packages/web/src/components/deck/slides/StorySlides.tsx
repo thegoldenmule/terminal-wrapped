@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import type { GitHubStats } from '../../../api/types';
 import type { Announcement } from '../../../lib/announcement';
-import { busiestDays } from '../../../lib/calendar';
+import { busiestDays, calendarRows } from '../../../lib/calendar';
 import { splitHeadline } from '../../../lib/charges';
 import { COPY, notViewerLine } from '../../../lib/copy';
 import { Footnote } from '../../evidence/Footnote';
@@ -86,7 +86,7 @@ export function IntroSlide({ github, headingId, onStart }: { github?: GitHubStat
           {notViewerLine(github.meta.login)}
         </Reveal>
       )}
-      <Reveal className="mt-9">
+      <Reveal className="live-only mt-9">
         <button type="button" onClick={onStart} className={PRIMARY}>
           {COPY.start} <span aria-hidden="true">→</span>
         </button>
@@ -129,7 +129,11 @@ export function ConnectSlide({ headingId, hasClaude, hasNotes }: { headingId: st
   );
 }
 
-export function EpisodesSlide({ github, headingId }: { github: GitHubStats; headingId: string }) {
+/** Half a year, and as large as its days can be, across a page of the slideshow. */
+const PAGE_ROW = { weeks: 27, cell: 11 };
+
+/** `page`: for the slideshow, where nothing scrolls, so the calendar is cut into rows that fit. */
+export function EpisodesSlide({ github, headingId, page = false }: { github: GitHubStats; headingId: string; page?: boolean }) {
   const { opening } = github.story;
   const lit = useMemo(() => busiestDays(github.calendar), [github.calendar]);
   const sampled = opening.basis === 'sample';
@@ -143,7 +147,13 @@ export function EpisodesSlide({ github, headingId }: { github: GitHubStats; head
       )}
       {github.calendar.length > 0 && (
         <Reveal className="mt-8 min-w-0">
-          <CalendarSpine calendar={github.calendar} marks={[]} period={github.meta.period} lit={lit} bare />
+          {page ? (
+            calendarRows(github.calendar, PAGE_ROW.weeks).map((days) => (
+              <CalendarSpine key={days[0].date} calendar={days} marks={[]} period={github.meta.period} lit={lit} bare cell={PAGE_ROW.cell} />
+            ))
+          ) : (
+            <CalendarSpine calendar={github.calendar} marks={[]} period={github.meta.period} lit={lit} bare />
+          )}
         </Reveal>
       )}
       {sampled && (

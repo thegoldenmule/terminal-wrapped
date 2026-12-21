@@ -7,6 +7,10 @@
  * The frame has its own window, so a slide's breakpoints, vw/vh and measurements all come out for the
  * frame's size, whatever the user's screen. In here reduced motion is always on, which every slide
  * answers with its finished state.
+ *
+ * The frame's `data-slide-stage` says what for: "image", or "page" for the slideshow. A page has no
+ * scrollbar to fall back on, so a slide with too much for one gets a larger window of the same shape
+ * and comes out a little smaller.
  */
 
 import { createElement } from 'react';
@@ -33,6 +37,12 @@ async function settled(): Promise<void> {
   }
 }
 
+/** How much wider a page's window gets at a time, and at most, in CSS px. */
+const WIDEN = 30;
+const WIDEST = 780;
+
+const overflows = () => [...document.querySelectorAll('.slide-scroll')].some((el) => el.scrollHeight > el.clientHeight + 1);
+
 export function openStage(root: HTMLElement): void {
   const matchMedia = window.matchMedia.bind(window);
   window.matchMedia = (query) => {
@@ -40,11 +50,21 @@ export function openStage(root: HTMLElement): void {
     const always = matchMedia('all');
     return query.includes('no-preference') ? matchMedia('not all') : always;
   };
-  document.body.dataset.stage = '';
+  const frame = window.frameElement as HTMLIFrameElement;
+  const page = frame.dataset.slideStage === 'page';
+  document.body.dataset.stage = frame.dataset.slideStage;
   const react = createRoot(root);
+  const { innerWidth, innerHeight } = window;
+  const resize = (width: number) => {
+    frame.style.width = `${width}px`;
+    frame.style.height = `${Math.round((width * innerHeight) / innerWidth)}px`;
+  };
   (window as StageWindow).photograph = async (job) => {
-    flushSync(() => react.render(createElement(StageSlide, { key: job.slide.key, ...job })));
-    await settled();
-    return snapshot(document);
+    for (let width = innerWidth; ; width += WIDEN) {
+      if (page) resize(width);
+      flushSync(() => react.render(createElement(StageSlide, { key: `${job.slide.key} ${width}`, ...job, page })));
+      await settled();
+      if (!page || width + WIDEN > WIDEST || !overflows()) return snapshot(document);
+    }
   };
 }

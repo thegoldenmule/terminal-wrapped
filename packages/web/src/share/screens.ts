@@ -17,6 +17,11 @@ export function sharedSlides(slides: readonly Slide[]): Slide[] {
   return slides.filter((s) => !NOT_SHARED.has(s.kind));
 }
 
+/** The slideshow's pages: the same slides, opened by the cold open. */
+export function slideshowSlides(slides: readonly Slide[]): Slide[] {
+  return slides.filter((s) => s.kind === 'intro' || !NOT_SHARED.has(s.kind));
+}
+
 /** The Reveal, for as long as nothing else was asked for. */
 export const FIRST_CHOICE: ShareChoice = { card: 'slide', key: 'reveal' };
 

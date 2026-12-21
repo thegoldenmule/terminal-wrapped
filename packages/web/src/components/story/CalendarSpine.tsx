@@ -19,11 +19,11 @@ export interface CalendarSpineProps {
   lit?: ReadonlySet<string>;
   /** hide the Less/More legend and the mark list */
   bare?: boolean;
+  /** a day's size in px */
+  cell?: number;
 }
 
-const CELL = 14;
 const GAP = 3;
-const COL = CELL + GAP;
 const LANE = 22;
 const HEAT_MIX = [0, 30, 55, 80, 100] as const;
 const heat = (level: number) =>
@@ -34,7 +34,8 @@ function spanDays(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 }
 
-export function CalendarSpine({ calendar, marks, period, lit, bare = false }: CalendarSpineProps) {
+export function CalendarSpine({ calendar, marks, period, lit, bare = false, cell: CELL = 14 }: CalendarSpineProps) {
+  const COL = CELL + GAP;
   const model = useMemo(() => buildSpine(calendar, marks), [calendar, marks]);
   const scroller = useRef<HTMLDivElement>(null);
 

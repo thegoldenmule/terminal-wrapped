@@ -13,16 +13,19 @@ export interface StageJob {
   testimony?: Testimony;
   /** "GitHub Wrapped 2026 · @octocat" */
   foot: string;
+  /** a page of the slideshow, not an image */
+  page?: boolean;
 }
 
 const noop = () => {};
 
-export function StageSlide({ slide, index, github, testimony, foot }: StageJob) {
+export function StageSlide({ slide, index, github, testimony, foot, page }: StageJob) {
   const headingId = headingIdFor(slide);
   return (
     <SlideFrame slideKey={slide.key} theme={slide.theme} headingId={headingId} index={index} dir={1} wide={isWide(slide)}>
-      <SlideContent slide={slide} headingId={headingId} ctx={{ github, testimony, onNext: noop, onPrev: noop, onBrag: noop }} />
-      <p className="stage-foot">{foot}</p>
+      <SlideContent slide={slide} headingId={headingId} ctx={{ github, testimony, onNext: noop, onPrev: noop, onBrag: noop, page }} />
+      {/* the cold open says it already, larger */}
+      {slide.kind !== 'intro' && <p className="stage-foot">{foot}</p>}
     </SlideFrame>
   );
 }

@@ -1,7 +1,9 @@
 /**
- * The two things the deck shares on LinkedIn: the Announcement's post and the misspellings
- * achievement. Their composer URLs are the page's only external links that don't come from
- * Receipt.url. Fixed copy and the merge count only: no repo names, no handle, nothing quoted.
+ * What the deck shares on LinkedIn: the Announcement's post, the misspellings achievement, and the
+ * post for the slideshow (share/data.ts, `slideshowText`). Their composer URLs are the page's only
+ * external links that don't come from Receipt.url. The first two are fixed copy and the merge count
+ * only; the slideshow's is a humblebrag like the copied ones, so it has the viewer's own handle. No
+ * repo names and nothing quoted in any of them.
  * Pure (runs under node --test).
  */
 

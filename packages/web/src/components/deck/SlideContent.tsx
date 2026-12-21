@@ -25,6 +25,8 @@ export interface SlideContext {
   onBrag(): void;
   /** what the Share slide needs; absent on the stage, which never shows it */
   share?: { studio: Studio; first: ShareChoice };
+  /** on the stage, for a page of the slideshow: tall, and nothing on it can scroll */
+  page?: boolean;
 }
 
 export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingId: string; ctx: SlideContext }) {
@@ -42,7 +44,7 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
   if (!github) return null;
   switch (slide.kind) {
     case 'episodes':
-      return <EpisodesSlide github={github} headingId={headingId} />;
+      return <EpisodesSlide github={github} headingId={headingId} page={ctx.page} />;
     case 'announcement':
       return <AnnouncementSlide post={slide.post} login={github.meta.login} headingId={headingId} />;
     case 'solo':
