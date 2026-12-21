@@ -1,11 +1,11 @@
 /**
  * MonthlyContributions and MonthlyPrCounts: one call each, one alias per story month.
- * Contribution windows are day-granular (local midnight to end of local day), so a same-day
- * rerun is served from the cache.
+ * Windows are day-granular, so a same-day rerun is served from the cache, and never share a day,
+ * so the months add up to the period.
  */
 import { normMonthlyPrsGql, normMonthsGql } from '../normalize';
 import { monthlyContributionsQuery, monthlyPrCountsQuery } from '../queries';
-import type { PeriodMonth } from '../range';
+import { contributionWindow, qRange, type PeriodMonth } from '../range';
 import { addWarnings, makeSingleFetcher, type Fetcher, type FetchCtx } from './core';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -13,8 +13,9 @@ import { addWarnings, makeSingleFetcher, type Fetcher, type FetchCtx } from './c
 export function monthlyContributionVars(login: string, months: PeriodMonth[]): Record<string, string> {
   const vars: Record<string, string> = { login };
   months.forEach((m, i) => {
-    vars[`f${i}`] = m.from.toISOString();
-    vars[`t${i}`] = m.to.toISOString();
+    const w = contributionWindow(m);
+    vars[`f${i}`] = w.from;
+    vars[`t${i}`] = w.to;
   });
   return vars;
 }
@@ -22,7 +23,7 @@ export function monthlyContributionVars(login: string, months: PeriodMonth[]): R
 export function monthlyPrVars(login: string, months: PeriodMonth[]): Record<string, string> {
   const vars: Record<string, string> = {};
   months.forEach((m, i) => {
-    const r = `${m.fromYmd}..${m.toYmd}`;
+    const r = qRange(m);
     vars[`o${i}`] = `is:pr author:${login} created:${r}`;
     vars[`g${i}`] = `is:pr author:${login} is:merged merged:${r}`;
   });

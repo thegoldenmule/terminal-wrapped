@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createLogger } from '../../util/logger';
 import { LOGIN, makeCtx, NOW } from '../__fixtures__/factories';
 import { aggregate } from '../aggregate';
-import { periodMonths, resolveGitHubRange, sampleWindows, ymd } from '../range';
+import { periodMonths, qRange, resolveGitHubRange, sampleWindows, ymd } from '../range';
 import { GhCallError } from '../runner/errors';
 import { createFixtureRunner, searchCommitsResponse, searchNodesResponse, type FixtureMap } from '../runner/fixtureRunner';
 import type { GhRunner } from '../types';
@@ -51,7 +51,7 @@ function recording(inner: GhRunner): { runner: GhRunner; calls: Call[] } {
 
 /** Index of the sampling window a `created:A..B` / `author-date:A..B` query targets. */
 function windowOf(q: unknown): number {
-  const m = /(?:created|author-date):(\d{4}-\d{2}-\d{2})\.\./.exec(String(q));
+  const m = /(?:created|author-date):(\d{4}-\d{2}-\d{2})T[\d:]+Z\.\./.exec(String(q));
   return m ? windows.findIndex((w) => ymd(w.from) === m[1]) : -1;
 }
 
@@ -328,8 +328,48 @@ test('cache keys are day-granular: a same-day rerun sends the same variables', (
   const evening = resolveGitHubRange({}, new Date('2026-12-20T23:40:00Z'));
   const ctx = (r: typeof range) => ({ login: LOGIN, range: r });
   assert.deepEqual(profileVars(ctx(morning)), profileVars(ctx(evening)));
-  assert.equal(profileVars(ctx(morning)).to, '2026-12-20T23:59:59.000Z', 'end of the local day');
+  assert.equal(profileVars(ctx(morning)).to, '2026-12-20T23:59:59Z', 'end of the day');
   assert.deepEqual(monthlyContributionVars(LOGIN, periodMonths(morning)), monthlyContributionVars(LOGIN, periodMonths(evening)));
+});
+
+test('contribution windows never share a day, west or east of Greenwich', () => {
+  const tz = process.env.TZ;
+  try {
+    for (const zone of ['America/Chicago', 'Asia/Tokyo', 'UTC']) {
+      process.env.TZ = zone;
+      const r = resolveGitHubRange({}, new Date('2026-12-20T18:00:00Z'));
+      const months = periodMonths(r);
+      const vars = monthlyContributionVars(LOGIN, months);
+      const days = months.map((_, i) => [vars[`f${i}`].slice(0, 10), vars[`t${i}`].slice(0, 10)]);
+      days.forEach(([from, to], i) => {
+        // GitHub counts the UTC dates of both ends whole
+        assert.deepEqual([from, to], [months[i].fromYmd, months[i].toYmd], `${zone} month ${i}`);
+        if (i) assert.ok(from > days[i - 1][1], `${zone}: ${from} is counted once`);
+      });
+      const profile = profileVars({ login: LOGIN, range: r });
+      assert.equal(String(profile.from).slice(0, 10), days[0][0]);
+      assert.equal(String(profile.to).slice(0, 10), days[days.length - 1][1]);
+    }
+    process.env.TZ = 'America/Chicago';
+    const local = { from: new Date(2026, 5, 1), to: new Date(2026, 5, 30, 12) };
+    assert.equal(qRange(local), '2026-06-01T05:00:00Z..2026-07-01T04:59:59Z', 'searches cover whole local days');
+  } finally {
+    process.env.TZ = tz;
+  }
+});
+
+test('a count GitHub did not answer is unknown, not zero, and has no stand-in', async () => {
+  const counts = load('graphql/Counts.page1.json');
+  counts.data.prsMerged = null;
+  counts.data.prsOpened = null;
+  const map = fixtureMap({ months: undefined });
+  map.graphql!.Counts = { ...counts, errors: [{ type: 'SOMETHING', message: 'timeout' }] };
+  const res = await fetchDataset(createFixtureRunner(map, { maxCalls: 60 }), opts);
+  assert.ok(res.dataset.counts && !('prsMerged' in res.dataset.counts));
+  const { totals } = aggregate(res.dataset, makeCtx(res.dataset));
+  assert.equal(totals.prsMerged, null);
+  assert.equal(totals.prsOpened, null, 'the contributions count leaves out private repos, so it is no substitute');
+  assert.equal(typeof totals.prsClosedUnmerged, 'number');
 });
 
 test('GraphQL unavailable -> REST fallback: 4 windows, null months/words, no fake zeros', async () => {
@@ -362,7 +402,7 @@ test('GraphQL unavailable -> REST fallback: 4 windows, null months/words, no fak
         if (q.includes('is:issue')) return { total_count: 1, items: [searchItem({ number: 5, html_url: 'https://github.com/acme/api/issues/5', pull_request: undefined, state: 'closed', state_reason: 'not_planned' })] };
         if (q.includes('reviewed-by')) return { total_count: 1, items: [searchItem({ number: 9, user: { login: 'alice' }, html_url: 'https://github.com/acme/api/pull/9' })] };
         if (q.includes('is:open')) return { total_count: 0, items: [] };
-        if (!q.includes('created:2026-10-01')) return { total_count: 0, items: [] };
+        if (!q.includes('created:2026-10-01T00:00:00Z')) return { total_count: 0, items: [] };
         return { total_count: 2, items: [searchItem({}), searchItem({ number: 2, html_url: 'https://github.com/octocat/secret/pull/2', repository_url: 'https://api.github.com/repos/octocat/secret' })] };
       },
       'repos/acme/api/pulls/9': { additions: 900, deletions: 340, changed_files: 20, merged_by: { login: 'alice' }, base: { repo: { private: false, language: 'TypeScript' } } },

@@ -13,11 +13,12 @@ export function aggregate(ds: GitHubDataset, ctx: DetectorContext): Pick<GitHubS
     totals: {
       contributions: c?.total ?? null,
       commits: c?.commits ?? null,
-      prsOpened: n?.prsOpened ?? c?.prs ?? null,
+      // No fallback to the contributions counts: they leave out what GitHub won't name (private repos).
+      prsOpened: n?.prsOpened ?? null,
       prsMerged: n?.prsMerged ?? null,
       prsClosedUnmerged: n?.prsClosedUnmerged ?? null,
-      reviewsGiven: c?.reviews ?? null,
-      issuesOpened: n?.issuesOpened ?? c?.issues ?? null,
+      reviewsGiven: c && !c.restricted ? c.reviews : null,
+      issuesOpened: n?.issuesOpened ?? null,
       restrictedContributions: c?.restricted ?? null,
     },
     calendar: (c?.calendar ?? []).filter((d) => d.date >= from && d.date <= to).map(({ date, count }) => ({ date, count })),

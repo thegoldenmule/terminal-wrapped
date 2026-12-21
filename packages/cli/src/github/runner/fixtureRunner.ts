@@ -78,11 +78,11 @@ const FIXTURE_RATE = { cost: 1, remaining: 4900, resetAt: '2026-12-20T13:00:00Z'
 /** A search response over `nodes`, as GitHub would page it. */
 export function searchNodesResponse(nodes: unknown[], vars: Record<string, unknown>): unknown {
   const q = String(vars.q ?? '');
-  const m = /\bcreated:(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})/.exec(q);
+  const m = rangeDays(q, '\\bcreated:');
   const day = (iso: string) => formatLocalDate(new Date(iso));
   const list = (nodes as any[])
     .filter((n) => n && typeof n === 'object' && typeof n.createdAt === 'string')
-    .filter((n) => !m || (day(n.createdAt) >= m[1] && day(n.createdAt) <= m[2]))
+    .filter((n) => !m || (day(n.createdAt) >= m[0] && day(n.createdAt) <= m[1]))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const cursor = typeof vars.after === 'string' ? /cursor:(\d+)/.exec(vars.after) : null;
   const offset = cursor ? Number(cursor[1]) : 0;
@@ -134,16 +134,25 @@ function spanShare(months: FixtureMonth[], a: string, b: string): number {
   return overlap({ from: months[0].from, to: months[months.length - 1].to }, a, b);
 }
 
-const RANGE_RE = /(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})/;
 const localDay = (iso: unknown) => formatLocalDate(new Date(String(iso)));
+/** The day a contributionsCollection from/to names: GitHub keeps only its UTC date. */
+const utcDay = (iso: unknown) => new Date(String(iso)).toISOString().slice(0, 10);
+
+/** First "A..B" after `qualifier` as local days, inclusive. A and B are dates or instants. */
+function rangeDays(q: unknown, qualifier = ''): [string, string] | null {
+  const m = new RegExp(`${qualifier}(\\d{4}-\\d{2}-\\d{2}(?:T[\\d:]+Z)?)\\.\\.(\\d{4}-\\d{2}-\\d{2}(?:T[\\d:]+Z)?)`).exec(String(q ?? ''));
+  if (!m) return null;
+  const day = (s: string) => (s.includes('T') ? localDay(s) : s);
+  return [day(m[1]), day(m[2])];
+}
 
 /** Make a GraphQL fixture body answer for the requested dates. Unknown ops pass through. */
 export function periodAware(op: string, body: unknown, vars: Record<string, unknown>, months: FixtureMonth[]): unknown {
   if (op === 'MonthlyContributions') {
     const user: Record<string, unknown> = {};
     for (let i = 0; typeof vars[`f${i}`] === 'string'; i++) {
-      const a = localDay(vars[`f${i}`]);
-      const b = localDay(vars[`t${i}`]);
+      const a = utcDay(vars[`f${i}`]);
+      const b = utcDay(vars[`t${i}`]);
       const best = [...months].sort((x, y) => overlap(y, a, b) - overlap(x, a, b))[0];
       const share = best ? overlap(best, a, b) : 0;
       user[`m${i}`] = {
@@ -159,16 +168,16 @@ export function periodAware(op: string, body: unknown, vars: Record<string, unkn
   if (op === 'MonthlyPrCounts') {
     const data: Record<string, unknown> = { rateLimit: FIXTURE_RATE };
     for (const [k, q] of Object.entries(vars)) {
-      const r = RANGE_RE.exec(String(q));
+      const r = rangeDays(q);
       if (!r) continue;
-      data[k] = { issueCount: sumMonths(months, r[1], r[2], (m) => (k.startsWith('g') ? m.merged : m.opened)) };
+      data[k] = { issueCount: sumMonths(months, r[0], r[1], (m) => (k.startsWith('g') ? m.merged : m.opened)) };
     }
     return { data };
   }
   const out = JSON.parse(JSON.stringify(body ?? null));
   if (op === 'Profile' && out?.data?.user?.contributionsCollection && typeof vars.from === 'string') {
-    const a = localDay(vars.from);
-    const b = localDay(vars.to);
+    const a = utcDay(vars.from);
+    const b = utcDay(vars.to);
     const share = spanShare(months, a, b);
     const cc = out.data.user.contributionsCollection;
     const cal = cc.contributionCalendar ?? { weeks: [] };
@@ -186,11 +195,11 @@ export function periodAware(op: string, body: unknown, vars: Record<string, unkn
     return out;
   }
   if (op === 'Counts' && out?.data) {
-    const r = RANGE_RE.exec(String(vars.prsOpened ?? ''));
+    const r = rangeDays(vars.prsOpened);
     if (!r) return out;
-    const share = spanShare(months, r[1], r[2]);
-    out.data.prsOpened = { issueCount: sumMonths(months, r[1], r[2], (m) => m.opened) };
-    out.data.prsMerged = { issueCount: sumMonths(months, r[1], r[2], (m) => m.merged) };
+    const share = spanShare(months, r[0], r[1]);
+    out.data.prsOpened = { issueCount: sumMonths(months, r[0], r[1], (m) => m.opened) };
+    out.data.prsMerged = { issueCount: sumMonths(months, r[0], r[1], (m) => m.merged) };
     for (const k of ['prsClosedUnmerged', 'issuesOpened', 'issuesNotPlanned', 'ignoredClosed']) {
       if (typeof out.data[k]?.issueCount === 'number') out.data[k] = { issueCount: Math.round(out.data[k].issueCount * share) };
     }
@@ -202,7 +211,7 @@ export function periodAware(op: string, body: unknown, vars: Record<string, unkn
 /** A search/commits response over `items`: author-date range, then leading words, newest first. */
 export function searchCommitsResponse(items: unknown[], params: Record<string, string | number>, months?: FixtureMonth[]): unknown {
   const q = String(params.q ?? '');
-  const m = /\bauthor-date:(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})/.exec(q);
+  const m = rangeDays(q, '\\bauthor-date:');
   const words: string[] = [];
   for (const tok of q.split(/\s+/).filter(Boolean)) {
     if (tok.includes(':')) break;
@@ -211,7 +220,7 @@ export function searchCommitsResponse(items: unknown[], params: Record<string, s
   const date = (it: any): string => String(it?.commit?.author?.date ?? '');
   const list = (items as any[])
     .filter((it) => it && date(it))
-    .filter((it) => !m || (date(it).slice(0, 10) >= m[1] && date(it).slice(0, 10) <= m[2]))
+    .filter((it) => !m || (date(it).slice(0, 10) >= m[0] && date(it).slice(0, 10) <= m[1]))
     .filter((it) => words.every((w) => !w || new RegExp(`\\b${w}\\b`, 'i').test(String(it?.commit?.message ?? ''))))
     .sort((a, b) => Date.parse(date(b)) - Date.parse(date(a)));
   const perPage = Math.max(1, Number(params.per_page) || 30);
@@ -219,8 +228,8 @@ export function searchCommitsResponse(items: unknown[], params: Record<string, s
   // The sample is a slice of a bigger year: report that year's total for the same dates.
   let hint = 0;
   if (months?.length && words.length <= 1) {
-    const a = m ? m[1] : months[0].from;
-    const b = m ? m[2] : months[months.length - 1].to;
+    const a = m ? m[0] : months[0].from;
+    const b = m ? m[1] : months[months.length - 1].to;
     hint = sumMonths(months, a, b, (mo) => (words.length ? mo.words[words[0]] ?? 0 : mo.commits));
   }
   const total = Math.max(list.length, hint);

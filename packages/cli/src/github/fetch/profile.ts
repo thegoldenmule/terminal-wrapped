@@ -1,7 +1,7 @@
 /** Profile op: user + contributionsCollection + repos page 1; Repos op for extra (older) pages. */
 import { normContributionsGql, normRepoGql } from '../normalize';
 import { PROFILE_QUERY, REPOS_QUERY } from '../queries';
-import { endOfDay } from '../range';
+import { contributionWindow } from '../range';
 import { addWarnings, fmtN, makeSingleFetcher, type Fetcher, type FetchCtx } from './core';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -12,14 +12,9 @@ export interface ProfileState {
   reposTotal?: number;
 }
 
-/** Day-granular contribution window: local midnight .. end of the last local day. */
+/** Day-granular contribution window: the period's days, both ends included. */
 export function profileVars(ctx: Pick<FetchCtx, 'login' | 'range'>): Record<string, unknown> {
-  return {
-    login: ctx.login,
-    from: ctx.range.from.toISOString(),
-    to: endOfDay(ctx.range.to).toISOString(),
-    after: null,
-  };
+  return { login: ctx.login, ...contributionWindow(ctx.range), after: null };
 }
 
 export function createProfileFetcher(ctx: FetchCtx, state: ProfileState): Fetcher {

@@ -90,9 +90,28 @@ function periodLabel(from: Date, to: Date, days: number): string {
 /** YYYY-MM-DD in local time (search qualifiers). */
 export const ymd = formatLocalDate;
 
-/** Search qualifier range: "2025-12-20..2026-12-20" */
+const isoSeconds = (d: Date) => `${d.toISOString().slice(0, 19)}Z`;
+
+/**
+ * Search qualifier range: whole local days, as instants ("2025-12-20T06:00:00Z..2026-12-21T05:59:59Z").
+ * GitHub reads a bare date as a UTC day, which would move every evening west of Greenwich to the
+ * next day. Day-granular, so same-day reruns share cache keys.
+ */
 export function qRange(r: { from: Date; to: Date }): string {
-  return `${ymd(r.from)}..${ymd(r.to)}`;
+  return `${isoSeconds(startOfDay(r.from))}..${isoSeconds(endOfDay(r.to))}`;
+}
+
+/** Search qualifier value for the start of the period: "2025-12-20T06:00:00Z" */
+export function qFrom(r: { from: Date }): string {
+  return isoSeconds(startOfDay(r.from));
+}
+
+/**
+ * contributionsCollection from/to. GitHub keeps only the UTC date of each and counts both days
+ * whole, so these are the period's dates in UTC; local midnights would add a day at one end.
+ */
+export function contributionWindow(r: { from: Date; to: Date }): { from: string; to: string } {
+  return { from: `${ymd(r.from)}T00:00:00Z`, to: `${ymd(r.to)}T23:59:59Z` };
 }
 
 export function inRange(iso: string | undefined, r: { from: Date; to: Date }): boolean {

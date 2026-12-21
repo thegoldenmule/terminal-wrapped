@@ -1,12 +1,12 @@
 /** Counts op: aliased search issueCounts (exact totals for the year). */
-import { qRange, ymd } from '../range';
+import { qFrom, qRange } from '../range';
 import { COUNTS_QUERY, COUNT_KEYS, type CountKey } from '../queries';
 import type { GhCounts } from '../types';
 import { addWarnings, makeSingleFetcher, type Fetcher, type FetchCtx } from './core';
 
 export function countQueries(login: string, range: { from: Date; to: Date }): Record<CountKey, string> {
   const R = qRange(range);
-  const FROM = ymd(range.from);
+  const FROM = qFrom(range);
   return {
     prsOpened: `is:pr author:${login} created:${R}`,
     prsMerged: `is:pr author:${login} is:merged merged:${R}`,
@@ -31,8 +31,12 @@ export function createCountsFetcher(ctx: FetchCtx): Fetcher {
         countQueries(ctx.login, ctx.range),
       );
       addWarnings(ctx, warnings);
-      const counts = {} as GhCounts;
-      for (const k of COUNT_KEYS) counts[k] = Number(data?.[k]?.issueCount ?? 0) || 0;
+      // A count GitHub did not answer stays absent: it must not read as zero.
+      const counts: GhCounts = {};
+      for (const k of COUNT_KEYS) {
+        const n = data?.[k]?.issueCount;
+        if (typeof n === 'number') counts[k] = n;
+      }
       ctx.ds.counts = counts;
     },
   });

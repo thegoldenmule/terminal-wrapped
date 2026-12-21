@@ -1,7 +1,7 @@
 /** ReviewedPrs op: PRs you reviewed (not yours), with your reviews, request timeline and revert xrefs. 25/page. */
 import type { Coverage } from '../../analytics/models';
 import { normPrGql } from '../normalize';
-import { periodMonths, ymd } from '../range';
+import { periodMonths, qFrom } from '../range';
 import { REVIEWED_PRS_QUERY } from '../queries';
 import type { GhPullRequest } from '../types';
 import { addWarnings, makePagedFetcher, type Fetcher, type FetchCtx } from './core';
@@ -10,7 +10,7 @@ import { monthsReachedBack } from './windowed';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export const reviewedQ = (login: string, range: { from: Date }) =>
-  `is:pr reviewed-by:${login} -author:${login} updated:>=${ymd(range.from)} sort:updated-desc`;
+  `is:pr reviewed-by:${login} -author:${login} updated:>=${qFrom(range)} sort:updated-desc`;
 
 export function createReviewedPrsFetcher(ctx: FetchCtx): Fetcher & { coverage(): Coverage } {
   const months = periodMonths(ctx.range);

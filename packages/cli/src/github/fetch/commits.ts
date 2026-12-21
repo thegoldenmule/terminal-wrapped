@@ -5,7 +5,7 @@
  * Note: commit search only indexes default branches.
  */
 import { normCommitRest } from '../normalize';
-import { periodMonths, sampleWindows, ymd, type SampleWindow } from '../range';
+import { periodMonths, qRange, sampleWindows, type SampleWindow } from '../range';
 import type { CommitWord, GhCommit } from '../types';
 import { addWarnings, type Fetcher, type FetchCtx } from './core';
 import { makeWindowedFetcher, type WindowedFetcher } from './windowed';
@@ -13,7 +13,7 @@ import { makeWindowedFetcher, type WindowedFetcher } from './windowed';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export function commitQuery(login: string, w: { from: Date; to: Date }): string {
-  return `author:${login} author-date:${ymd(w.from)}..${ymd(w.to)} merge:false`;
+  return `author:${login} author-date:${qRange(w)} merge:false`;
 }
 
 /** total_count, or null when GitHub flags the search as incomplete. */

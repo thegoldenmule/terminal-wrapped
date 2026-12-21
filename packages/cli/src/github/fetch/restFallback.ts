@@ -46,7 +46,7 @@ function searchParams(q: string, perPage: number, page: number): Record<string, 
 
 function createRestCountsFetcher(ctx: FetchCtx): Fetcher {
   const qs = countQueries(ctx.login, ctx.range);
-  const partial: Partial<GhCounts> = {};
+  const partial: GhCounts = {};
   let i = 0;
   const f: Fetcher = {
     id: 'counts',
@@ -65,13 +65,13 @@ function createRestCountsFetcher(ctx: FetchCtx): Fetcher {
       const key = REST_COUNT_KEYS[i];
       f.calls++;
       const body = await ctx.runner.rest<any>('search/issues', { q: qs[key], per_page: 1 });
-      partial[key] = Number(body?.total_count ?? 0) || 0;
+      if (typeof body?.total_count === 'number' && body.incomplete_results !== true) partial[key] = body.total_count;
       i++;
       if (i >= REST_COUNT_KEYS.length) {
         f.done = true;
         f.ok = true;
         // Set only once every count is in: a missing count must not read as zero.
-        ctx.ds.counts = partial as GhCounts;
+        ctx.ds.counts = partial;
       }
     },
     estimateRemaining: () => (f.done ? 0 : REST_COUNT_KEYS.length - i),

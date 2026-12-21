@@ -182,15 +182,16 @@ export interface GhContributions {
   calendar: { date: string; count: number; weekday: number }[];
 }
 
+/** Search counts over the whole period. A key is absent when GitHub did not answer it. */
 export interface GhCounts {
-  prsOpened: number;
-  prsMerged: number;
-  prsClosedUnmerged: number;
-  prsReviewed: number;
-  issuesOpened: number;
-  issuesNotPlanned: number;
-  ignoredClosed: number;
-  pendingRequests: number;
+  prsOpened?: number;
+  prsMerged?: number;
+  prsClosedUnmerged?: number;
+  prsReviewed?: number;
+  issuesOpened?: number;
+  issuesNotPlanned?: number;
+  ignoredClosed?: number;
+  pendingRequests?: number;
 }
 
 /** One calendar month, cut to the period. Dates are local YYYY-MM-DD, inclusive. */

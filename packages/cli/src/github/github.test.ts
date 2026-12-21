@@ -97,7 +97,7 @@ test('buildGitHubStats: meta, exact totals, calendar, story, ranked charges, per
   assert.deepEqual(s.meta.coverage, ds.coverage);
   assert.equal(s.totals.contributions, ds.contributions!.total);
   assert.equal(s.totals.prsOpened, ds.counts!.prsOpened);
-  assert.equal(s.totals.reviewsGiven, 38);
+  assert.equal(s.totals.reviewsGiven, null, 'some contributions are in repos GitHub will not name, reviews included');
   assert.equal(s.calendar.length, 365);
   assert.ok(!('weekday' in s.calendar[0]));
   assert.ok(s.story.acts.length >= 4, 'acceptance: a story with 4+ acts');
