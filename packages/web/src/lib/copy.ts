@@ -24,6 +24,11 @@ export const COPY = {
   introLinePeriod: "We read the whole thing. You weren't careful.",
   start: "Let's get this over with",
   claudeTyping: 'Claude is typing…',
+  /** The misspellings slide: the title and the line under it. */
+  misspellingsTitle: "Don't worry.",
+  misspellingsLine: 'Daddy Claude will handhold your slowly dulling mind.',
+  /** Read out in place of the word cloud. */
+  misspellingsAlt: 'Words you misspelled:',
   /** The blink-merge solo's award title, above the beat's headline. */
   blinkTitle: 'Your most thorough review',
   /**

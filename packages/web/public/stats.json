@@ -1416,6 +1416,32 @@
         "caption": "I had been there the whole time.",
         "at": "2026-07-08T09:01:00Z"
       }
+    ],
+    "misspellings": [
+      { "word": "seperate", "fix": "separate", "count": 9 },
+      { "word": "definately", "fix": "definitely", "count": 7 },
+      { "word": "recieve", "fix": "receive", "count": 5 },
+      { "word": "enviroment", "fix": "environment", "count": 4 },
+      { "word": "wierd", "fix": "weird", "count": 4 },
+      { "word": "beleive", "fix": "believe", "count": 3 },
+      { "word": "calender", "fix": "calendar", "count": 3 },
+      { "word": "tommorow", "fix": "tomorrow", "count": 3 },
+      { "word": "untill", "fix": "until", "count": 3 },
+      { "word": "neccessary", "fix": "necessary", "count": 2 },
+      { "word": "occured", "fix": "occurred", "count": 2 },
+      { "word": "thier", "fix": "their", "count": 2 },
+      { "word": "acheive", "fix": "achieve", "count": 1 },
+      { "word": "adress", "fix": "address", "count": 1 },
+      { "word": "embarassing", "fix": "embarrassing", "count": 1 },
+      { "word": "finaly", "fix": "finally", "count": 1 },
+      { "word": "fucntion", "fix": "function", "count": 1 },
+      { "word": "knowlege", "fix": "knowledge", "count": 1 },
+      { "word": "langauge", "fix": "language", "count": 1 },
+      { "word": "probelm", "fix": "problem", "count": 1 },
+      { "word": "relevent", "fix": "relevant", "count": 1 },
+      { "word": "somthing", "fix": "something", "count": 1 },
+      { "word": "strenght", "fix": "strength", "count": 1 },
+      { "word": "suprise", "fix": "surprise", "count": 1 }
     ]
   }
 }

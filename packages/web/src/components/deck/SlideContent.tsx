@@ -6,6 +6,7 @@ import type { Slide } from '../../lib/slides';
 import type { ShareSelection } from '../../share/types';
 import { ClaudeSlide } from './slides/ClaudeSlides';
 import { RevealSlide, ShareSlide } from './slides/EndSlides';
+import { MisspellingsSlide } from './slides/MisspellingsSlide';
 import { PracticesSlide } from './slides/PracticesSlide';
 import { CleanSlide, SoloBeatSlide, SoloSlide, ThemeSlide } from './slides/OffenseSlides';
 import { AnnouncementSlide, ConnectSlide, EpisodesSlide, IntroSlide } from './slides/StorySlides';
@@ -29,6 +30,8 @@ export function SlideContent({ slide, headingId, ctx }: { slide: Slide; headingI
       return <ConnectSlide headingId={headingId} hasClaude={!!testimony} />;
     case 'sighting':
       return <ClaudeSlide sighting={slide.sighting} layout={slide.layout} headingId={headingId} />;
+    case 'misspellings':
+      return <MisspellingsSlide words={slide.words} headingId={headingId} />;
   }
   if (!github) return null;
   switch (slide.kind) {

@@ -54,7 +54,7 @@ function Hero({ github, testimony, brand }: { github?: GitHubStats; testimony?: 
           <p className="mt-6 text-xl font-semibold">
             {COPY.noGitHubRun} <span className="rounded-lg bg-panel px-2 py-1 font-mono font-black">gh auth login</span> {COPY.noGitHubAfter}
           </p>
-          {testimony && <p className="mt-6 text-lg font-semibold text-muted">Claude kept notes anyway. Scroll down.</p>}
+          {testimony && testimony.sightings.length > 0 && <p className="mt-6 text-lg font-semibold text-muted">Claude kept notes anyway. Scroll down.</p>}
         </div>
       </div>
     );
@@ -270,7 +270,7 @@ export function AllView({ github, testimony, brand, selection, onSelect, onBack 
         <Hero github={github} testimony={testimony} brand={brand} />
         <div className="mx-auto max-w-5xl px-5 sm:px-8">
           {github && <Year github={github} />}
-          {testimony && <Claude testimony={testimony} />}
+          {testimony && testimony.sightings.length > 0 && <Claude testimony={testimony} />}
           {github && (
             <Section
               id="offenses"

@@ -4,16 +4,17 @@
  *
  * Order (a slide appears only when its data exists):
  *   cold open → Episodes → The Announcement →
- *   up to 3 Claude slides (poster, chat, terminal; minus PARKED_SIGHTINGS) → the offense section: solo jokes (cowboy-merge,
+ *   up to 3 Claude slides (poster, chat, terminal; minus PARKED_SIGHTINGS), the misspellings after
+ *   the first → the offense section: solo jokes (cowboy-merge,
  *   blink-merge, lgtm-huge) interleaved with the themed slides (or Suspiciously Clean)
  *   → The Reveal → Share.
  * Without GitHub: cold open → "Nothing to make fun of yet" → Claude slides.
  *
  * Every slide takes the next colour of the cycle (the Claude slides share one); the cold open and
- * share are always ink. Vibe Coding Best Practices is always red, and then no other slide is.
+ * share are always ink, and so are the misspellings (never next to either). Vibe Coding Best Practices is always red, and then no other slide is.
  */
 
-import type { GitHubStats, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
+import type { GitHubStats, Misspelling, ShameItem, Sighting, SightingType, StoryBeat, Testimony } from '../api/types';
 import { announcement, plainText, type Announcement } from './announcement.ts';
 import type { SpineMark } from './calendar.ts';
 import { COPY } from './copy.ts';
@@ -40,6 +41,7 @@ export type Slide = Base &
     | { kind: 'episodes' }
     | { kind: 'announcement'; post: Announcement }
     | { kind: 'sighting'; sighting: Sighting; layout: ClaudeLayout }
+    | { kind: 'misspellings'; words: Misspelling[] }
     | { kind: 'solo'; item: ShameItem }
     | { kind: 'solo-beat'; beat: StoryBeat }
     | { kind: 'offense-theme'; def: OffenseThemeDef; hero: ShameItem; also: AlsoLine[] }
@@ -64,6 +66,9 @@ export const CLAUDE_SLIDES_MAX = CLAUDE_LAYOUTS.length;
  * bring it back; the slide itself is still in ClaudeSlides.tsx. See everything still shows it.
  */
 export const PARKED_SIGHTINGS: readonly SightingType[] = ['minimum-viable-management'];
+
+/** Fewer different misspellings than this make a thin cloud, so no slide. */
+export const MISSPELLINGS_MIN = 8;
 
 export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   const slides: Slide[] = [];
@@ -121,17 +126,25 @@ export function buildSlides({ github, testimony }: DeckInput): Slide[] {
   return slides;
 }
 
-/** The Claude slides: the first three sightings, laid out poster, chat, terminal in that order, then the parked ones left out. */
+/**
+ * The Claude slides: the first three sightings, laid out poster, chat, terminal in that order, then the
+ * parked ones left out. The misspellings come after the first of them, or on their own without any.
+ */
 function pushClaude(slides: Slide[], testimony: Testimony | undefined, nextTheme: () => ThemeName): void {
   const shown = (testimony?.sightings ?? [])
     .slice(0, CLAUDE_SLIDES_MAX)
     .map((sighting, i) => ({ sighting, layout: CLAUDE_LAYOUTS[i] }))
     .filter(({ sighting }) => !PARKED_SIGHTINGS.includes(sighting.type));
-  if (shown.length === 0) return;
-  const theme = nextTheme();
-  for (const { sighting, layout } of shown) {
-    slides.push({ key: `sighting-${sighting.type}`, kind: 'sighting', theme, heading: sighting.title, sighting, layout });
+  const theme = shown.length > 0 ? nextTheme() : 'ink';
+  const claude = shown.map(({ sighting, layout }): Slide => (
+    { key: `sighting-${sighting.type}`, kind: 'sighting', theme, heading: sighting.title, sighting, layout }
+  ));
+  const words = testimony?.misspellings ?? [];
+  if (words.length >= MISSPELLINGS_MIN) {
+    const heading = `${COPY.misspellingsTitle} ${COPY.misspellingsLine}`;
+    claude.splice(1, 0, { key: 'misspellings', kind: 'misspellings', theme: 'ink', heading, words });
   }
+  slides.push(...claude);
 }
 
 /** 1-based number of the first slide of a kind, or null. */

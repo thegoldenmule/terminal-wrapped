@@ -6,7 +6,7 @@ import { topArtists } from './artists.ts';
 import { busiestDays } from './calendar.ts';
 import { COPY, revealCallbacks, safeCallbacks, scoreKicker } from './copy.ts';
 import { applyDevOverrides } from './devOverrides.ts';
-import { buildSlides, CLAUDE_SLIDES_MAX, PARKED_SIGHTINGS, slideNumberOf, storyMarks, type Slide } from './slides.ts';
+import { buildSlides, CLAUDE_SLIDES_MAX, MISSPELLINGS_MIN, PARKED_SIGHTINGS, slideNumberOf, storyMarks, type Slide } from './slides.ts';
 import { interleave, OFFENSE_THEMES, offenseSection, themeGroups } from './themes.ts';
 
 const mock = JSON.parse(readFileSync(new URL('../../public/stats.json', import.meta.url), 'utf8')) as Stats;
@@ -46,7 +46,7 @@ test('full mock: the deck order of the spec', () => {
   assert.deepEqual([...firsts].sort((a, b) => a - b), firsts);
   assert.equal(k.filter((x) => x === 'offense-theme').length, 5);
   assert.deepEqual(k.filter((x) => x === 'solo' || x === 'solo-beat'), ['solo', 'solo-beat']);
-  assert.ok(k.length >= 12 && k.length <= 16, `12–16 slides, got ${k.length}`);
+  assert.ok(k.length >= 12 && k.length <= 17, `12–17 slides, got ${k.length}`);
   assert.equal(k[k.indexOf('announcement') + 1], 'sighting', 'Claude comes right after the announcement');
   for (const cut of ['opening', 'calendar', 'beat', 'claude-intro', 'offenses-intro', 'offense-rest', 'score', 'persona', 'day', 'artists', 'byline']) {
     assert.ok(!(k as string[]).includes(cut), cut);
@@ -96,6 +96,40 @@ test('Vibe Coding Best Practices is always red, and then no other slide is', () 
   none.github!.shame.items = none.github!.shame.items.filter((x) => !rulesIds.has(x.id));
   assert.ok(!deck(none).some((s) => s.key === 'theme-rules'));
   assert.ok(deck(none).every((s) => s.theme !== 'paper'));
+});
+
+test('misspellings: after the first Claude slide, before The Trained Human, on ink, changing nothing else', () => {
+  const slides = deck(mock);
+  const at = slides.findIndex((s) => s.kind === 'misspellings');
+  assert.equal(slides[at - 1].key, 'sighting-territorial-display');
+  assert.equal(slides[at + 1].key, 'sighting-trained-human');
+  assert.equal(slides[at].theme, 'ink');
+  assert.equal(slides[at].heading, "Don't worry. Daddy Claude will handhold your slowly dulling mind.");
+  assert.doesNotMatch(slides[at].heading, /\d/);
+
+  const without = clone(mock);
+  delete without.testimony!.misspellings;
+  assert.deepEqual(deck(without), slides.filter((s) => s.kind !== 'misspellings'), 'same picks, layouts and colours');
+
+  // one Claude slide: still after it. None: still there, after the announcement
+  const one = clone(mock);
+  one.testimony!.sightings = one.testimony!.sightings.slice(0, 1);
+  assert.deepEqual(kinds(one).slice(2, 5), ['announcement', 'sighting', 'misspellings']);
+  const none = clone(mock);
+  none.testimony!.sightings = [];
+  assert.deepEqual(kinds(none).slice(2, 4), ['announcement', 'misspellings']);
+  assert.notEqual(deck(none)[4].theme, 'ink');
+});
+
+test('misspellings: no slide with fewer than 8, under --no-quotes or without Claude', () => {
+  const few = clone(mock);
+  few.testimony!.misspellings = few.testimony!.misspellings!.slice(0, MISSPELLINGS_MIN);
+  assert.ok(kinds(few).includes('misspellings'));
+  few.testimony!.misspellings!.pop();
+  assert.ok(!kinds(few).includes('misspellings'));
+  assert.ok(!kinds(applyDevOverrides(mock, '?quotes=0')).includes('misspellings'));
+  assert.ok(!kinds(applyDevOverrides(mock, '?drop=claude')).includes('misspellings'));
+  assert.ok(kinds(applyDevOverrides(mock, '?drop=github')).includes('misspellings'));
 });
 
 test('headings are plain text', () => {

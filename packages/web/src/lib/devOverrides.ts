@@ -13,6 +13,7 @@ function deleteQuotes(value: unknown): void {
     const obj = value as Record<string, unknown>;
     if ('quote' in obj) delete obj.quote;
     if ('quotes' in obj) delete obj.quotes;
+    if ('misspellings' in obj) delete obj.misspellings;
     for (const v of Object.values(obj)) deleteQuotes(v);
   }
 }

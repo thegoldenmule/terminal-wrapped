@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { contrast, cycleTheme, CYCLE, over, THEMES, TICK_GREEN, type ThemeName } from './palette.ts';
+import { CLOUD_COLOURS, contrast, cycleTheme, CYCLE, over, THEMES, TICK_GREEN, type ThemeName } from './palette.ts';
 
 const names = Object.keys(THEMES) as ThemeName[];
 
@@ -39,6 +39,12 @@ test('the best practices sheet: its stamp red and tick green hold 4.5:1 on the p
   assert.ok(contrast(t.accent, t.bg) >= 4.5, contrast(t.accent, t.bg).toFixed(2));
   assert.ok(contrast(t.accent, over(t.panel, t.bg)) >= 4.5);
   assert.ok(contrast(TICK_GREEN, t.bg) >= 4.5, contrast(TICK_GREEN, t.bg).toFixed(2));
+});
+
+test('the word cloud: every colour holds 4.5:1 on ink, with and without the shape', () => {
+  const { bg, shape } = THEMES.ink;
+  assert.ok(new Set(CLOUD_COLOURS).size >= 5);
+  for (const c of CLOUD_COLOURS) for (const ground of [bg, over(shape, bg)]) assert.ok(contrast(c, ground) >= 4.5, `${c} on ${ground}`);
 });
 
 test('contrast sanity', () => {

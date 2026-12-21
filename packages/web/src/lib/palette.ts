@@ -128,7 +128,12 @@ export const THEMES: Record<ThemeName, Theme> = {
 /** The ticks on the paper sheet: compliance is green. ≥ 4.5:1 on paper. */
 export const TICK_GREEN = '#0b7a3b';
 
-/** The order chapters take colours in. ink is reserved for the intro, calendar and share; paper is never a slide. */
+/** The word cloud's colours, for the ink slide it is always on. Each ≥ 4.5:1 there. */
+export const CLOUD_COLOURS: readonly string[] = [
+  THEMES.ink.fg, THEMES.lime.bg, THEMES.cyan.bg, THEMES.pink.bg, THEMES.orange.bg, THEMES.red.accent,
+];
+
+/** The order chapters take colours in. ink is reserved for the intro, misspellings and share; paper is never a slide. */
 export const CYCLE: ThemeName[] = ['violet', 'orange', 'cyan', 'pink', 'lime', 'red', 'cobalt'];
 
 /** The n-th chapter's colour (0-based), cycling. */
