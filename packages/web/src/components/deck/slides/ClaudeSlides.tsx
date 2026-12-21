@@ -14,7 +14,7 @@
  */
 
 import { motion, useIsPresent, useReducedMotion } from 'motion/react';
-import { useEffect, useMemo, useState, type CSSProperties, type FocusEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent } from 'react';
 import type { Sighting, SightingTally } from '../../../api/types';
 import {
   carouselMs,
@@ -257,7 +257,7 @@ function useSteps(delays: readonly number[], runKey: number): number {
   return step;
 }
 
-/** The fixed-height box a thread or log scrolls up in: newest at the bottom, the top edge faded. */
+/** The fixed-height box a thread scrolls up in: newest at the bottom, the top edge faded. */
 const SCROLL_UP: CSSProperties = {
   maskImage: 'linear-gradient(to bottom, transparent, #000 3rem)',
   WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 3rem)',
@@ -477,6 +477,27 @@ function Chat({ sighting, headingId }: ClaudeSlideProps) {
   );
 }
 
+/** True while the content, held to the bottom of its box, is too tall for it and cut off at the top. */
+function useCutOff() {
+  const box = useRef<HTMLDivElement>(null); // must be positioned: offsetTop is measured from it
+  const content = useRef<HTMLDivElement>(null);
+  const [cutOff, setCutOff] = useState(false);
+  useEffect(() => {
+    if (!box.current || !content.current) return;
+    const observer = new ResizeObserver(() => setCutOff((content.current?.offsetTop ?? 0) < 0));
+    observer.observe(box.current);
+    observer.observe(content.current);
+    return () => observer.disconnect();
+  }, []);
+  return { box, content, cutOff };
+}
+
+/** The terminal's top fade: within the log's top padding, so a whole entry at the top stays readable. */
+const LOG_FADE: CSSProperties = {
+  maskImage: 'linear-gradient(to bottom, transparent, #000 1.25rem)',
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 1.25rem)',
+};
+
 /** A block cursor after the output; still under reduced motion. */
 function Cursor() {
   const reduce = useReducedMotion();
@@ -493,9 +514,11 @@ function Cursor() {
 /**
  * Layout C: the terminal. The panel always wears the ink theme, so its text keeps its contrast.
  * A log of tool calls to "Human", Claude Code style, one per prompt, printed 0.7–1.2s apart and
- * scrolling up in a fixed-height panel; then Claude's caption, and Replay when there is more than
- * one entry. One prompt: a single entry, at once. On The Trained Human the caption is the punchline:
- * it lands after an extra beat, much bigger than the log. Never a count.
+ * scrolling up in a panel that never changes height while they print; then Claude's caption, and
+ * Replay when there is more than one entry. That panel grows into the slide's free space, up to
+ * three entries and the punchline; its top edge fades only once something has scrolled out. One
+ * prompt: a single entry, at once. On The Trained Human the caption is the punchline: it lands after
+ * an extra beat, much bigger than the log. Never a count.
  */
 function Terminal({ sighting, headingId }: ClaudeSlideProps) {
   const reduce = useReducedMotion();
@@ -509,23 +532,26 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
   const shown = Math.min(step, n);
   const done = step > n;
   const enter = reduce ? false : { opacity: 0, y: 8 };
+  const { box, content, cutOff } = useCutOff();
+  // more than one entry: every box from the slide's column down to the log passes on the free space
+  const fill = n > 1 ? 'flex grow flex-col' : '';
   return (
-    <div className="min-w-0" style={COLUMN}>
+    <div className={`min-w-0 justify-center ${fill}`} style={COLUMN}>
       <Title
         sighting={sighting}
         headingId={headingId}
         className="font-black leading-[0.9] tracking-tight"
         style={titleStyle(sighting.title, 12, 6.5)}
       />
-      <Reveal className="mt-6 sm:mt-8">
-        <div role="region" aria-label="Claude's calls to Human">
+      <Reveal className={`mt-6 sm:mt-8 ${fill} ${n > 1 ? 'max-h-[26rem]' : ''}`}>
+        <div role="region" aria-label="Claude's calls to Human" className={fill}>
           <ol className="sr-only">
             {entries.map((q, i) => (
               <li key={i}>Claude called Human. Human replied: {q ?? 'withheld'}</li>
             ))}
             <li>Claude: {sighting.caption}</li>
           </ol>
-          <div aria-hidden="true" style={themeVars('ink') as CSSProperties} className="overflow-hidden rounded-2xl bg-bg text-fg shadow-2xl">
+          <div aria-hidden="true" style={themeVars('ink') as CSSProperties} className={`overflow-hidden rounded-2xl bg-bg text-fg shadow-2xl ${fill}`}>
             <div className="flex items-center gap-2 border-b border-line px-4 py-3">
               {[0, 1, 2].map((i) => (
                 <span key={i} className="h-3 w-3 rounded-full bg-line" />
@@ -533,42 +559,45 @@ function Terminal({ sighting, headingId }: ClaudeSlideProps) {
               <span className="ml-2 font-mono text-xs text-muted">claude — zsh</span>
             </div>
             <div
-              style={n > 1 ? SCROLL_UP : undefined}
-              className={`flex flex-col justify-end gap-4 overflow-hidden px-5 py-5 font-mono sm:px-7 sm:py-6 ${n > 1 ? 'h-[clamp(9rem,26dvh,17rem)]' : ''}`}
+              ref={box}
+              style={cutOff ? LOG_FADE : undefined}
+              className={`relative flex flex-col justify-end overflow-hidden px-5 py-5 font-mono sm:px-7 sm:py-6 ${n > 1 ? 'h-36 grow' : ''}`}
             >
-              {entries.slice(0, shown).map((q, i) => (
-                <motion.div key={`${run}-${i}`} initial={enter} animate={{ opacity: 1, y: 0 }} className="shrink-0 leading-snug">
-                  <p className="text-base font-bold sm:text-lg">
-                    <span className="mr-2 text-accent">⏺</span>Human(…)
-                  </p>
-                  <p className={`flex break-words ${q && q.length > 60 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'}`}>
-                    <span className="mr-3 shrink-0 pl-1 text-muted">⎿</span>
-                    <span className="min-w-0 font-bold">{q ? <>“<BleepedText text={q} />”</> : <span className="opacity-80">[withheld]</span>}</span>
-                  </p>
-                </motion.div>
-              ))}
-              {punchline ? (
-                // one entry: the panel has no fixed height, so the line holds its place while it waits
-                done || n === 1 ? (
-                  <motion.p
-                    key={`${run}-punchline`}
-                    initial={reduce ? false : { opacity: 0, scale: 0.8 }}
-                    animate={done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-                    className="shrink-0 origin-left break-words text-4xl font-black leading-tight sm:text-5xl"
-                  >
-                    <span className="mr-3 text-accent">✻</span>
+              <div ref={content} className="flex shrink-0 flex-col gap-3.5">
+                {entries.slice(0, shown).map((q, i) => (
+                  <motion.div key={`${run}-${i}`} initial={enter} animate={{ opacity: 1, y: 0 }} className="shrink-0 leading-snug">
+                    <p className="text-base font-bold sm:text-lg">
+                      <span className="mr-2 text-accent">⏺</span>Human(…)
+                    </p>
+                    <p className={`flex break-words ${q && q.length > 60 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'}`}>
+                      <span className="mr-3 shrink-0 pl-1 text-muted">⎿</span>
+                      <span className="min-w-0 font-bold">{q ? <>“<BleepedText text={q} />”</> : <span className="opacity-80">[withheld]</span>}</span>
+                    </p>
+                  </motion.div>
+                ))}
+                {punchline ? (
+                  // one entry: the panel has no fixed height, so the line holds its place while it waits
+                  done || n === 1 ? (
+                    <motion.p
+                      key={`${run}-punchline`}
+                      initial={reduce ? false : { opacity: 0, scale: 0.8 }}
+                      animate={done ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+                      className="shrink-0 origin-left break-words text-4xl font-black leading-tight sm:text-5xl"
+                    >
+                      <span className="mr-3 text-accent">✻</span>
+                      {sighting.caption}
+                      <Cursor />
+                    </motion.p>
+                  ) : null
+                ) : done ? (
+                  <motion.p initial={enter} animate={{ opacity: 1, y: 0 }} className="shrink-0 break-words text-base leading-snug text-muted sm:text-lg">
+                    <span className="mr-2">✻</span>
                     {sighting.caption}
                     <Cursor />
                   </motion.p>
-                ) : null
-              ) : done ? (
-                <motion.p initial={enter} animate={{ opacity: 1, y: 0 }} className="shrink-0 break-words text-base leading-snug text-muted sm:text-lg">
-                  <span className="mr-2">✻</span>
-                  {sighting.caption}
-                  <Cursor />
-                </motion.p>
-              ) : null}
+                ) : null}
+              </div>
             </div>
           </div>
           {n > 1 ? <Replay show={done} onReplay={() => setRun((r) => r + 1)} /> : null}
