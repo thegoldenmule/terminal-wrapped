@@ -14,9 +14,16 @@ export interface GhRateLimitInfo {
   resetAt?: string;
 }
 
+export interface GqlAnswer<T> {
+  data: T;
+  warnings: string[];
+  /** true when fields are missing because GitHub ran out of time or resources, even after a retry */
+  cut?: boolean;
+}
+
 export interface GhRunner {
   /** Returns data even when GraphQL returned partial errors (e.g. SAML-protected org nodes). */
-  graphql<T>(op: string, query: string, variables: Record<string, unknown>): Promise<{ data: T; warnings: string[] }>;
+  graphql<T>(op: string, query: string, variables: Record<string, unknown>): Promise<GqlAnswer<T>>;
   /** GET only. Path relative to api root; params become `-f k=v` with `-X GET`. */
   rest<T>(path: string, params?: Record<string, string | number>): Promise<T>;
   /** `gh --version` (not an API call; never counts against the budget). */
@@ -109,7 +116,12 @@ export interface GhPullRequest {
   totalComments: number;
   reviews: GhReview[];
   reviewCount: number;
+  /** checks on the last commit, as they stand now */
   headCheckState?: GhCheckState;
+  /** a check on the last commit changed after the merge, so headCheckState may not be what it was merged on */
+  checksMovedAfterMerge?: boolean;
+  /** whether a check had failed when it was merged; only looked up when checksMovedAfterMerge */
+  redAtMerge?: boolean;
   /** deep mode: rollup state of the last <=20 commits */
   commitCheckStates?: GhCheckState[];
   forcePushes?: number;

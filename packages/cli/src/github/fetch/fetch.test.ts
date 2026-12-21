@@ -186,14 +186,14 @@ test('budget 60 on a busy year: every PR and every commit, first pages before se
   const cov = res.dataset.coverage;
   assert.equal(cov.prs.monthsRead, cov.prs.monthsTotal);
   assert.equal(cov.prs.total, 780);
-  assert.equal(cov.prs.read, 780, 'two 50-PR pages per month');
+  assert.equal(cov.prs.read, 780, 'two 30-PR pages per month');
   assert.equal(cov.prs.complete, true);
   assert.deepEqual(cov.commits, { read: 1950, total: 1950, monthsRead: 13, monthsTotal: 13, complete: true });
   assert.ok(runner.callsMade <= 59);
   const pr = calls.filter((c) => c.op === 'AuthoredPrs');
   const firstSecond = pr.findIndex((c) => c.vars.after !== null);
   assert.ok(firstSecond >= windows.length, 'one page in every window before a second in any');
-  assert.ok(pr.every((c) => c.vars.first === 50));
+  assert.ok(pr.every((c) => c.vars.first === 30));
   assert.ok(!calls.some((c) => c.op === 'search/commits'), 'no commit search in GraphQL mode');
   assert.equal(res.dataset.authoredPrs!.reduce((s, p) => s + (p.forcePushes ?? 0), 0), 780, 'one force push each, not 40');
 });

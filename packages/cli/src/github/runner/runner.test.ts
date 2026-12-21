@@ -217,13 +217,14 @@ test('cache: an answer GitHub cut short is used but never cached, so the next ru
   const partial = (type: string) => JSON.stringify({ data: { a: null, b: { issueCount: 2 } }, errors: [{ type, message: type }] });
   const gql = fakeSpawn([
     { code: 1, stdout: partial('SOMETHING_TIMED_OUT') },
+    { code: 1, stdout: partial('SOMETHING_TIMED_OUT') },
     { code: 1, stdout: partial('FORBIDDEN') },
   ]);
   const mem = memoryCache();
-  const g = createGhRunner({ maxCalls: 9, spawnFn: gql.spawnFn, cacheImpl: mem.cacheImpl });
-  await g.graphql('Counts', 'q', {});
+  const g = createGhRunner({ maxCalls: 9, spawnFn: gql.spawnFn, cacheImpl: mem.cacheImpl, retryDelayMs: 1 });
+  assert.equal((await g.graphql('Counts', 'q', {})).cut, true, 'asked twice, still cut short');
   assert.equal(mem.store.size, 0, 'a timed out field is not cached');
-  await g.graphql('Counts', 'q', {});
+  assert.equal((await g.graphql('Counts', 'q', {})).cut, undefined);
   assert.equal(mem.store.size, 1, 'a protected org answers the same way every time');
 });
 
@@ -349,12 +350,13 @@ const prPage = (count: number, start: number, hasNextPage: boolean) =>
     },
   });
 
-test('502 on a PR page: the runner halves `first`, the fetcher pages by pageInfo and stays at 25', async () => {
+test('502 on a PR page: the runner halves `first`, the fetcher pages by pageInfo and stays small', async () => {
   const { spawnFn, calls } = fakeSpawn([
     { code: 1, stderr: 'gh: Bad Gateway (HTTP 502)\n' },
-    { code: 0, stdout: prPage(25, 0, true) },
-    { code: 0, stdout: prPage(25, 25, true) },
-    { code: 0, stdout: prPage(10, 50, false) },
+    { code: 0, stdout: prPage(15, 0, true) },
+    { code: 0, stdout: prPage(15, 15, true) },
+    { code: 0, stdout: prPage(15, 30, true) },
+    { code: 0, stdout: prPage(15, 45, false) },
   ]);
   const runner = createGhRunner({ maxCalls: 10, spawnFn, retryDelayMs: 1 });
   const ctx = prCtx(runner);
@@ -362,23 +364,36 @@ test('502 on a PR page: the runner halves `first`, the fetcher pages by pageInfo
   const f = createAuthoredPrsFetcher(ctx, lastWindow);
   while (!f.done) await f.step();
   const firsts = calls.map((c) => JSON.parse(c.stdin).variables.first);
-  assert.deepEqual(firsts, [50, 25, 25, 25]);
+  assert.deepEqual(firsts, [30, 15, 15, 15, 15]);
   assert.deepEqual(
     calls.map((c) => JSON.parse(c.stdin).variables.after),
-    [null, null, 'c25', 'c50'],
+    [null, null, 'c15', 'c30', 'c45'],
     'cursor from the returned pageInfo, not an assumed page size',
   );
-  assert.equal(f.pageSize, 25);
+  assert.equal(f.pageSize, 15);
   assert.equal(ctx.ds.authoredPrs?.length, 60);
   assert.deepEqual(f.coverage(), { read: 60, total: 60, monthsRead: 1, monthsTotal: 13, complete: true });
 });
 
-test('502 twice: only that window fails, with one warning; rate limits still propagate', async () => {
-  let { spawnFn } = fakeSpawn([
-    { code: 1, stderr: 'gh: Bad Gateway (HTTP 502)\n' },
-    { code: 1, stderr: 'gh: Bad Gateway (HTTP 502)\n' },
-    { code: 0, stdout: prPage(5, 0, false) },
-  ]);
+test('a PR page cut short is asked for again, smaller, so no pull request reads as unreviewed by mistake', async () => {
+  const whole = JSON.parse(prPage(3, 0, false));
+  whole.data.search.issueCount = 3;
+  const cut = JSON.parse(JSON.stringify(whole));
+  for (const n of cut.data.search.nodes) n.reviews = null;
+  for (const n of whole.data.search.nodes) n.reviews = { totalCount: 1, nodes: [{ author: { login: 'bob', __typename: 'User' }, state: 'APPROVED', submittedAt: '2026-12-11T10:00:00Z' }] };
+  const short = { code: 1, stdout: JSON.stringify({ ...cut, errors: [{ type: 'RESOURCE_LIMITS_EXCEEDED', message: 'Resource limits for this query exceeded.' }] }) };
+  const { spawnFn, calls } = fakeSpawn([short, short, { code: 0, stdout: JSON.stringify(whole) }]);
+  const ctx = prCtx(createGhRunner({ maxCalls: 10, spawnFn, retryDelayMs: 1 }));
+  const f = createAuthoredPrsFetcher(ctx, sampleWindows(RANGE).slice(-1));
+  while (!f.done) await f.step();
+  assert.deepEqual(calls.map((c) => JSON.parse(c.stdin).variables.first), [30, 15, 15]);
+  assert.ok(ctx.ds.authoredPrs!.every((p) => p.reviews.length === 1));
+  assert.equal(f.coverage().complete, true);
+});
+
+test('502 on every try: only that window fails, with one warning; rate limits still propagate', async () => {
+  const down = { code: 1, stderr: 'gh: Bad Gateway (HTTP 502)\n' };
+  let { spawnFn } = fakeSpawn([down, down, { code: 0, stdout: prPage(5, 0, false) }, down]);
   let runner = createGhRunner({ maxCalls: 10, spawnFn, retryDelayMs: 1 });
   let ctx = prCtx(runner);
   const two = sampleWindows(RANGE).slice(-2);

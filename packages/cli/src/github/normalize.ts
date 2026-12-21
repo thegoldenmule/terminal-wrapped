@@ -82,6 +82,40 @@ function normPrState(v: unknown, mergedAt?: string): GhPullRequest['state'] {
   return 'CLOSED';
 }
 
+/** Did any check suite that ran something change after `mergedAt`? Unread suites count as changed. */
+function checksMovedAfter(commit: Any, mergedAt: string): boolean {
+  const suites: Any[] = (commit?.checkSuites?.nodes ?? []).filter(Boolean);
+  if (num(commit?.checkSuites?.totalCount) > suites.length) return true;
+  return suites.some((s) => s.checkRuns?.totalCount !== 0 && Date.parse(s.updatedAt ?? '') > Date.parse(mergedAt));
+}
+
+const FAILED_CHECKS = new Set(['FAILURE', 'TIMED_OUT', 'CANCELLED', 'STARTUP_FAILURE', 'ACTION_REQUIRED']);
+
+/**
+ * Had a check failed on this commit by `mergedAt`? For each check, the last run started before the
+ * merge decides: a failure rerun to green in time is green, one still running is not red yet.
+ * Undefined when not every run was returned.
+ */
+export function redAt(commit: Any, mergedAt: string): boolean | undefined {
+  const at = Date.parse(mergedAt);
+  if (!commit) return undefined;
+  if ((commit.status?.contexts ?? []).some((c: Any) => (c?.state === 'FAILURE' || c?.state === 'ERROR') && Date.parse(c.createdAt) <= at)) return true;
+  const suites: Any[] = (commit.checkSuites?.nodes ?? []).filter(Boolean);
+  let whole = num(commit.checkSuites?.totalCount) <= suites.length;
+  for (const s of suites) {
+    const runs: Any[] = (s.checkRuns?.nodes ?? []).filter(Boolean);
+    if (num(s.checkRuns?.totalCount) > runs.length) whole = false;
+    const last = new Map<string, Any>();
+    for (const r of runs) {
+      const started = Date.parse(r.startedAt ?? '');
+      const had = last.get(r.name);
+      if (started <= at && (!had || started > Date.parse(had.startedAt))) last.set(r.name, r);
+    }
+    for (const r of last.values()) if (FAILED_CHECKS.has(r.conclusion) && Date.parse(r.completedAt ?? '') <= at) return true;
+  }
+  return whole ? false : undefined;
+}
+
 /**
  * Normalize a GraphQL PullRequest node (PrCore + optional Xrefs/reviews/myReviews/requests/commits).
  * @param login the analyzed user (owner of myReviews)
@@ -166,6 +200,7 @@ export function normPrGql(n: Any, login: string): GhPullRequest {
     reviews,
     reviewCount: Math.max(num(n?.reviews?.totalCount), reviews.length),
     headCheckState: checkState(head?.commit?.statusCheckRollup?.state),
+    ...(mergedAt && checksMovedAfter(head?.commit, mergedAt) ? { checksMovedAfterMerge: true } : {}),
     // filteredCount only: totalCount ignores itemTypes and counts every timeline event.
     forcePushes: numOrUndef(n?.forcePushes?.filteredCount),
     reviewRequestedAt,

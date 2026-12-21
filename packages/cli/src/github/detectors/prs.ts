@@ -69,8 +69,12 @@ export function cowboyMerge(ds: GitHubDataset, ctx: DetectorContext): ShameDraft
 }
 
 export function mergedRed(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
-  const hits = mergedInRange(ds, ctx).filter((p) => p.headCheckState && RED.has(p.headCheckState));
+  // Red when merged, not red today: a check that failed later does not count, one rerun to green does.
+  const merged = mergedInRange(ds, ctx);
+  const hits = merged.filter((p) => (p.checksMovedAfterMerge ? p.redAtMerge === true : !!p.headCheckState && RED.has(p.headCheckState)));
   if (!hits.length) return null;
+  const unknown = merged.filter((p) => p.checksMovedAfterMerge && p.redAtMerge === undefined).length;
+  const b = mergeBasis(ds);
   hits.sort((a, b) => (b.mergedAt ?? '').localeCompare(a.mergedAt ?? ''));
   return makeItem({
     id: 'merged-red',
@@ -79,8 +83,9 @@ export function mergedRed(ds: GitHubDataset, ctx: DetectorContext): ShameDraft |
     summary: `**${fmt(hits.length)}** pull ${hits.length === 1 ? 'request' : 'requests'} merged while the checks were red. The pipeline said no. It was outvoted.`,
     count: hits.length,
     severity: tier(hits.length, 3, 10),
-    receipts: hits.map((pr) => prReceipt(ctx, pr, `merged with checks ${pr.headCheckState!.toLowerCase()}`)),
-    ...mergeBasis(ds),
+    receipts: hits.map((pr) => prReceipt(ctx, pr, 'merged with checks failing')),
+    basis: unknown ? 'sample' : b.basis,
+    footnote: [b.footnote, unknown ? `${plural(unknown, 'merge')} with checks that finished later could not be looked up.` : ''].filter(Boolean).join(' ') || undefined,
     facts: { n: hits.length },
   });
 }

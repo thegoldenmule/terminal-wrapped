@@ -6,7 +6,7 @@ import { spawn as nodeSpawn, type SpawnOptions } from 'child_process';
 import type { EventEmitter } from 'events';
 import type { Readable, Writable } from 'stream';
 import type { Logger } from '../../util/logger';
-import type { CallBudgetLike, GhIdentity, GhRateLimitInfo, GhRunner } from '../types';
+import type { CallBudgetLike, GhIdentity, GhRateLimitInfo, GhRunner, GqlAnswer } from '../types';
 import { CallBudget } from './budget';
 import { cacheKey, CACHE_VERSION, createDiskCache, type GhCache } from './cache';
 import { GhBudgetExhausted, GhCallError, GhRateLimitError, GhUnavailableError } from './errors';
@@ -316,7 +316,7 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
     async graphql<T>(op: string, query: string, variables: Record<string, unknown>) {
       const key = cache ? cacheKey([CACHE_VERSION, host, login, 'graphql', op, cacheKey([query]), variables]) : '';
       if (cache) {
-        const hit = await cache.get<{ data: T; warnings: string[] }>(key);
+        const hit = await cache.get<GqlAnswer<T>>(key);
         if (hit) {
           cacheHits++;
           return hit;
@@ -325,24 +325,27 @@ export function createGhRunner(opts: GhRunnerOptions): GhRunner {
       let vars = variables;
       const attempt = async () => {
         const res = await call('graphql', ['api', 'graphql', '--input', '-'], JSON.stringify({ query, variables: vars }), op);
-        complete = res.complete;
-        return { data: (res.body as { data: T }).data, warnings: res.warnings };
+        return { data: (res.body as { data: T }).data, warnings: res.warnings, ...(res.complete ? {} : { cut: true }) };
       };
-      let complete = true;
-      let out: { data: T; warnings: string[] };
+      /** Before asking again: half the page, or a pause when there is no page to halve. */
+      const ease = async () => {
+        if (typeof vars.first === 'number' && vars.first > 1) vars = { ...vars, first: Math.max(1, Math.floor(vars.first / 2)) };
+        else await sleep(retryDelay);
+      };
+      let out: GqlAnswer<T>;
       try {
         out = await attempt();
+        if (out.cut) {
+          await ease();
+          out = await attempt();
+        }
       } catch (e) {
         if (!(e instanceof GhCallError) || !e.retryable) throw e;
-        if (typeof vars.first === 'number' && vars.first > 1) {
-          vars = { ...vars, first: Math.max(1, Math.floor((vars.first as number) / 2)) };
-        } else {
-          await sleep(retryDelay);
-        }
+        await ease();
         out = await attempt();
       }
       // A rerun must ask again for what this answer is missing.
-      if (cache && complete) await cache.set(key, out);
+      if (cache && !out.cut) await cache.set(key, out);
       return out;
     },
 

@@ -93,8 +93,8 @@ query AuthoredPrs($q: String!, $first: Int!, $after: String) {
     nodes {
       ... on PullRequest {
         ...PrCore ...Xrefs
-        reviews(first: 100) { totalCount nodes { author { login __typename } state submittedAt comments { totalCount } } }
-        commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
+        reviews(first: 50) { totalCount nodes { author { login __typename } state submittedAt comments { totalCount } } }
+        commits(last: 1) { nodes { commit { oid statusCheckRollup { state } checkSuites(last: 12) { totalCount nodes { updatedAt checkRuns(first: 1) { totalCount } } } } } }
         forcePushes: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], first: 1) { filteredCount }
       }
     }
@@ -305,6 +305,20 @@ ${times(
     history(first: 100, after: $a${i}, since: $since, until: $until) { pageInfo { hasNextPage endCursor } nodes { author { user { login } } } }
   } } } }
   p${i}: search(query: $q${i}, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { author { login __typename } } } }`,
+)}
+}`;
+}
+
+/** Per merged pull request (r0..): every check run on its last commit, reruns included, and commit statuses. */
+export function mergeChecksQuery(n: number): string {
+  return `query MergeChecks(${times(n, (i) => `$o${i}: String!, $n${i}: String!, $p${i}: Int!`, ', ')}) {
+  rateLimit { cost remaining resetAt }
+${times(
+  n,
+  (i) => `  r${i}: repository(owner: $o${i}, name: $n${i}) { pullRequest(number: $p${i}) { commits(last: 1) { nodes { commit {
+    status { contexts { state createdAt } }
+    checkSuites(first: 30) { totalCount nodes { checkRuns(first: 60, filterBy: {checkType: ALL}) { totalCount nodes { name conclusion startedAt completedAt } } } }
+  } } } } }`,
 )}
 }`;
 }

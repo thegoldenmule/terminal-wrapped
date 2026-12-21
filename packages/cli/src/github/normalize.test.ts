@@ -19,6 +19,7 @@ import {
   normPrGql,
   normPrRestSearch,
   normRepoGql,
+  redAt,
 } from './normalize';
 import { periodMonths, resolveGitHubRange } from './range';
 import { buildShellSignals, splitSegments } from './shellSignals';
@@ -227,4 +228,40 @@ test('shell signals from history', () => {
   assert.equal(s.forcePushes, 3);
   assert.deepEqual(s.commitMessages.map((m) => m.message), ['fix teh build', 'wip', 'please work']);
   assert.deepEqual(splitSegments(['a', 'b;', 'c', '|', 'd']), [['a', 'b'], ['c'], ['d']]);
+});
+
+test('redAt: the last run of each check started before the merge decides', () => {
+  const merged = '2026-05-01T12:00:00Z';
+  type Run = [name: string, conclusion: string | null, startedAt: string, completedAt: string | null];
+  const commit = (...suites: Run[][]) => ({
+    checkSuites: {
+      totalCount: suites.length,
+      nodes: suites.map((runs) => ({
+        checkRuns: { totalCount: runs.length, nodes: runs.map(([name, conclusion, s, c]) => ({ name, conclusion, startedAt: `2026-05-01T${s}Z`, completedAt: c && `2026-05-01T${c}Z` })) },
+      })),
+    },
+  });
+  assert.equal(redAt(commit([['test', 'FAILURE', '11:00:00', '11:05:00']]), merged), true);
+  assert.equal(redAt(commit([['test', 'FAILURE', '11:58:00', '12:05:00']]), merged), false, 'still running at the merge');
+  assert.equal(redAt(commit([['test', 'FAILURE', '12:01:00', '12:05:00']]), merged), false, 'started after it');
+  assert.equal(redAt(commit([['test', 'FAILURE', '11:00:00', '11:05:00'], ['test', 'SUCCESS', '11:10:00', '11:15:00']]), merged), false, 'rerun to green in time');
+  assert.equal(redAt(commit([['test', 'FAILURE', '11:00:00', '11:05:00'], ['test', 'SUCCESS', '12:10:00', '12:15:00']]), merged), true, 'rerun to green too late');
+  assert.equal(redAt(commit([['test', 'SUCCESS', '11:00:00', '11:05:00']], [['test', 'FAILURE', '11:00:00', '11:05:00']]), merged), true, 'the same name in another suite is another check');
+  assert.equal(redAt({ status: { contexts: [{ state: 'ERROR', createdAt: '2026-05-01T11:00:00Z' }] } }, merged), true);
+  const unread = commit([['test', 'SUCCESS', '11:00:00', '11:05:00']]);
+  unread.checkSuites.totalCount = 9;
+  assert.equal(redAt(unread, merged), undefined);
+});
+
+test('a PR whose checks changed after the merge is marked for a closer look', () => {
+  const node = (updatedAt: string, runs = 1, totalCount = 1) => ({
+    number: 1,
+    state: 'MERGED',
+    mergedAt: '2026-05-01T12:00:00Z',
+    commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE' }, checkSuites: { totalCount, nodes: [{ updatedAt, checkRuns: { totalCount: runs } }] } } }] },
+  });
+  assert.equal(normPrGql(node('2026-05-01T11:00:00Z'), 'octocat').checksMovedAfterMerge, undefined);
+  assert.equal(normPrGql(node('2026-05-01T12:30:00Z'), 'octocat').checksMovedAfterMerge, true);
+  assert.equal(normPrGql(node('2026-05-01T12:30:00Z', 0), 'octocat').checksMovedAfterMerge, undefined, 'an app that ran nothing');
+  assert.equal(normPrGql(node('2026-05-01T11:00:00Z', 1, 40), 'octocat').checksMovedAfterMerge, true, 'unread suites');
 });

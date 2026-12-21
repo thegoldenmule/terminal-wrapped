@@ -12,7 +12,7 @@ import type { Coverage } from '../../analytics/models';
 import type { Logger } from '../../util/logger';
 import { groupWindows, periodMonths, sampleWindows, type GhRange } from '../range';
 import { GhBudgetExhausted, GhRateLimitError, GhUnavailableError } from '../runner/errors';
-import { sharedRepos, unreviewedSelfMerges } from '../merges';
+import { mergedInRange, sharedRepos, unreviewedSelfMerges } from '../merges';
 import type { GhRunner, GitHubDataset } from '../types';
 import { createAuthoredPrsFetcher, createCarriedPrsFetcher } from './authoredPrs';
 import { createCommentsFetcher } from './comments';
@@ -21,6 +21,7 @@ import type { Fetcher, FetchCtx } from './core';
 import { createCountsFetcher } from './counts';
 import { createMonthlyPrsFetcher, createMonthsFetcher } from './monthly';
 import { createIssuesFetcher } from './issues';
+import { createMergeChecksFetcher } from './mergeChecks';
 import { createOpenListsFetcher } from './openLists';
 import { createProfileFetcher, createReposFetcher, type ProfileState } from './profile';
 import { createRestFetchers, resolveRestPrivacy } from './restFallback';
@@ -259,7 +260,7 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
     const shared = sharedRepos(ds, who);
     const reposToAsk = [...new Set(unreviewedSelfMerges(ds, who).map((p) => p.repo.name))].filter((r) => !shared.has(r.toLowerCase()));
     // Questions the lists raise, so they can only be asked once the lists are in.
-    const followUps = [createRepoPeopleFetcher(ctx, history, reposToAsk)];
+    const followUps = [createRepoPeopleFetcher(ctx, history, reposToAsk), createMergeChecksFetcher(ctx, mergedInRange(ds, who))];
     await runPasses(followUps, runner, st, opts.logger);
     fetchers.push(...followUps);
   }

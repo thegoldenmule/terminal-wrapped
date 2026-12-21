@@ -3,7 +3,8 @@
  *
  * The period is split into sampling windows (calendar months, see range.ts). Windows are visited
  * newest first in spread order, so any prefix of reads covers the whole period. Every window gets
- * one page before any window gets a second. A window whose call finally fails is marked failed
+ * one page before any window gets a second. A window whose call fails is tried once more, last and
+ * with small pages (cursor paging only); if that fails too it is marked failed
  * with one warning; the other windows carry on. Rate-limit, budget and unavailable errors propagate.
  */
 import type { Coverage } from '../../analytics/models';
@@ -58,6 +59,8 @@ interface WindowState {
   failed: boolean;
   /** a page is being read */
   busy: boolean;
+  /** failed attempts at the current page */
+  tries: number;
 }
 
 export type WindowedFetcher = Fetcher & {
@@ -80,6 +83,7 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
     done: false,
     failed: false,
     busy: false,
+    tries: 0,
   }));
   const byKey = new Map<string, T>();
   let pageSize = cfg.pageSize;
@@ -89,7 +93,7 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
   /** Fewest pages first, ties in spread order: one page everywhere before a second anywhere. */
   const next = (): WindowState | undefined => {
     let best: WindowState | undefined;
-    for (const ws of order) if (open(ws) && !ws.busy && (!best || ws.pages < best.pages)) best = ws;
+    for (const ws of order) if (open(ws) && !ws.busy && (!best || ws.tries < best.tries || (ws.tries === best.tries && ws.pages < best.pages))) best = ws;
     return best;
   };
   const total = (): number | null => {
@@ -139,6 +143,12 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
       } catch (e) {
         ws.busy = false;
         if (!(e instanceof GhCallError)) throw e;
+        // Too heavy for GitHub: once every other window had its turn, try again with small pages.
+        if (e.retryable && cfg.smallPageSize && ws.tries === 0) {
+          ws.tries++;
+          pageSize = Math.min(pageSize, cfg.smallPageSize);
+          return;
+        }
         ws.failed = true;
         ws.done = true;
         cfg.warn(`${cfg.id}: ${ymd(ws.w.from)}..${ymd(ws.w.to)} not read (${e.message.split('\n')[0].slice(0, 120)})`);
@@ -146,6 +156,7 @@ export function makeWindowedFetcher<T>(cfg: WindowedConfig<T>): WindowedFetcher 
         return;
       }
       ws.pages++;
+      ws.tries = 0;
       f.ok = true;
       f.failed = false;
       if (page.total !== undefined) ws.total = page.total;

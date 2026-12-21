@@ -233,6 +233,21 @@ test('merged-red and red-pr-rate', () => {
   assert.equal(run(redPrRate, { authoredPrs: [red(1), ...Array.from({ length: 9 }, (_, i) => green(i))] }), null, '10% < 15%');
 });
 
+test('merged-red: red when it was merged, not red today', () => {
+  const pr = (over: Parameters<typeof makePr>[0]) => makePr({ createdAt: daysAgo(5), mergedAt: daysAgo(4), ...over });
+  const before = pr({ headCheckState: 'FAILURE' });
+  const failedLater = pr({ headCheckState: 'FAILURE', checksMovedAfterMerge: true, redAtMerge: false });
+  const rerunToGreen = pr({ headCheckState: 'SUCCESS', checksMovedAfterMerge: true, redAtMerge: true });
+  const hit = run(mergedRed, { authoredPrs: [before, failedLater, rerunToGreen], coverage: allComplete })!;
+  assert.equal(hit.count, 2);
+  assert.equal(hit.basis, 'exact');
+  const unknown = pr({ headCheckState: 'FAILURE', checksMovedAfterMerge: true });
+  const sample = run(mergedRed, { authoredPrs: [before, unknown], coverage: allComplete })!;
+  assert.equal(sample.count, 1, 'what could not be looked up is not claimed');
+  assert.equal(sample.basis, 'sample');
+  assert.equal(sample.footnote, '1 merge with checks that finished later could not be looked up.');
+});
+
 test('changes-requested: PRs with >= 2 non-self rounds', () => {
   const cr = (author: string) => makeReview({ author, state: 'CHANGES_REQUESTED' });
   assert.equal(run(changesRequested, { authoredPrs: [makePr({ reviews: [cr('bob'), cr('bob'), cr('carol')] })] })!.metric?.value, 3);

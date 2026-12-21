@@ -20,7 +20,7 @@ import { normCommitGql } from '../normalize';
 import { commitCountsQuery, commitHistoryQuery, COMMIT_REPOS_QUERY } from '../queries';
 import { contributionWindow, endOfDay, inRange, periodMonths, qFrom, spreadOrder, startOfLocalDay } from '../range';
 import { GhCallError } from '../runner/errors';
-import type { GhCommit, GhRepoRef } from '../types';
+import type { GhCommit, GhRepoRef, GqlAnswer } from '../types';
 import { addWarnings, fmtN, type Fetcher, type FetchCtx } from './core';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -145,7 +145,8 @@ export function createCommitHistoryFetcher(ctx: FetchCtx, state: CommitHistorySt
       vars[`o${i}`] = owner;
       vars[`n${i}`] = repo;
     });
-    const { data, warnings } = await ctx.runner.graphql<any>('CommitCounts', commitCountsQuery(batch.length), vars);
+    const { data, warnings, cut } = await ctx.runner.graphql<any>('CommitCounts', commitCountsQuery(batch.length), vars);
+    if (cut) throw new GhCallError('graphql', warnings[0] ?? 'incomplete answer', undefined, true);
     addWarnings(ctx, warnings);
     batch.forEach((name, i) => {
       const r = data?.[`r${i}`];
@@ -188,9 +189,10 @@ export function createCommitHistoryFetcher(ctx: FetchCtx, state: CommitHistorySt
       const [owner, repo] = t.repo.ref.name.split('/');
       Object.assign(vars, { [`o${i}`]: owner, [`n${i}`]: repo, [`h${i}`]: t.repo.oid, [`s${i}`]: t.since, [`u${i}`]: t.until, [`a${i}`]: t.after });
     });
-    let res: { data: any; warnings: string[] };
+    let res: GqlAnswer<any>;
     try {
       res = await ctx.runner.graphql<any>('CommitHistory', commitHistoryQuery(batch.length), vars);
+      if (res.cut) throw new GhCallError('graphql', res.warnings[0] ?? 'incomplete answer', undefined, true);
     } catch (e) {
       if (!(e instanceof GhCallError)) {
         tasks.unshift(...batch); // nothing was read
