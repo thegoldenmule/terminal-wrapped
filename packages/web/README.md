@@ -77,7 +77,7 @@ Shared pieces: `story/` (CalendarSpine, FlingStrip, BeatCard, BeatTeaser, DataNo
 - **Colour.** Each slide gets a theme from `src/lib/palette.ts` (`ink`, `violet`, `orange`, `cyan`, `pink`, `lime`, `red`, `cobalt`), applied as CSS variables (`--bg`, `--fg`, `--muted`, `--panel`, `--line`, `--shape`, `--accent`, `--cell`, `--heat`). Tailwind's `bg`, `fg`, `muted`, `panel`, `line`, `accent`, `shape` colours point at them, so opacity modifiers (`text-fg/50`) don't work; pick a variable instead. Chapters cycle through the palette deterministically. `palette.test.ts` holds every text colour to 4.5:1 on its backgrounds.
 - **Motion.** `motion/react` only. `MotionConfig reducedMotion="user"`: with reduced motion on, slides change instantly, nothing staggers or wipes, and count-ups show the final value.
 - **Type.** System fonts only, sized with `clamp(…, min(vw, vh), …)` so a slide fits 390×844 and 1280×800 without scrolling; only the share slide may scroll inside itself.
-- Text with `**bold**` goes through `components/text/RichText`. Never use `dangerouslySetInnerHTML`. Links come only from `Receipt.url` (https only, `rel="noreferrer"`).
+- Text with `**bold**` goes through `components/text/RichText`. Never use `dangerouslySetInnerHTML`. Links come only from `Receipt.url` (https only, `rel="noreferrer"`), with one exception: the Announcement slide's "Share on LinkedIn →", a fixed LinkedIn composer URL (`linkedInShareUrl` in `src/lib/announcement.ts`) carrying only the post text.
 - The voice is sarcastic everywhere, and it never names the genre; no trial words in anything the page shows. Internal identifiers (`ShameTier` values like `'count'`, `testimony`, `chargeId`) are data and stay.
 
 ## Checks

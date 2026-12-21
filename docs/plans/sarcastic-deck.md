@@ -38,6 +38,7 @@ Each slide appears only when its data exists. Order:
    - The post (the aria heading), its only line: "**{prsMerged}** merged pull requests taught me 3 things about B2B sales:" ("pull request" for 1; en-US separators, e.g. "**1,234**").
    - Then, on its own line in muted text, the feed's truncation marker "…see more". Not a link, not interactive. The three things are never shown.
    - Reactions row: "👏 Claude, Codex, Gemini and 0 humans". Fixed copy, not data.
+   - Under the post, a primary button-styled link "Share on LinkedIn →" (no LinkedIn logo or colours). It opens LinkedIn's composer in a new tab, prefilled with the intro as plain text: `https://www.linkedin.com/feed/?shareActive=true&text={encodeURIComponent(intro)}`, e.g. "1,234 merged pull requests taught me 3 things about B2B sales:". Only the merge count, no repo names or handle, so no opt-in. `target="_blank"`, `rel="noopener noreferrer"`, aria label "Share on LinkedIn (opens in new tab)". The deck's one link not from `Receipt.url`. Tapping it never advances the slide.
    - No merges: no slide. No translation.
 4. **The Byline.** The `ai-coauthor` offense as an "Employee of the month" plaque (a frame in the slide's palette; no images).
    - Eyebrow "EMPLOYEE OF THE MONTH"; the name huge: `metric.label` without its leading "mention " ("Claude"), or "Your AI".
