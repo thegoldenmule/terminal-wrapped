@@ -2449,6 +2449,9 @@
       "headCheckState": "SUCCESS"
     }
   ],
+  "carriedPrs": [],
+  "carriedPrsComplete": true,
+  "repoPeople": null,
   "reviewedPrs": [
     {
       "repo": {

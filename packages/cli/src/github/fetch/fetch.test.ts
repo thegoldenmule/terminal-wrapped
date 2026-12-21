@@ -161,7 +161,7 @@ test('budgets 12, 20, 35 and 60: PRs are spread across the period; a partly read
     runner.budget.tryTake(); // detect
     const res = await fetchDataset(runner, opts);
     assert.ok(runner.callsMade <= max - 1, `${max}: ${runner.callsMade} calls`);
-    const prs = new Set(calls.filter((c) => c.op === 'AuthoredPrs').map((c) => windowOf(c.vars.q)));
+    const prs = new Set(calls.filter((c) => c.op === 'AuthoredPrs').map((c) => windowOf(c.vars.q)).filter((i) => i >= 0));
     assert.ok(prs.size >= 4, `${max}: at least 4 PR windows`);
     assert.ok(longestGap(windows.length, prs) <= Math.ceil(windows.length / prs.size), `${max}: PR windows ${[...prs]}`);
     assert.ok(prs.has(windows.length - 1), `${max}: the newest month is read`);
@@ -196,6 +196,17 @@ test('budget 60 on a busy year: every PR and every commit, first pages before se
   assert.ok(pr.every((c) => c.vars.first === 50));
   assert.ok(!calls.some((c) => c.op === 'search/commits'), 'no commit search in GraphQL mode');
   assert.equal(res.dataset.authoredPrs!.reduce((s, p) => s + (p.forcePushes ?? 0), 0), 780, 'one force push each, not 40');
+});
+
+test('pull requests opened before the period and merged in it are read apart', async () => {
+  const account = bigAccount(3, 0);
+  const at = (createdAt: string, mergedAt: string, number: number) => ({ ...(account.prs[0] as object), number, url: `https://github.com/acme/api/pull/${number}`, createdAt, mergedAt });
+  const older = at('2025-10-01T10:00:00Z', '2026-01-04T10:00:00Z', 9001);
+  const longAgo = at('2025-10-01T10:00:00Z', '2025-10-04T10:00:00Z', 9002);
+  const res = await fetchDataset(createFixtureRunner(fixtureMap({ nodes: { AuthoredPrs: [...account.prs, older, longAgo] } }), { maxCalls: 60 }), opts);
+  assert.deepEqual(res.dataset.carriedPrs.map((p) => p.number), [9001]);
+  assert.equal(res.dataset.carriedPrsComplete, true);
+  assert.equal(res.dataset.authoredPrs!.length, account.prs.length, 'and stay out of the list of PRs opened in it');
 });
 
 test('a window that finally fails is isolated: one warning, the rest is read', async () => {

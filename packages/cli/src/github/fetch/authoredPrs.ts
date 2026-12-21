@@ -3,16 +3,20 @@
  * xrefs. One search per sampling window (calendar month), 50 per page, paged by pageInfo.
  */
 import { normPrGql } from '../normalize';
-import { periodMonths, qRange, sampleWindows, type SampleWindow } from '../range';
+import { periodMonths, qFrom, qRange, sampleWindows, type SampleWindow } from '../range';
 import { AUTHORED_PRS_QUERY } from '../queries';
 import type { GhPullRequest } from '../types';
-import { addWarnings, type FetchCtx } from './core';
+import { addWarnings, makePagedFetcher, type Fetcher, type FetchCtx } from './core';
 import { makeWindowedFetcher, type WindowedFetcher } from './windowed';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export const authoredQ = (login: string, range: { from: Date; to: Date }) =>
   `is:pr author:${login} created:${qRange(range)} sort:created-desc`;
+
+/** Merged in the period, opened before it. */
+export const carriedQ = (login: string, range: { from: Date; to: Date }) =>
+  `is:pr author:${login} is:merged merged:${qRange(range)} created:<${qFrom(range)} sort:created-desc`;
 
 export const PR_PAGE = 50;
 export const PR_SMALL_PAGE = 25;
@@ -54,5 +58,29 @@ export function createAuthoredPrsFetcher(ctx: FetchCtx, windows: SampleWindow[] 
       ctx.ds.totalsReported = { ...ctx.ds.totalsReported, authoredPrs: total ?? undefined };
     },
     warn: (m) => addWarnings(ctx, [m]),
+  });
+}
+
+/** Your PRs that were already open when the period began and were merged in it. Usually one short page. */
+export function createCarriedPrsFetcher(ctx: FetchCtx): Fetcher {
+  return makePagedFetcher<GhPullRequest>({
+    id: 'carriedPrs',
+    label: 'older PRs',
+    priority: 7,
+    minCalls: 1,
+    maxCalls: 4,
+    pageSize: PR_PAGE,
+    cap: 4 * PR_PAGE,
+    async fetchPage(after) {
+      const { data, warnings } = await ctx.runner.graphql<any>('AuthoredPrs', AUTHORED_PRS_QUERY, { q: carriedQ(ctx.login, ctx.range), first: PR_PAGE, after });
+      addWarnings(ctx, warnings);
+      const s = data?.search;
+      const items: GhPullRequest[] = (s?.nodes ?? []).filter((n: any) => n && n.number).map((n: any) => normPrGql(n, ctx.login));
+      return { items, total: s?.issueCount, hasNext: !!s?.pageInfo?.hasNextPage, endCursor: s?.pageInfo?.endCursor ?? null };
+    },
+    commit(items, total) {
+      ctx.ds.carriedPrs = [...items];
+      ctx.ds.carriedPrsComplete = typeof total === 'number' && items.length >= total;
+    },
   });
 }

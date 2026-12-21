@@ -2,7 +2,8 @@
  * PR detectors: cowboy-merge, merged-red, red-pr-rate, changes-requested, reverted, self-revert,
  * stale-prs, draft-forever, left-to-die, force-pushes, friday-merges.
  */
-import { isBotLogin } from '../normalize';
+import type { Basis } from '../../analytics/models';
+import { mergedInRange, sameLogin, sharedRepos, unreviewedSelfMerges } from '../merges';
 import { inRange } from '../range';
 import type { DetectorContext, GhCommit, GhPullRequest, ShameDraft, GitHubDataset } from '../types';
 import { daysBetween, fmt, fmtClock, fmtDuration, HOUR_MS, isBotPr, linesOf, ms, pct, plural, round1, shortSha, subjectOf } from '../util';
@@ -10,10 +11,6 @@ import { basisOf, makeItem, metricIf, onFile, tier } from './common';
 import { chargeTitle, NO_WITNESSES_TITLE } from './shareCopy';
 
 const RED = new Set(['FAILURE', 'ERROR']);
-const same = (a: string | undefined, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
-/** Another person: not you, not a bot. */
-const isHuman = (login: string | undefined, ctx: DetectorContext) => !!login && !same(login, ctx.login) && !isBotLogin(login) && !/\[bot\]$/i.test(login);
-
 function authoredInRange(ds: GitHubDataset, ctx: DetectorContext): GhPullRequest[] {
   return (ds.authoredPrs ?? []).filter((p) => inRange(p.createdAt, ctx));
 }
@@ -21,48 +18,38 @@ function authoredInRange(ds: GitHubDataset, ctx: DetectorContext): GhPullRequest
 const prReceipt = (ctx: DetectorContext, pr: GhPullRequest, metric: string, at?: string) =>
   ctx.receipt({ repo: pr.repo, suffix: `#${pr.number}`, title: pr.title, url: pr.url, at: at ?? pr.mergedAt ?? pr.createdAt, metric });
 
-/**
- * Repos (lowercased names) where this dataset shows another human: a reviewer, PR author or
- * commenter who is neither you nor a bot. Ownership alone proves nothing.
- */
-export function sharedRepos(ds: GitHubDataset, ctx: DetectorContext): Set<string> {
-  const out = new Set<string>();
-  const mark = (repo: string) => out.add(repo.toLowerCase());
-  const prs = [...(ds.authoredPrs ?? []), ...(ds.openAuthoredPrs ?? []), ...(ds.reviewedPrs ?? []), ...(ds.pendingReviewRequests ?? [])];
-  for (const pr of prs) {
-    if (isHuman(pr.author, ctx) && !pr.authorIsBot) mark(pr.repo.name);
-    if (pr.reviews.some((r) => isHuman(r.author, ctx))) mark(pr.repo.name);
-  }
-  for (const i of ds.issues ?? []) {
-    if (i.comments.some((c) => isHuman(c.author, ctx))) mark(i.repo.name);
-  }
-  return out;
+/** Basis for offenses about merges: the PR list, plus older PRs merged in the period. */
+function mergeBasis(ds: GitHubDataset): { basis: Basis; footnote?: string } {
+  const b = basisOf(ds, ['prs']);
+  if (ds.carriedPrsComplete) return b;
+  return { basis: 'sample', footnote: [b.footnote, 'Pull requests opened before the period were not all read.'].filter(Boolean).join(' ') };
 }
 
 export function cowboyMerge(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
-  const unreviewed = authoredInRange(ds, ctx).filter(
-    (pr) => pr.state === 'MERGED' && same(pr.mergedBy, ctx.login) && !pr.reviews.some((r) => isHuman(r.author, ctx)),
-  );
+  const unreviewed = unreviewedSelfMerges(ds, ctx);
   const byLines = (a: GhPullRequest, b: GhPullRequest) => (linesOf(b) ?? 0) - (linesOf(a) ?? 0);
   const receipt = (pr: GhPullRequest) =>
     prReceipt(ctx, pr, `self-merged, 0 reviews${linesOf(pr) !== null ? ` · ${fmt(linesOf(pr)!)} lines` : ''}`);
   const shared = sharedRepos(ds, ctx);
   const inShared = unreviewed.filter((pr) => shared.has(pr.repo.name.toLowerCase())).sort(byLines);
-  const { basis, footnote } = basisOf(ds, ['prs']);
+  const { basis, footnote } = mergeBasis(ds);
   if (inShared.length >= 3) {
     const rest = unreviewed.length - inShared.length;
+    // "Nobody else" is only said when every one of those repos was checked.
+    const alone = unreviewed.every((pr) => shared.has(pr.repo.name.toLowerCase()) || ds.repoPeople?.[pr.repo.name.toLowerCase()] === false);
+    const unsure = alone ? undefined : 'Repos where we could not tell whether anyone else works are not counted.';
     return makeItem({
       id: 'cowboy-merge',
       title: chargeTitle['cowboy-merge'],
       stat: plural(inShared.length, 'unreviewed self-merge'),
       summary:
         `**${fmt(inShared.length)}** pull requests merged by their own author, with no review, in repos where other people work. Approved by you, merged by you, admired by you.` +
-        (rest > 0 ? ` Plus **${fmt(rest)}** more where nobody else was around to object.` : ''),
+        (rest > 0 ? ` Plus **${fmt(rest)}** more where ${alone ? 'nobody else was around to object' : 'we saw nobody else'}.` : ''),
       count: inShared.length,
       severity: tier(inShared.length, 5, 25),
       receipts: inShared.map(receipt),
-      basis,
-      footnote,
+      basis: alone ? basis : 'sample',
+      footnote: [footnote, unsure].filter(Boolean).join(' ') || undefined,
       facts: { n: inShared.length, solo: rest },
     });
   }
@@ -82,7 +69,7 @@ export function cowboyMerge(ds: GitHubDataset, ctx: DetectorContext): ShameDraft
 }
 
 export function mergedRed(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
-  const hits = authoredInRange(ds, ctx).filter((p) => p.state === 'MERGED' && p.headCheckState && RED.has(p.headCheckState));
+  const hits = mergedInRange(ds, ctx).filter((p) => p.headCheckState && RED.has(p.headCheckState));
   if (!hits.length) return null;
   hits.sort((a, b) => (b.mergedAt ?? '').localeCompare(a.mergedAt ?? ''));
   return makeItem({
@@ -93,7 +80,7 @@ export function mergedRed(ds: GitHubDataset, ctx: DetectorContext): ShameDraft |
     count: hits.length,
     severity: tier(hits.length, 3, 10),
     receipts: hits.map((pr) => prReceipt(ctx, pr, `merged with checks ${pr.headCheckState!.toLowerCase()}`)),
-    ...basisOf(ds, ['prs']),
+    ...mergeBasis(ds),
     facts: { n: hits.length },
   });
 }
@@ -138,7 +125,7 @@ export function redPrRate(ds: GitHubDataset, ctx: DetectorContext): ShameDraft |
 /** Non-self CHANGES_REQUESTED reviews per authored PR (in range). */
 export function changeRequestRounds(ds: GitHubDataset, ctx: DetectorContext): { pr: GhPullRequest; rounds: number }[] {
   return authoredInRange(ds, ctx)
-    .map((pr) => ({ pr, rounds: pr.reviews.filter((r) => r.state === 'CHANGES_REQUESTED' && !same(r.author, ctx.login)).length }))
+    .map((pr) => ({ pr, rounds: pr.reviews.filter((r) => r.state === 'CHANGES_REQUESTED' && !sameLogin(r.author, ctx.login)).length }))
     .filter((x) => x.rounds > 0);
 }
 
@@ -165,8 +152,8 @@ export function changesRequested(ds: GitHubDataset, ctx: DetectorContext): Shame
 
 export function reverted(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const hits: { pr: GhPullRequest; hours: number | null }[] = [];
-  for (const pr of authoredInRange(ds, ctx)) {
-    if (pr.state !== 'MERGED' || !pr.revertedBy?.length) continue;
+  for (const pr of mergedInRange(ds, ctx)) {
+    if (!pr.revertedBy?.length) continue;
     const hours = pr.revertedBy
       .map((r) => (r.mergedAt && pr.mergedAt ? (ms(r.mergedAt) - ms(pr.mergedAt)) / HOUR_MS : NaN))
       .filter((h) => Number.isFinite(h) && h >= 0);
@@ -175,7 +162,7 @@ export function reverted(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | 
   if (!hits.length) return null;
   hits.sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
   const fastest = hits[0].hours;
-  const b = basisOf(ds, ['prs']);
+  const b = mergeBasis(ds);
   return makeItem({
     id: 'reverted',
     title: chargeTitle.reverted,
@@ -234,7 +221,7 @@ export function findReverts(ds: GitHubDataset, ctx: DetectorContext): RevertHit[
 /** Reverts whose quoted title or SHA matches one of your own PRs or commits (for the wrong tally). */
 export function countSelfReverts(ds: GitHubDataset, ctx: DetectorContext): number {
   const titles = new Set<string>();
-  for (const pr of [...(ds.authoredPrs ?? []), ...(ds.openAuthoredPrs ?? [])]) if (same(pr.author, ctx.login)) titles.add(normTitle(pr.title));
+  for (const pr of [...(ds.authoredPrs ?? []), ...(ds.openAuthoredPrs ?? [])]) if (sameLogin(pr.author, ctx.login)) titles.add(normTitle(pr.title));
   for (const c of ds.commits ?? []) titles.add(normTitle(subjectOf(c.message)));
   const shas = (ds.commits ?? []).map((c) => c.sha.toLowerCase());
   return findReverts(ds, ctx).filter(
@@ -356,7 +343,7 @@ export function forcePushes(ds: GitHubDataset, ctx: DetectorContext): ShameDraft
 
 export function fridayMerges(ds: GitHubDataset, ctx: DetectorContext): ShameDraft | null {
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const own = authoredInRange(ds, ctx).filter((p) => p.state === 'MERGED' && p.mergedAt && !isBotPr(p));
+  const own = mergedInRange(ds, ctx).filter((p) => p.mergedAt && !isBotPr(p));
   const hits = own
     .map((pr) => ({ pr, d: new Date(pr.mergedAt!) }))
     .filter(({ d }) => (d.getDay() === 5 && d.getHours() >= 16) || d.getDay() === 0 || d.getDay() === 6)
@@ -367,12 +354,12 @@ export function fridayMerges(ds: GitHubDataset, ctx: DetectorContext): ShameDraf
     id: 'friday-merges',
     title: chargeTitle['friday-merges'],
     stat: plural(hits.length, 'risky merge'),
-    summary: `**${fmt(hits.length)}** of your **${fmt(own.length)}** merges landed after 4 PM on a Friday or on a weekend, by your clock. Nothing says "have a great weekend" like a fresh merge.`,
+    summary: `**${fmt(hits.length)}** of your **${fmt(own.length)}** merged pull requests landed after 4 PM on a Friday or on a weekend, by your clock. Nothing says "have a great weekend" like a fresh merge.`,
     count: hits.length,
     severity: share >= 0.25 ? 3 : share >= 0.1 ? 2 : 1,
     metric: metricIf('share of merges', pct(share, 1), '%'),
     receipts: hits.map(({ pr, d }) => prReceipt(ctx, pr, `merged ${DAYS[d.getDay()]} ${fmtClock(d.getHours(), d.getMinutes())}`)),
-    ...basisOf(ds, ['prs']),
+    ...mergeBasis(ds),
     facts: { n: hits.length, own: own.length },
   });
 }

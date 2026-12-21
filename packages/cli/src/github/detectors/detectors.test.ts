@@ -23,7 +23,7 @@ import { chargeTitle, NO_WITNESSES_TITLE, shareCopy } from './shareCopy';
 import { countSelfReverts } from './prs';
 import type { GhShellSignals, GitHubDataset } from '../types';
 import { DETECTORS, runDetectors } from './registry';
-import { sharedRepos } from './prs';
+import { sharedRepos } from '../merges';
 import { abandonedNewRepos, ghostTowns } from './repos';
 import { ghostedIssues, rejectedIssues } from './issues';
 import {
@@ -168,7 +168,44 @@ test('cowboy-merge: 3+ unreviewed self-merges in shared repos; severity tiers at
   const botOnly = selfMerge(shared, { reviews: [makeReview({ author: 'coderabbit[bot]' })] });
   const hit = run(cowboyMerge, { authoredPrs: [...n(2), witnessed, botOnly, selfMerge(solo)], reviewedPrs: [humanInApi] })!;
   assert.equal(hit.count, 3);
-  assert.match(hit.summary, /Plus \*\*1\*\* more where nobody else was around/);
+  assert.match(hit.summary, /Plus \*\*1\*\* more where we saw nobody else/);
+});
+
+test('cowboy-merge: an app is not a reviewer, whatever its login looks like', () => {
+  const byApp = selfMerge(shared, { reviews: [makeReview({ author: 'reviewer-app', state: 'COMMENTED', byBot: true })], reviewCount: 1 });
+  const byClaude = selfMerge(shared, { reviews: [makeReview({ author: 'claude', state: 'COMMENTED' })], reviewCount: 1 });
+  const own = selfMerge(shared, { reviews: [makeReview({ state: 'COMMENTED' })], reviewCount: 1 });
+  const commentOnly = selfMerge(shared, { reviews: [makeReview({ author: 'bob', state: 'COMMENTED' })], reviewCount: 1 });
+  const unread = selfMerge(shared, { reviews: [makeReview()], reviewCount: 120 });
+  const hit = run(cowboyMerge, { authoredPrs: [byApp, byClaude, own, commentOnly, unread], reviewedPrs: [humanInApi] })!;
+  assert.equal(hit.count, 3, 'a comment-only review by a person counts as a review; reviews left unread prove nothing');
+  const ctx = makeCtx(makeDataset());
+  assert.deepEqual([...sharedRepos(makeDataset({ authoredPrs: [byApp, byClaude, own] }), ctx)], [], 'nor is an app a colleague');
+});
+
+test('cowboy-merge: who else is in a repo is asked, not guessed from your own pull requests', () => {
+  const quiet = makeRepoRef('acme/quiet', { owner: 'acme' });
+  const authoredPrs = [...Array.from({ length: 4 }, () => selfMerge(quiet)), ...Array.from({ length: 3 }, () => selfMerge(solo))];
+  const known = run(cowboyMerge, { authoredPrs, coverage: allComplete, repoPeople: { 'acme/quiet': true, [`${LOGIN}/tool`]: false } })!;
+  assert.equal(known.count, 4);
+  assert.equal(known.basis, 'exact');
+  assert.match(known.summary, /Plus \*\*3\*\* more where nobody else was around to object\.$/);
+  const unsure = run(cowboyMerge, { authoredPrs, coverage: allComplete, repoPeople: { 'acme/quiet': true } })!;
+  assert.equal(unsure.basis, 'sample');
+  assert.match(unsure.summary, /more where we saw nobody else\.$/);
+  assert.match(unsure.footnote!, /could not tell/);
+});
+
+test('offenses about merges count pull requests merged in the period, whenever they were opened', () => {
+  const older = (n: number) => selfMerge(shared, { number: 7000 + n, createdAt: daysAgo(400), mergedAt: daysAgo(300) });
+  const openedOnly = selfMerge(shared, { createdAt: daysAgo(10), mergedAt: undefined, state: 'OPEN' });
+  const carriedPrs = [older(1), older(2), older(3)];
+  const base = { authoredPrs: [openedOnly], carriedPrs, reviewedPrs: [humanInApi], coverage: allComplete };
+  assert.equal(run(cowboyMerge, base)!.count, 3);
+  assert.equal(run(cowboyMerge, { ...base, authoredPrs: carriedPrs })!.count, 3, 'in both lists, counted once');
+  const cut = run(cowboyMerge, { ...base, carriedPrsComplete: false })!;
+  assert.equal(cut.basis, 'sample');
+  assert.match(cut.footnote!, /opened before the period/);
 });
 
 test('cowboy-merge: otherwise "Self-Service" from 10 unreviewed self-merges in total, severity 1', () => {

@@ -21,7 +21,8 @@ import type {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
 
-export const BOT_RE = /\[bot\]$|^(dependabot|renovate|github-actions)/i;
+/** Apps, and the ordinary user accounts that automation commits and reviews under. */
+export const BOT_RE = /\[bot\]$|-bot$|^(dependabot|renovate|github-actions)|^(claude|copilot|copilot-swe-agent|copilot-pull-request-reviewer|web-flow)$/i;
 
 export function isBotLogin(login: string | undefined, typename?: string): boolean {
   if (typename === 'Bot') return true;
@@ -96,6 +97,7 @@ export function normPrGql(n: Any, login: string): GhPullRequest {
       state: reviewState(r.state),
       submittedAt: str(r.submittedAt) ?? str(n?.createdAt) ?? '',
       inlineComments: num(r.comments?.totalCount),
+      ...(isBotLogin(str(r.author?.login), r.author?.__typename) ? { byBot: true } : {}),
     });
   }
   for (const r of n?.myReviews?.nodes ?? []) {
@@ -266,7 +268,11 @@ export function normIssueGql(n: Any): GhIssue {
     closedAt: str(n?.closedAt),
     comments: (n?.comments?.nodes ?? [])
       .filter((c: Any) => c)
-      .map((c: Any) => ({ author: str(c.author?.login) ?? 'ghost', createdAt: str(c.createdAt) ?? '' })),
+      .map((c: Any) => ({
+        author: str(c.author?.login) ?? 'ghost',
+        createdAt: str(c.createdAt) ?? '',
+        ...(isBotLogin(str(c.author?.login), c.author?.__typename) ? { byBot: true } : {}),
+      })),
     commentCount: num(n?.comments?.totalCount),
   };
 }

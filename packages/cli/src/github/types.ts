@@ -71,6 +71,8 @@ export interface GhReview {
   state: GhReviewState;
   submittedAt: string;
   inlineComments: number;
+  /** GitHub says the reviewer is an app */
+  byBot?: boolean;
   body?: string;
   url?: string;
   /** committedDate of the commit the review was made on */
@@ -142,7 +144,7 @@ export interface GhIssue {
   stateReason?: 'COMPLETED' | 'NOT_PLANNED' | 'DUPLICATE' | 'REOPENED';
   createdAt: string;
   closedAt?: string;
-  comments: { author: string; createdAt: string }[];
+  comments: { author: string; createdAt: string; byBot?: boolean }[];
   commentCount: number;
 }
 
@@ -224,7 +226,12 @@ export interface GitHubDataset {
   contributions: GhContributions | null;
   repos: GhRepo[] | null;
   counts: GhCounts | null;
+  /** your pull requests opened in the period */
   authoredPrs: GhPullRequest[] | null;
+  /** your pull requests merged in the period but opened before it */
+  carriedPrs: GhPullRequest[];
+  /** false when carriedPrs was not read, or not to its end */
+  carriedPrsComplete: boolean;
   reviewedPrs: GhPullRequest[] | null;
   openAuthoredPrs: GhPullRequest[] | null;
   pendingReviewRequests: GhPullRequest[] | null;
@@ -235,6 +242,11 @@ export interface GitHubDataset {
   months: GhMonth[] | null;
   /** same order as months */
   monthlyPrs: { opened: number; merged: number }[] | null;
+  /**
+   * repo name (lowercased) -> true when someone else committed or opened a pull request in the
+   * period, false when only you (and bots) did. Absent when it could not be settled.
+   */
+  repoPeople: Record<string, boolean> | null;
   coverage: GitHubStats['meta']['coverage'];
   /** false when repository pages were left unread */
   reposComplete: boolean;

@@ -93,7 +93,7 @@ query AuthoredPrs($q: String!, $first: Int!, $after: String) {
     nodes {
       ... on PullRequest {
         ...PrCore ...Xrefs
-        reviews(first: 30) { totalCount nodes { author { login __typename } state submittedAt comments { totalCount } } }
+        reviews(first: 100) { totalCount nodes { author { login __typename } state submittedAt comments { totalCount } } }
         commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
         forcePushes: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], first: 1) { filteredCount }
       }
@@ -162,7 +162,7 @@ query AuthoredIssues($q: String!, $after: String) {
       ... on Issue {
         number title url state stateReason createdAt closedAt
         repository { nameWithOwner isPrivate owner { login } }
-        comments(first: 20) { totalCount nodes { author { login } createdAt } }
+        comments(first: 20) { totalCount nodes { author { login __typename } createdAt } }
       }
     }
   }
@@ -291,6 +291,20 @@ ${times(
       nodes { oid url message author { date } parents { totalCount } }
     }
   } } }`,
+)}
+}`;
+}
+
+/** Per repo (r0../p0..): who committed to the default branch and who else opened pull requests in the period. */
+export function repoPeopleQuery(n: number): string {
+  return `query RepoPeople($since: GitTimestamp!, $until: GitTimestamp!, ${times(n, (i) => `$o${i}: String!, $n${i}: String!, $a${i}: String, $q${i}: String!`, ', ')}) {
+  rateLimit { cost remaining resetAt }
+${times(
+  n,
+  (i) => `  r${i}: repository(owner: $o${i}, name: $n${i}) { defaultBranchRef { target { ... on Commit {
+    history(first: 100, after: $a${i}, since: $since, until: $until) { pageInfo { hasNextPage endCursor } nodes { author { user { login } } } }
+  } } } }
+  p${i}: search(query: $q${i}, type: ISSUE, first: 50) { issueCount nodes { ... on PullRequest { author { login __typename } } } }`,
 )}
 }`;
 }

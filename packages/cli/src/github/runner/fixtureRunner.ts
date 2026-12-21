@@ -10,7 +10,7 @@
  *   <dir>/rest/searchCommits.nodes.json
  *                                  the account's commits, as search/commits items. Answers search/commits
  *                                  (filtered by `author-date:A..B`, paged by per_page/page) and the history
- *                                  ops CommitRepos, CommitCounts and CommitHistory
+ *                                  ops CommitRepos, CommitCounts, CommitHistory and RepoPeople
  *   <dir>/months.json              optional per-month table (FixtureMonth[]) of the bigger year the
  *                                  sample is cut from. When present, every period-dependent answer
  *                                  respects the requested dates: Profile totals and calendar, Counts,
@@ -79,10 +79,14 @@ const FIXTURE_RATE = { cost: 1, remaining: 4900, resetAt: '2026-12-20T13:00:00Z'
 export function searchNodesResponse(nodes: unknown[], vars: Record<string, unknown>): unknown {
   const q = String(vars.q ?? '');
   const m = rangeDays(q, '\\bcreated:');
+  const merged = rangeDays(q, '\\bmerged:');
+  const before = /\bcreated:<(\S+)/.exec(q)?.[1];
   const day = (iso: string) => formatLocalDate(new Date(iso));
   const list = (nodes as any[])
     .filter((n) => n && typeof n === 'object' && typeof n.createdAt === 'string')
     .filter((n) => !m || (day(n.createdAt) >= m[0] && day(n.createdAt) <= m[1]))
+    .filter((n) => !merged || (n.mergedAt && day(n.mergedAt) >= merged[0] && day(n.mergedAt) <= merged[1]))
+    .filter((n) => !before || Date.parse(n.createdAt) < Date.parse(before))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const cursor = typeof vars.after === 'string' ? /cursor:(\d+)/.exec(vars.after) : null;
   const offset = cursor ? Number(cursor[1]) : 0;
@@ -222,7 +226,7 @@ export function searchCommitsResponse(items: unknown[], params: Record<string, s
   return { total_count: list.length, incomplete_results: false, items: list.slice((page - 1) * perPage, page * perPage) };
 }
 
-/** The history ops over the same items. An item may carry `merge: true` and `repository.fork`. */
+/** The history ops over the same items. An item may carry `merge: true`, `others: [login]` and `repository.fork`. */
 export function commitHistoryResponse(op: string, items: unknown[], vars: Record<string, unknown>): unknown {
   const all = (items as any[]).filter((it) => it && authorDate(it));
   const inRepo = (name: string) => all.filter((it) => it.repository?.full_name === name);
@@ -244,6 +248,13 @@ export function commitHistoryResponse(op: string, items: unknown[], vars: Record
         isFork: !!repo?.fork,
         defaultBranchRef: { target: { oid: 'head', all: { totalCount: n }, mine: { totalCount: n } } },
       };
+      continue;
+    }
+    if (op === 'RepoPeople') {
+      // `others` on an item: people who also committed there
+      const others = mine.flatMap((it) => (it.others ?? []) as string[]);
+      data[`r${i}`] = { defaultBranchRef: { target: { history: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: others.map((login) => ({ author: { user: { login } } })) } } } };
+      data[`p${i}`] = { issueCount: 0, nodes: [] };
       continue;
     }
     const list = within(mine, vars[`s${i}`], vars[`u${i}`]);
@@ -353,7 +364,7 @@ export function createFixtureRunner(source: string | FixtureMap, opts: FixtureRu
       take(op);
       const page = pageFromVars(variables);
       let body: unknown;
-      const commits = ['CommitRepos', 'CommitCounts', 'CommitHistory'].includes(op) && !map.graphql?.[op] ? commitItems() : undefined;
+      const commits = ['CommitRepos', 'CommitCounts', 'CommitHistory', 'RepoPeople'].includes(op) && !map.graphql?.[op] ? commitItems() : undefined;
       const searchable = dir ? readJson(join(dir, `${op}.nodes.json`)) : map.nodes?.[op];
       if (commits) {
         body = commitHistoryResponse(op, commits, variables);

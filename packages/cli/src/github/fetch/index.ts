@@ -12,8 +12,9 @@ import type { Coverage } from '../../analytics/models';
 import type { Logger } from '../../util/logger';
 import { groupWindows, periodMonths, sampleWindows, type GhRange } from '../range';
 import { GhBudgetExhausted, GhRateLimitError, GhUnavailableError } from '../runner/errors';
+import { sharedRepos, unreviewedSelfMerges } from '../merges';
 import type { GhRunner, GitHubDataset } from '../types';
-import { createAuthoredPrsFetcher } from './authoredPrs';
+import { createAuthoredPrsFetcher, createCarriedPrsFetcher } from './authoredPrs';
 import { createCommentsFetcher } from './comments';
 import { createCommitHistoryFetcher, type CommitHistoryState } from './commitHistory';
 import type { Fetcher, FetchCtx } from './core';
@@ -23,6 +24,7 @@ import { createIssuesFetcher } from './issues';
 import { createOpenListsFetcher } from './openLists';
 import { createProfileFetcher, createReposFetcher, type ProfileState } from './profile';
 import { createRestFetchers, resolveRestPrivacy } from './restFallback';
+import { createRepoPeopleFetcher } from './repoPeople';
 import { createReviewedPrsFetcher } from './reviewedPrs';
 import { createThreadsFetcher } from './threads';
 
@@ -52,6 +54,9 @@ export function emptyDataset(login: string): GitHubDataset {
   return {
     login,
     contributions: null,
+    carriedPrs: [],
+    carriedPrsComplete: true,
+    repoPeople: null,
     repos: null,
     counts: null,
     authoredPrs: null,
@@ -180,6 +185,7 @@ export async function runPasses(fetchers: Fetcher[], runner: GhRunner, st: RunSt
 
 export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promise<FetchResult> {
   const ds = emptyDataset(opts.login);
+  ds.carriedPrsComplete = false; // until they are read
   const st: RunState = { aborted: false, partial: false, budgetGone: false, skipped: [], warnings: [], steps: 0 };
   const ctx: FetchCtx = {
     runner,
@@ -231,6 +237,7 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
       createOpenListsFetcher(ctx),
       createReposFetcher(ctx, profileState),
       createAuthoredPrsFetcher(ctx),
+      createCarriedPrsFetcher(ctx),
       createCommitHistoryFetcher(ctx, history),
       createReviewedPrsFetcher(ctx),
       createIssuesFetcher(ctx),
@@ -247,6 +254,15 @@ export async function fetchDataset(runner: GhRunner, opts: FetchOptions): Promis
   }
 
   await runPasses(fetchers, runner, st, opts.logger);
+  if (mode === 'graphql') {
+    const who = { login: opts.login, from: opts.range.from, to: opts.range.to };
+    const shared = sharedRepos(ds, who);
+    const reposToAsk = [...new Set(unreviewedSelfMerges(ds, who).map((p) => p.repo.name))].filter((r) => !shared.has(r.toLowerCase()));
+    // Questions the lists raise, so they can only be asked once the lists are in.
+    const followUps = [createRepoPeopleFetcher(ctx, history, reposToAsk)];
+    await runPasses(followUps, runner, st, opts.logger);
+    fetchers.push(...followUps);
+  }
   for (const fin of finalizers) {
     try {
       fin();
