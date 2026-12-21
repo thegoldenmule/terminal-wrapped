@@ -26,7 +26,7 @@ export const COPY = {
   start: "Let's get this over with",
   claudeTyping: 'Claude is typing…',
   plaqueEyebrow: 'Employee of the month',
-  plaqueKicker: 'Never asked for a raise. Never asked what you were doing.',
+  plaqueKicker: 'Are you really even a co-author?',
   revealEyebrow: 'After careful review, HR has classified you as…',
   sideOf: 'with a side of',
   resolution: "New Year's resolution:",

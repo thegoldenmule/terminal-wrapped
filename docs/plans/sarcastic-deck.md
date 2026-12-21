@@ -42,7 +42,7 @@ Each slide appears only when its data exists. Order:
    - No merges: no slide. No translation.
 4. **The Byline.** The `ai-coauthor` offense as an "Employee of the month" plaque (a frame in the slide's palette; no images).
    - Eyebrow "EMPLOYEE OF THE MONTH"; the name huge: `metric.label` without its leading "mention " ("Claude"), or "Your AI".
-   - "Credited on **{metric.value}%** of your commits. Never asked for a raise. Never asked what you were doing."
+   - "Credited on **{metric.value}%** of your commits. Are you really even a co-author?"
    - No runner-up line. "Brag about this" stays.
    - Say "credited"; never claim that Claude wrote the code.
 5. **Claude slides** (at most 3: the first three sightings; later ones are on See everything only).
