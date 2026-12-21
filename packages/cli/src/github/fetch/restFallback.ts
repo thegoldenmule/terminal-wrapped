@@ -1,7 +1,7 @@
 /**
  * REST-only path, used when the Profile GraphQL op fails for non-auth reasons
  * (GHES without some fields, policy blocks, GraphQL disabled). No contribution calendar, no
- * months, monthly PRs or commit words (they stay null); lists come from search/issues; top
+ * months or monthly PRs (they stay null); lists come from search/issues; top
  * reviewed PRs are enriched via pulls/{n} + /reviews. PRs and commits read 4 windows at 100/page,
  * one page each, to stay under 30 searches a minute.
  */

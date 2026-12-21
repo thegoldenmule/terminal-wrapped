@@ -2,6 +2,17 @@
 
 This file wins over every older document in `docs/plans/`. All names and examples here are invented.
 
+
+> **Superseded: how numbers are counted.** These rules replace every mention of `commitWords`, commit search and the 60-call budget below.
+>
+> - Commits are read from git history over GraphQL: every non-merge commit you authored in the period, on the default branch of every repo you can open, each counted once. `ai-coauthor`, `fix-word`, `wip-word`, `totals.commits` and the commit-message offenses all use that list. Commit search is used in REST mode only, and is always a sample.
+> - `ai-coauthor` counts `Co-Authored-By` credits, not mentions: `{p}% credit Claude`.
+> - `cowboy-merge` ignores app reviews and asks each repo whether anyone else committed or opened a pull request in the period.
+> - `merged-red` uses the checks as they stood at the merge. Merge offenses cover pull requests merged in the period, whenever they were opened.
+> - `lgtm-huge` and `rubber-stamp` skip pull requests where any of your reviews has inline comments. `ignored-reviews` skips closed pull requests you reviewed.
+> - A list that was cut off is a `sample` with a footnote. A count GitHub did not answer is null, never zero, and has no stand-in from another source.
+> - Default budget: 150 calls.
+
 ## 0. Product
 
 **GitHub Wrapped** is a year-in-review told as a trial. You are the defendant, and a year of GitHub history is the evidence. Claude Code transcripts supply witness testimony (funny prompts). Shell history only feeds GitHub jokes.
